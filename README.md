@@ -198,7 +198,7 @@ src/
     actions/             Server Actions (Formular → Service)
     login/, registrieren/
   components/            UI-Bausteine, Layout, Antragskomponenten
-  config/brand.ts        Name, Organisation, Logo-Platzhalter
+  config/brand.ts        Name, Organisation, Logo-Dateien
   lib/
     workflow/            Statusdefinitionen & Workflow-Engine (rein, getestet)
     permissions.ts       Berechtigungsregeln (rein, getestet)
@@ -245,9 +245,9 @@ Alle Einstellungen erfolgen über Umgebungsvariablen (siehe `.env.example`). Wic
 | `STORAGE_DIR` | Ablage für Uploads, PDFs und E-Mail-Ausgang |
 | `PDF_TEMPLATE` | Gewählte PDF-Vorlage |
 
-**Unternehmensfarben** werden zentral in `src/app/globals.css` (`@theme`, Tokens `brand-*` und `ink-*`) gepflegt.
-**Logo:** freigegebene Logodatei nach `public/brand/` legen und `logoSrc` in `src/config/brand.ts` setzen.
-Bis dahin wird ein neutraler Platzhalter angezeigt – das offizielle Logo wird bewusst nicht nachgebildet.
+**Corporate Design** nach dem Asklepios Design System: Petrol `#007377` (Primär), Magenta `#bb16a3` (Sekundär),
+Hausschrift Inter. Farben zentral in `src/app/globals.css` (`@theme`, Tokens `brand-*`, `accent-*`, `ink-*` und Statusfarben).
+**Logo:** freigegebene Original-Dateien in `public/brand/`, eingebunden über `src/config/brand.ts` – nicht verändern oder umfärben.
 
 ## Erweiterungspunkte
 
