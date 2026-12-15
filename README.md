@@ -13,7 +13,7 @@ automatisch, und jeder Bearbeitungsschritt wird lückenlos dokumentiert. **Keine
 
 1. [Funktionsumfang](#funktionsumfang)
 2. [Technik](#technik)
-3. [Installation](#installation) · [Im Browser ansehen (GitHub Codespaces)](#im-browser-ansehen-github-codespaces)
+3. [Online stellen (Vercel)](#online-stellen-vercel) · [Installation](#installation) · [GitHub Codespaces](#im-browser-ansehen-github-codespaces)
 4. [Testkonten](#testkonten)
 5. [Tests](#tests)
 6. [Projektstruktur](#projektstruktur)
@@ -53,6 +53,15 @@ Die Oberfläche ist vollständig deutschsprachig (Datum `TT.MM.JJJJ`, Beträge i
 | pdf-lib (PDF-Erzeugung) | 1.17 |
 | Vitest | 5.1 |
 | Node.js | ≥ 20.19 (getestet mit 22) |
+
+## Online stellen (Vercel)
+
+Betrieb unter fester Adresse (z. B. `investportal.vercel.app`) direkt aus diesem Repository, Datenbank über Neon,
+Region Frankfurt. Schritt-für-Schritt-Anleitung ohne lokale Installation: [`docs/VERCEL.md`](docs/VERCEL.md).
+Auf Vercel gilt automatisch: Dateien in der Datenbank, keine Testkonten, keine Selbstregistrierung,
+E-Mails nur im Protokoll, Uploads max. 4 MB.
+
+---
 
 ## Im Browser ansehen (GitHub Codespaces)
 

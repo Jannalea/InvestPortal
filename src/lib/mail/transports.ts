@@ -30,6 +30,17 @@ const fileTransport: MailTransport = {
   },
 };
 
+/**
+ * Kein Versand, nur Protokoll (Tabelle EmailLog, Menü „E-Mail-Protokoll“).
+ * Standard auf Vercel, da dort keine Dateien abgelegt werden können.
+ */
+const logTransport: MailTransport = {
+  id: "log",
+  async send() {
+    // bewusst leer – Inhalt, Empfänger und Anhang stehen bereits im E-Mail-Protokoll
+  },
+};
+
 const smtpTransport: MailTransport = {
   id: "smtp",
   async send(mail) {
@@ -57,7 +68,9 @@ const graphTransport: MailTransport = {
 };
 
 export function getTransport(): MailTransport {
-  switch (process.env.MAIL_TRANSPORT ?? "file") {
+  switch (process.env.MAIL_TRANSPORT ?? (process.env.VERCEL ? "log" : "file")) {
+    case "log":
+      return logTransport;
     case "smtp":
       return smtpTransport;
     case "graph":

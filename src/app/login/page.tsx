@@ -5,6 +5,7 @@ import { brand } from "@/config/brand";
 import { Logo } from "@/components/layout/Logo";
 import { LoginForm } from "./LoginForm";
 import { homePathFor } from "@/lib/auth/home";
+import { registrationEnabled } from "@/lib/auth/providers";
 
 export const metadata = { title: "Anmeldung" };
 
@@ -44,12 +45,16 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="mt-8">
             <LoginForm next={next ?? ""} />
           </div>
-          <p className="mt-6 text-sm text-ink-500">
-            Noch kein Konto?{" "}
-            <Link href="/registrieren" className="font-semibold text-brand-700 hover:underline">
-              Jetzt registrieren
-            </Link>
-          </p>
+          {registrationEnabled() ? (
+            <p className="mt-6 text-sm text-ink-500">
+              Noch kein Konto?{" "}
+              <Link href="/registrieren" className="font-semibold text-brand-700 hover:underline">
+                Jetzt registrieren
+              </Link>
+            </p>
+          ) : (
+            <p className="mt-6 text-sm text-ink-500">Noch kein Konto? Bitte wenden Sie sich an die Administration des InvestPortals.</p>
+          )}
           {showTestAccounts && (
             <div className="mt-10 rounded-2xl border border-dashed border-ink-300 bg-white p-5 text-sm">
               <div className="font-semibold text-ink-800">Testkonten (nur Entwicklung)</div>

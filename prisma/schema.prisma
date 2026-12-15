@@ -219,6 +219,15 @@ model Offer {
   preferredFor InvestmentRequest? @relation("PreferredOffer")
 }
 
+/// Dateiinhalt bei Ablage in der Datenbank (STORAGE_DRIVER=database, z. B. auf Vercel).
+/// Bei STORAGE_DRIVER=filesystem bleibt die Tabelle leer.
+model StoredBlob {
+  key       String   @id
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+}
+
 model Document {
   id           String            @id @default(cuid())
   requestId    String

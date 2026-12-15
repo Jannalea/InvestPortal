@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { clearLoginFailures, hashPassword, isLoginLocked, passwordPolicyIssue, registerLoginFailure, verifyPassword } from "@/lib/auth/password";
-import { allowedEmailDomains } from "@/lib/auth/providers";
+import { registrationEnabled, allowedEmailDomains } from "@/lib/auth/providers";
 import { isAllowedEmail } from "@/lib/rules";
 import type { ActionResult } from "@/lib/action-result";
 import type { Role } from "@/generated/prisma/enums";
@@ -44,6 +44,7 @@ export async function registerAction(_prev: ActionResult, formData: FormData): P
   const password = String(formData.get("password") ?? "");
   const password2 = String(formData.get("password2") ?? "");
 
+  if (!registrationEnabled()) return { ok: false, error: "Die Selbstregistrierung ist deaktiviert. Bitte wenden Sie sich an den Administrator." };
   if (name.length < 3) return { ok: false, error: "Bitte geben Sie Ihren vollständigen Namen an." };
   if (!isAllowedEmail(email, allowedEmailDomains())) return { ok: false, error: `Registrierung nur mit berechtigter dienstlicher E-Mail-Adresse (${allowedEmailDomains().map((d) => "@" + d).join(", ")}).` };
   const pwIssue = passwordPolicyIssue(password);

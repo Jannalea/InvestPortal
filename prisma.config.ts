@@ -8,6 +8,12 @@ export default defineConfig({
     seed: "tsx --conditions=react-server prisma/seed.ts",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Migrationen über die direkte (nicht gepoolte) Verbindung, falls vorhanden (Neon/Vercel).
+    url:
+      process.env.DATABASE_URL_UNPOOLED ||
+      process.env.POSTGRES_URL_NON_POOLING ||
+      process.env.DATABASE_URL ||
+      process.env.POSTGRES_URL ||
+      env("DATABASE_URL"),
   },
 });

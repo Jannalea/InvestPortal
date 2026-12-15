@@ -6,6 +6,7 @@ import { Alert, Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/StatusBadge";
 import { formatDateTime } from "@/lib/format";
 import { mailMode } from "@/lib/mail/mailer";
+import { getTransport } from "@/lib/mail/transports";
 
 export const metadata = { title: "E-Mail-Protokoll" };
 
@@ -16,7 +17,7 @@ export default async function EmailLogPage() {
   return (
     <>
       <PageHeader title="E-Mail-Protokoll" description="Nachvollziehbare Protokollierung aller Versandversuche über den zentralen E-Mail-Service." />
-      {mailMode() === "test" && <div className="mb-6"><Alert tone="warning" title="Testmodus aktiv">E-Mails werden ausschließlich an die konfigurierten Testempfänger zugestellt (MAIL_TEST_RECIPIENTS). Transport: {process.env.MAIL_TRANSPORT ?? "file"}.</Alert></div>}
+      {mailMode() === "test" && <div className="mb-6"><Alert tone="warning" title="Testmodus aktiv">E-Mails werden ausschließlich an die konfigurierten Testempfänger zugestellt (MAIL_TEST_RECIPIENTS). Transport: {getTransport().id}{getTransport().id === "log" ? " (kein Versand, nur Protokoll)" : ""}.</Alert></div>}
       <Card>
         {logs.length === 0 ? <EmptyState title="Noch keine E-Mails versendet" /> : (
           <div className="overflow-x-auto">

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/Card";
 import { RequestForm } from "@/components/request/RequestForm";
 import { updateDraftAction } from "@/app/actions/requests";
 import { toDateInput, toNumber } from "@/lib/format";
+import { MAX_UPLOAD_MB } from "@/lib/storage";
 
 export const metadata = { title: "Entwurf bearbeiten" };
 
@@ -21,7 +22,7 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader eyebrow={r.number} title="Entwurf bearbeiten" />
-      <RequestForm
+      <RequestForm maxUploadMb={MAX_UPLOAD_MB}
         action={updateDraftAction}
         applicant={user}
         defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate) }}

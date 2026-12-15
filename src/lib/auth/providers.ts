@@ -15,8 +15,9 @@
  */
 export type AuthProviderId = "local" | "entra";
 
+/** Erlaubte E-Mail-Domains (ALLOWED_EMAIL_DOMAINS, kommagetrennt). Ohne Angabe: asklepios.com. */
 export function allowedEmailDomains(): string[] {
-  return (process.env.ALLOWED_EMAIL_DOMAINS ?? "")
+  return (process.env.ALLOWED_EMAIL_DOMAINS || "asklepios.com")
     .split(",")
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean);
@@ -24,4 +25,16 @@ export function allowedEmailDomains(): string[] {
 
 export function isEntraConfigured(): boolean {
   return Boolean(process.env.ENTRA_CLIENT_ID && process.env.ENTRA_TENANT_ID);
+}
+
+/**
+ * Selbstregistrierung erlaubt? REGISTRATION_ENABLED="true"/"false".
+ * Standard: lokal an, auf Vercel aus – ohne E-Mail-Bestätigung könnte sich sonst jeder
+ * mit einer fremden dienstlichen Adresse registrieren. Konten legt dann der Administrator an.
+ */
+export function registrationEnabled(): boolean {
+  const v = process.env.REGISTRATION_ENABLED;
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return !process.env.VERCEL;
 }

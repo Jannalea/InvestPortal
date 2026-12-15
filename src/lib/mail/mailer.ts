@@ -38,7 +38,7 @@ export async function sendEmail(input: SendEmailInput) {
   let actual: string[];
   let routingError: string | null = null;
   try {
-    actual = routeRecipients(input.to, mode, parseAddressList(process.env.MAIL_TEST_RECIPIENTS)).actual;
+    actual = routeRecipients(input.to, mode, parseAddressList(process.env.MAIL_TEST_RECIPIENTS || process.env.ADMIN_EMAIL)).actual;
   } catch (e) {
     actual = [];
     routingError = (e as Error).message;

@@ -5,7 +5,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createClient() {
-  const connectionString = process.env.DATABASE_URL;
+  // DATABASE_URL (lokal, Neon) bzw. POSTGRES_URL (Vercel-Postgres-Variablen)
+  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!connectionString) throw new Error("DATABASE_URL ist nicht gesetzt.");
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }

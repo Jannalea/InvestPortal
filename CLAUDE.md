@@ -43,6 +43,7 @@ Besonderheiten, die man kennen muss:
 
 | Zweck | Befehl |
 |---|---|
+| Online-Betrieb | Vercel + Neon, Anleitung `docs/VERCEL.md` (Build: `scripts/vercel-build.sh`, Admin: `prisma/bootstrap.ts`) |
 | Im Browser ohne Installation | GitHub Codespaces (`.devcontainer/`, Anleitung `.devcontainer/ANLEITUNG.md`) |
 | Datenbank (Docker) | `docker compose up -d` |
 | Abhängigkeiten | `npm install` |
@@ -71,6 +72,7 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 - `src/app/(app)/` – Seiten: `antraege` (Meine Investitionen, neu, Detail `[id]`, `[id]/pdf`, `[id]/bearbeiten`), `technik`, `freigaben`, `uebersicht` (Dashboard), `einkauf`, `alle`, `benachrichtigungen`, `email-protokoll`, `admin/benutzer`, `dokumente/[id]` (Download mit Rechteprüfung).
 - `src/components/request/` – Bausteine der Detailansicht (Fortschritt, Daten/Formular, Kosten, Angebote, Nachrichten, Dokumente, Verlauf, Panels für Technik/Entscheidung/Einkauf).
 - `prisma/schema.prisma` – Modelle `User`, `InvestmentRequest`, `CostPosition`, `Offer`, `Document`, `StatusChange`, `Comment`, `Approval`, `Notification`, `EmailLog`, `AuditLog`, `RequestCounter`.
+- `src/lib/storage.ts` – Dateiablage `STORAGE_DRIVER` filesystem | database (Tabelle `StoredBlob`, Standard auf Vercel). Auf Vercel außerdem: Mail-Transport `log`, Selbstregistrierung aus, Uploads 4 MB.
 - `prisma/seed.ts` – erzeugt Beispieldaten **über die echte Service-Schicht** (9 Anträge in allen wichtigen Status).
 
 ## Fachliche Regeln (nicht brechen!)
@@ -108,7 +110,8 @@ Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJ
 
 ## Offene Punkte / mögliche nächste Schritte
 
-- Projekt liegt in einem privaten GitHub-Repository (erster Commit am 15.12.2026).
+- Projekt liegt im privaten GitHub-Repository `Jannalea/InvestPortal`; Online-Betrieb über Vercel vorbereitet (`docs/VERCEL.md`).
+- Vercel: Login-Drosselung ist je Serverless-Instanz (In-Memory); Gesamtgröße eines Formulars max. 4,5 MB.
 - Offizielle Asklepios-Farben und freigegebenes Logo einsetzen.
 - PDF-Vorlage nach bestehendem Asklepios-Formular (neue Vorlage in `src/lib/pdf/templates/`).
 - Microsoft Entra ID (OIDC) statt lokaler Konten; ggf. Rollen aus Entra-Gruppen.

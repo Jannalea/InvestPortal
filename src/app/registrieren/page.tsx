@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
-import { allowedEmailDomains } from "@/lib/auth/providers";
+import { redirect } from "next/navigation";
+import { allowedEmailDomains, registrationEnabled } from "@/lib/auth/providers";
 import { RegisterForm } from "./RegisterForm";
 
 export const metadata = { title: "Registrierung" };
 export const dynamic = "force-dynamic";
 
 export default function RegisterPage() {
+  if (!registrationEnabled()) redirect("/login");
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-12">
       <div className="card w-full max-w-lg p-8">

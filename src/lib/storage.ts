@@ -3,9 +3,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { sha256 } from "./hash";
+import { prisma } from "./db";
 
 /**
- * Dateiablage. Prototyp: lokales Dateisystem (STORAGE_DIR).
+ * Dateiablage mit zwei Varianten (STORAGE_DRIVER):
+ * - "filesystem": lokales Dateisystem unter STORAGE_DIR (Standard bei lokalem Betrieb)
+ * - "database":   Dateiinhalt in PostgreSQL (Tabelle StoredBlob) – Standard auf Vercel,
+ *                 dort ist das Dateisystem nur lesbar.
  * Die Schnittstelle ist bewusst schmal gehalten, damit später z. B.
  * SharePoint, ein DMS oder ein S3-kompatibler Speicher angebunden werden kann.
  */
@@ -15,7 +19,20 @@ export interface StoredFile {
   size: number;
 }
 
-export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+/** true, wenn die Anwendung auf Vercel läuft. */
+export const onVercel = Boolean(process.env.VERCEL);
+
+function storageDriver(): "filesystem" | "database" {
+  const d = process.env.STORAGE_DRIVER ?? (onVercel ? "database" : "filesystem");
+  if (d !== "filesystem" && d !== "database") throw new Error(`Unbekannter STORAGE_DRIVER „${d}“.`);
+  return d;
+}
+
+/**
+ * Höchstgröße je Upload in MB. Vercel begrenzt Anfragen auf 4,5 MB – dort deshalb standardmäßig 4 MB.
+ */
+export const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB) || (onVercel ? 4 : 15);
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 export const ALLOWED_MIME_TYPES: Record<string, string> = {
   "application/pdf": ".pdf",
@@ -43,18 +60,28 @@ export async function storeFile(bytes: Uint8Array, opts: { area: "uploads" | "pd
   const year = new Date().getFullYear();
   const key = `${opts.area}/${year}/${randomUUID()}${opts.extension.toLowerCase()}`;
   const full = resolveKey(key);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, bytes, { flag: "wx" });
+  if (storageDriver() === "database") {
+    await prisma.storedBlob.create({ data: { key, data: Buffer.from(bytes), size: bytes.byteLength } });
+  } else {
+    await mkdir(path.dirname(full), { recursive: true });
+    await writeFile(full, bytes, { flag: "wx" });
+  }
   return { storageKey: key, sha256: sha256(bytes), size: bytes.byteLength };
 }
 
 export async function readStoredFile(key: string): Promise<Buffer> {
-  return readFile(resolveKey(key));
+  const full = resolveKey(key);
+  if (storageDriver() === "database") {
+    const blob = await prisma.storedBlob.findUnique({ where: { key } });
+    if (blob) return Buffer.from(blob.data);
+    // Fallback: Datei aus der Zeit vor der Umstellung im Dateisystem
+  }
+  return readFile(full);
 }
 
 export function validateUpload(file: File): string | null {
   if (file.size === 0) return "Die Datei ist leer.";
-  if (file.size > MAX_UPLOAD_BYTES) return "Die Datei ist größer als 15 MB.";
+  if (file.size > MAX_UPLOAD_BYTES) return `Die Datei ist größer als ${MAX_UPLOAD_MB} MB.`;
   if (!ALLOWED_MIME_TYPES[file.type]) return `Dateityp „${file.type || "unbekannt"}“ ist nicht erlaubt (PDF, Bilder, Office-Dokumente).`;
   return null;
 }

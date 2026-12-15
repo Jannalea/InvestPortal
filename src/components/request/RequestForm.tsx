@@ -44,7 +44,7 @@ function FileField({ name, label, icon, accept, hint }: { name: string; label: s
   );
 }
 
-export function RequestForm({ action, defaults = {}, applicant }: { action: (p: ActionResult, f: FormData) => Promise<ActionResult>; defaults?: RequestFormDefaults; applicant: { name: string; email: string; department: string | null } }) {
+export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15 }: { action: (p: ActionResult, f: FormData) => Promise<ActionResult>; defaults?: RequestFormDefaults; applicant: { name: string; email: string; department: string | null }; maxUploadMb?: number }) {
   return (
     <ActionForm action={action} className="space-y-6">
       {defaults.requestId && <input type="hidden" name="requestId" value={defaults.requestId} />}
@@ -99,7 +99,7 @@ export function RequestForm({ action, defaults = {}, applicant }: { action: (p: 
           <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
             <FileField name="photos" label="Foto" icon={<Camera className="h-4 w-4 text-brand-600" />} accept="image/*" hint="z. B. vom defekten Altgerät" />
             <FileField name="offers" label="Angebot" icon={<FileText className="h-4 w-4 text-brand-600" />} accept=".pdf,image/*,.doc,.docx" hint="Falls bereits vorhanden" />
-            <FileField name="documents" label="Weitere Dokumente" icon={<Paperclip className="h-4 w-4 text-brand-600" />} accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt" hint="PDF, Bilder, Office · max. 15 MB" />
+            <FileField name="documents" label="Weitere Dokumente" icon={<Paperclip className="h-4 w-4 text-brand-600" />} accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt" hint={`PDF, Bilder, Office · max. ${maxUploadMb} MB`} />
           </div>
         </div>
       </Section>

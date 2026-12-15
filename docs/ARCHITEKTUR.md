@@ -70,3 +70,5 @@ Jede Prüfung erfolgt serverseitig; die Oberfläche blendet nur zusätzlich aus.
 12. **Dateiuploads**: PDF, Bilder, Office-Dokumente bis 15 MB. Dokumente, die die Technik hochlädt (z. B. Angebote), sind intern.
 13. **Zeitzone** für Anzeige und PDF: Europe/Berlin.
 14. **Testdomain** `asklepios.test` für alle Testkonten, damit niemals echte Postfächer betroffen sind.
+15. **Online-Betrieb auf Vercel** (`docs/VERCEL.md`): Dateien liegen dort in PostgreSQL (`StoredBlob`), weil das Dateisystem nur lesbar ist; Uploads max. 4 MB je Datei (Vercel-Grenze 4,5 MB je Anfrage). E-Mails werden nur protokolliert (Transport `log`), Testempfänger ohne Angabe = `ADMIN_EMAIL`. Selbstregistrierung ist aus, weil ohne E-Mail-Bestätigung sonst fremde Adressen registriert werden könnten; Konten legt der Administrator an. Erlaubte Domain ohne Angabe: `asklepios.com`.
+16. **Erster Administrator** wird beim Deployment aus `ADMIN_EMAIL`/`ADMIN_NAME`/`ADMIN_PASSWORD` angelegt (Rolle Klinikmanagement + Administrator), bestehende Konten werden nie überschrieben.
