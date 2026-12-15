@@ -19,7 +19,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-brand-700 lg:block">
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
-          <div className="text-sm font-semibold tracking-wider text-brand-100 uppercase">{brand.organisation}</div>
+          <div>
+            {brand.logoOnDarkSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brand.logoOnDarkSrc} alt={brand.logoAlt} className="h-11 w-auto" />
+            ) : (
+              <div className="text-sm font-semibold tracking-wider text-brand-100 uppercase">{brand.organisation}</div>
+            )}
+            {brand.logoOnDarkSrc && <div className="mt-3 text-sm font-medium text-white/85">{brand.location}</div>}
+          </div>
           <div>
             <span className="mb-6 block h-1.5 w-16 rounded-full bg-accent-500" aria-hidden />
             <h1 className="text-4xl leading-tight font-bold tracking-tight">{brand.appName}</h1>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, ClipboardList, FilePlus2, Gauge, Inbox, LayoutList, LogOut, Mail, Menu, ShoppingCart, Users, Wrench, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
+import { brand } from "@/config/brand";
 
 const ICONS = { inbox: Inbox, plus: FilePlus2, wrench: Wrench, check: CheckCircle2, gauge: Gauge, cart: ShoppingCart, bell: Bell, mail: Mail, users: Users, list: LayoutList, clipboard: ClipboardList };
 export type IconName = keyof typeof ICONS;
@@ -90,7 +91,10 @@ export function Sidebar({ groups, user, logoutAction }: { groups: NavGroup[]; us
     <>
       {/* Mobile Kopfzeile */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-ink-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-        <Logo />
+        <div className="flex items-center gap-3">
+          <Logo compact />
+          <span className="border-l border-ink-200 pl-3 text-sm font-bold text-brand-700">{brand.appName}</span>
+        </div>
         <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-100" aria-label="Navigation öffnen">
           <Menu className="h-6 w-6" />
         </button>
