@@ -1,0 +1,288 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
+import { ServiceError } from "@/lib/services/errors";
+import * as svc from "@/lib/services/requests";
+import { parseDateInput, parseMoney } from "@/lib/format";
+import type { ActionResult } from "@/lib/action-result";
+import type { DocumentKind, InvestmentType, Urgency } from "@/generated/prisma/enums";
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const opt = (fd: FormData, k: string) => str(fd, k) || null;
+const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
+
+async function run(fn: () => Promise<unknown>, successMessage?: string, path?: string): Promise<ActionResult> {
+  try {
+    await fn();
+  } catch (e) {
+    if (e instanceof ServiceError) return { ok: false, error: e.message };
+    if (e instanceof Error && /Ungültig/.test(e.message)) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut." };
+  }
+  if (path) revalidatePath(path);
+  revalidatePath("/", "layout");
+  return { ok: true, message: successMessage };
+}
+
+function files(fd: FormData, field: string, kind: DocumentKind): svc.UploadInput[] {
+  return fd
+    .getAll(field)
+    .filter((f): f is File => typeof f === "object" && f !== null && "size" in f && (f as File).size > 0)
+    .map((file) => ({ file, kind }));
+}
+
+function applicantInput(fd: FormData, draft = false): svc.ApplicantInput {
+  const urgency = (str(fd, "urgency") || (draft ? "MITTEL" : "")) as Urgency;
+  const input = {
+    title: str(fd, "title"),
+    department: str(fd, "department"),
+    description: str(fd, "description"),
+    justification: str(fd, "justification"),
+    urgency,
+    estimatedPrice: parseMoney(fd.get("estimatedPrice")),
+    desiredDeliveryDate: parseDateInput(fd.get("desiredDeliveryDate")),
+  };
+  if (draft) {
+    if (!input.title) throw new ServiceError("Bitte geben Sie mindestens eine Bezeichnung an, um einen Entwurf zu speichern.");
+    return input;
+  }
+  const missing = [
+    !input.title && "Bezeichnung",
+    !input.department && "Abteilung / Station",
+    !input.description && "Beschreibung",
+    !input.justification && "Begründung",
+    !["NIEDRIG", "MITTEL", "HOCH", "KRITISCH"].includes(urgency) && "Dringlichkeit",
+  ].filter(Boolean);
+  if (missing.length) throw new ServiceError(`Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`);
+  if (input.title.length > 200) throw new ServiceError("Die Bezeichnung ist zu lang (max. 200 Zeichen).");
+  return input;
+}
+
+function applicantUploads(fd: FormData) {
+  return [...files(fd, "photos", "FOTO"), ...files(fd, "offers", "ANGEBOT"), ...files(fd, "documents", "SONSTIGES")];
+}
+
+// --- Antragsteller -----------------------------------------------------------
+
+export async function createRequestAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const submit = fd.get("intent") !== "draft";
+  let id = "";
+  const res = await run(async () => {
+    const created = await svc.createRequest(user, applicantInput(fd, !submit), applicantUploads(fd), submit);
+    id = created.id;
+  });
+  if (!res?.ok) return res;
+  redirect(`/antraege/${id}?${submit ? "eingereicht=1" : "entwurf=1"}`);
+}
+
+export async function updateDraftAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  const submit = fd.get("intent") !== "draft";
+  const res = await run(() => svc.updateDraft(id, user, applicantInput(fd, !submit), applicantUploads(fd), submit));
+  if (!res?.ok) return res;
+  redirect(`/antraege/${id}?${submit ? "eingereicht=1" : "entwurf=1"}`);
+}
+
+export async function submitDraftAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.submitDraft(id, user), "Ihr Antrag wurde eingereicht.", `/antraege/${id}`);
+}
+
+export async function uploadDocumentsAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  const kind = (str(fd, "kind") || "SONSTIGES") as DocumentKind;
+  return run(() => svc.uploadDocuments(id, user, files(fd, "files", kind === "ANTRAG_FINAL" ? "SONSTIGES" : kind)), "Dokument(e) hochgeladen.", `/antraege/${id}`);
+}
+
+export async function addCommentAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.addComment(id, user, str(fd, "body"), bool(fd, "internal")), undefined, `/antraege/${id}`);
+}
+
+// --- Technik -----------------------------------------------------------------
+
+export async function takeOverAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.takeOver(id, user), "Sie sind jetzt verantwortlicher Bearbeiter.", `/antraege/${id}`);
+}
+
+export async function assignAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.assignTo(id, user, str(fd, "assigneeId")), "Bearbeiter wurde zugewiesen.", `/antraege/${id}`);
+}
+
+export async function askQuestionAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.askQuestion(id, user, str(fd, "reason")), "Rückfrage wurde an den Antragsteller gesendet.", `/antraege/${id}`);
+}
+
+export async function startOffersAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.simpleTechnikAction(id, user, "START_OFFERS"), "Status: Angebotseinholung.", `/antraege/${id}`);
+}
+
+export async function closeAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.simpleTechnikAction(id, user, "CLOSE"), "Vorgang abgeschlossen.", `/antraege/${id}`);
+}
+
+export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  let changed = 0;
+  const res = await run(async () => {
+    const investmentType = opt(fd, "investmentType") as InvestmentType | null;
+    const r = await svc.updateTechnikData(id, user, {
+      version: Number(fd.get("version")),
+      title: str(fd, "title"),
+      department: str(fd, "department"),
+      description: str(fd, "description"),
+      justification: str(fd, "justification"),
+      clinic: str(fd, "clinic") || "Asklepios Klinik Barmbek",
+      costCenter: opt(fd, "costCenter"),
+      requesterName: opt(fd, "requesterName"),
+      requesterPhone: opt(fd, "requesterPhone"),
+      requestDate: parseDateInput(fd.get("requestDate")),
+      internalOrderNumber: opt(fd, "internalOrderNumber"),
+      investmentType,
+      location: opt(fd, "location"),
+      deliveryPoint: opt(fd, "deliveryPoint"),
+      fundingOwn: bool(fd, "fundingOwn"),
+      fundingFlatRate: bool(fd, "fundingFlatRate"),
+      fundingIndividual: bool(fd, "fundingIndividual"),
+      pspElement: opt(fd, "pspElement"),
+      investPlanNumber: opt(fd, "investPlanNumber"),
+      costInvestment: parseMoney(fd.get("costInvestment")),
+      costExternalIt: parseMoney(fd.get("costExternalIt")),
+      costPlanning: parseMoney(fd.get("costPlanning")),
+      costProcurement: parseMoney(fd.get("costProcurement")),
+      itConnectionRequired: bool(fd, "itConnectionRequired"),
+      imageTransferRequired: bool(fd, "imageTransferRequired"),
+      coordinationRequired: bool(fd, "coordinationRequired"),
+      coordinationNote: opt(fd, "coordinationNote"),
+      manufacturer: opt(fd, "manufacturer"),
+      fewerOffersReason: opt(fd, "fewerOffersReason"),
+      recommendation: opt(fd, "recommendation"),
+    });
+    changed = r.changed;
+  }, undefined, `/antraege/${id}`);
+  if (res?.ok) return { ok: true, message: changed ? `${changed} Angabe(n) gespeichert und im Verlauf dokumentiert.` : "Keine Änderungen." };
+  return res;
+}
+
+export async function addCostPositionAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(async () => {
+    const amount = parseMoney(fd.get("amount"));
+    if (amount === null) throw new ServiceError("Bitte geben Sie einen Betrag an.");
+    await svc.addCostPosition(id, user, str(fd, "label"), amount);
+  }, "Kostenposition hinzugefügt.", `/antraege/${id}`);
+}
+
+export async function removeCostPositionAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.removeCostPosition(id, user, str(fd, "positionId")), undefined, `/antraege/${id}`);
+}
+
+export async function addOfferAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(async () => {
+    const file = fd.get("file");
+    await svc.addOffer(id, user, {
+      supplier: str(fd, "supplier"),
+      offerNumber: opt(fd, "offerNumber"),
+      price: parseMoney(fd.get("price")) ?? 0,
+      offerDate: parseDateInput(fd.get("offerDate")),
+      file: file instanceof File && file.size > 0 ? file : null,
+    });
+  }, "Angebot gespeichert.", `/antraege/${id}`);
+}
+
+export async function removeOfferAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.removeOffer(id, user, str(fd, "offerId")), undefined, `/antraege/${id}`);
+}
+
+export async function setPreferredOfferAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.setPreferredOffer(id, user, opt(fd, "offerId")), undefined, `/antraege/${id}`);
+}
+
+export async function submitForApprovalAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.submitForApproval(id, user, opt(fd, "reason")), "Der Antrag wurde zur Freigabe eingereicht.", `/antraege/${id}`);
+}
+
+// --- Klinikmanagement --------------------------------------------------------
+
+export async function approveAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.approve(id, user, Number(fd.get("version"))), "Der Antrag wurde freigegeben. Die finale PDF wurde erstellt.", `/antraege/${id}`);
+}
+
+export async function returnAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.decide(id, user, "RETURN_FOR_REVISION", str(fd, "reason")), "Der Antrag wurde zur Überarbeitung zurückgegeben.", `/antraege/${id}`);
+}
+
+export async function rejectAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.decide(id, user, "REJECT", str(fd, "reason")), "Der Antrag wurde abgelehnt.", `/antraege/${id}`);
+}
+
+// --- Einkauf -----------------------------------------------------------------
+
+export async function sendToPurchasingAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  const mode = fd.get("mode") === "copy" ? "copy" : "initial";
+  return run(() => svc.sendToPurchasing(id, user, mode), mode === "copy" ? "Kopie wurde versendet (keine neue Bestellung)." : "Der Antrag wurde an den Einkauf übermittelt.", `/antraege/${id}`);
+}
+
+export async function confirmOrderAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(
+    () => svc.confirmOrder(id, user, { orderNumber: str(fd, "orderNumber"), orderDate: parseDateInput(fd.get("orderDate")), expectedDeliveryDate: parseDateInput(fd.get("expectedDeliveryDate")) }),
+    "Bestellung bestätigt.",
+    `/antraege/${id}`,
+  );
+}
+
+export async function setDeliveryDateAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(async () => {
+    const date = parseDateInput(fd.get("expectedDeliveryDate"));
+    if (!date) throw new ServiceError("Bitte geben Sie einen Liefertermin an.");
+    await svc.setDeliveryDate(id, user, date);
+  }, "Liefertermin gespeichert.", `/antraege/${id}`);
+}
+
+export async function confirmDeliveryAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.confirmDelivery(id, user, parseDateInput(fd.get("deliveredAt"))), "Lieferung bestätigt.", `/antraege/${id}`);
+}

@@ -1,0 +1,58 @@
+/** Formatierung für die deutsche Oberfläche: TT.MM.JJJJ und Euro. */
+const TZ = "Europe/Berlin";
+
+const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ });
+const dateTimeFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const eurFmt = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+
+export function formatDate(d: Date | string | null | undefined): string {
+  if (!d) return "–";
+  return dateFmt.format(new Date(d));
+}
+
+export function formatDateTime(d: Date | string | null | undefined): string {
+  if (!d) return "–";
+  return `${dateTimeFmt.format(new Date(d)).replace(",", "")} Uhr`;
+}
+
+export function formatEuro(v: number | string | null | undefined | { toString(): string }): string {
+  if (v === null || v === undefined || v === "") return "–";
+  const n = typeof v === "number" ? v : Number(v.toString());
+  return Number.isFinite(n) ? eurFmt.format(n) : "–";
+}
+
+export function toNumber(v: { toString(): string } | number | null | undefined): number | null {
+  if (v === null || v === undefined) return null;
+  const n = typeof v === "number" ? v : Number(v.toString());
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Wert für <input type="date"> (JJJJ-MM-TT) */
+export function toDateInput(d: Date | null | undefined): string {
+  if (!d) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return parts;
+}
+
+/** Deutsches Zahlenformat ("1.234,56") oder "1234.56" in Zahl umwandeln */
+export function parseMoney(input: FormDataEntryValue | null | undefined): number | null {
+  if (input === null || input === undefined) return null;
+  let s = String(input).trim().replace(/[€\s]/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`Ungültiger Betrag: „${input}“`);
+  return Math.round(n * 100) / 100;
+}
+
+export function parseDateInput(input: FormDataEntryValue | null | undefined): Date | null {
+  const s = String(input ?? "").trim();
+  if (!s) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error(`Ungültiges Datum: „${s}“`);
+  return new Date(`${s}T12:00:00Z`);
+}
+
+export const URGENCY_LABELS = { NIEDRIG: "Niedrig", MITTEL: "Mittel", HOCH: "Hoch", KRITISCH: "Kritisch" } as const;
+export const INVESTMENT_TYPE_LABELS = { ERSATZBESCHAFFUNG: "Ersatzbeschaffung", NEUANSCHAFFUNG: "Neuanschaffung", ERWEITERUNG: "Erweiterung" } as const;
+export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik / Medizintechnik", KLINIKMANAGEMENT: "Klinikmanagement", EINKAUF: "Einkauf" } as const;
+export const DOCUMENT_KIND_LABELS = { FOTO: "Foto", ANGEBOT: "Angebot", SONSTIGES: "Dokument", ANTRAG_FINAL: "Freigegebener Investitionsantrag" } as const;

@@ -1,0 +1,124 @@
+import "server-only";
+import { toNumber } from "@/lib/format";
+import { calculateTotal } from "@/lib/rules";
+import { hashSnapshot } from "@/lib/hash";
+import { STATUS_LABELS } from "@/lib/workflow/status";
+import { INVESTMENT_TYPE_LABELS, URGENCY_LABELS } from "@/lib/format";
+import type { ApprovalMark, InvestmentPdfData } from "@/lib/pdf/types";
+import type { FullRequest } from "./queries";
+import { brand } from "@/config/brand";
+
+type SnapshotSource = Pick<
+  FullRequest,
+  | "number" | "title" | "department" | "description" | "justification" | "urgency" | "clinic" | "costCenter" | "requesterName"
+  | "requesterPhone" | "requestDate" | "internalOrderNumber" | "investmentType" | "location" | "deliveryPoint" | "fundingOwn"
+  | "fundingFlatRate" | "fundingIndividual" | "pspElement" | "investPlanNumber" | "costInvestment" | "costExternalIt"
+  | "costPlanning" | "costProcurement" | "itConnectionRequired" | "imageTransferRequired" | "coordinationRequired"
+  | "coordinationNote" | "manufacturer" | "preferredOfferId" | "fewerOffersReason" | "recommendation" | "applicantId"
+> & {
+  costPositions: { label: string; amount: unknown }[];
+  offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; offerDate: Date | null; documentId: string | null }[];
+};
+
+const n = (v: unknown) => toNumber(v as never);
+
+/** Fachlich relevanter Datenstand, der bei der Freigabe "eingefroren" wird. */
+export function buildSnapshot(r: SnapshotSource) {
+  return {
+    number: r.number,
+    applicantId: r.applicantId,
+    title: r.title,
+    department: r.department,
+    description: r.description,
+    justification: r.justification,
+    urgency: r.urgency,
+    clinic: r.clinic,
+    costCenter: r.costCenter,
+    requesterName: r.requesterName,
+    requesterPhone: r.requesterPhone,
+    requestDate: r.requestDate,
+    internalOrderNumber: r.internalOrderNumber,
+    investmentType: r.investmentType,
+    location: r.location,
+    deliveryPoint: r.deliveryPoint,
+    funding: [r.fundingOwn, r.fundingFlatRate, r.fundingIndividual],
+    pspElement: r.pspElement,
+    investPlanNumber: r.investPlanNumber,
+    costs: [n(r.costInvestment), n(r.costExternalIt), n(r.costPlanning), n(r.costProcurement)],
+    costPositions: r.costPositions.map((p) => ({ label: p.label, amount: n(p.amount) })),
+    technical: [r.itConnectionRequired, r.imageTransferRequired, r.coordinationRequired, r.coordinationNote, r.manufacturer],
+    offers: r.offers.map((o) => ({ id: o.id, supplier: o.supplier, offerNumber: o.offerNumber, price: n(o.price), offerDate: o.offerDate, documentId: o.documentId })),
+    preferredOfferId: r.preferredOfferId,
+    fewerOffersReason: r.fewerOffersReason,
+    recommendation: r.recommendation,
+  };
+}
+
+export function snapshotHash(r: SnapshotSource): string {
+  return hashSnapshot(buildSnapshot(r));
+}
+
+export function totalOf(r: Pick<FullRequest, "costInvestment" | "costExternalIt" | "costPlanning" | "costProcurement"> & { costPositions: { amount: unknown }[] }): number {
+  return calculateTotal({
+    costInvestment: n(r.costInvestment),
+    costExternalIt: n(r.costExternalIt),
+    costPlanning: n(r.costPlanning),
+    costProcurement: n(r.costProcurement),
+    positions: r.costPositions.map((p) => ({ amount: n(p.amount) })),
+  });
+}
+
+export function preferredSupplier(r: Pick<FullRequest, "preferredOfferId"> & { offers: { id: string; supplier: string }[] }): string | null {
+  return r.offers.find((o) => o.id === r.preferredOfferId)?.supplier ?? null;
+}
+
+export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusOverride?: FullRequest["status"]): InvestmentPdfData {
+  return {
+    number: r.number,
+    statusLabel: STATUS_LABELS[statusOverride ?? r.status],
+    organisation: brand.organisation,
+    general: {
+      clinic: r.clinic,
+      department: r.department,
+      costCenter: r.costCenter,
+      requesterName: r.requesterName || r.applicant.name,
+      requesterEmail: r.applicant.email,
+      requesterPhone: r.requesterPhone || r.applicant.phone,
+      requestDate: r.requestDate,
+      submittedAt: r.submittedAt,
+      internalOrderNumber: r.internalOrderNumber,
+      assigneeName: r.assignee?.name ?? null,
+    },
+    investment: {
+      title: r.title,
+      description: r.description,
+      justification: r.justification,
+      typeLabel: r.investmentType ? INVESTMENT_TYPE_LABELS[r.investmentType] : null,
+      urgencyLabel: URGENCY_LABELS[r.urgency],
+      location: r.location,
+      deliveryPoint: r.deliveryPoint,
+      manufacturer: r.manufacturer,
+    },
+    financing: { own: r.fundingOwn, flatRate: r.fundingFlatRate, individual: r.fundingIndividual, pspElement: r.pspElement, investPlanNumber: r.investPlanNumber },
+    costs: [
+      { label: "Investitionsgut", amount: n(r.costInvestment) },
+      { label: "Externe IT-Anbindung", amount: n(r.costExternalIt) },
+      { label: "Externe Planungsleistung", amount: n(r.costPlanning) },
+      { label: "Externe Vergabeleistung", amount: n(r.costProcurement) },
+      ...r.costPositions.map((p) => ({ label: p.label, amount: n(p.amount) })),
+    ],
+    total: totalOf(r),
+    offers: r.offers.map((o) => ({ supplier: o.supplier, offerNumber: o.offerNumber, price: n(o.price) ?? 0, offerDate: o.offerDate, preferred: o.id === r.preferredOfferId })),
+    fewerOffersReason: r.fewerOffersReason,
+    supplier: preferredSupplier(r),
+    technical: {
+      itConnectionRequired: r.itConnectionRequired,
+      imageTransferRequired: r.imageTransferRequired,
+      coordinationRequired: r.coordinationRequired,
+      coordinationNote: r.coordinationNote,
+      recommendation: r.recommendation,
+    },
+    approval,
+    generatedAt: new Date(),
+  };
+}

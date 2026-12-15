@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { actionDeniedReason, canEditTechnikData, canViewInternal, canViewRequest, canUploadDocument, canComment, type Actor, type RequestRef } from "@/lib/permissions";
+
+const applicant: Actor = { id: "u-app", role: "ANTRAGSTELLER" };
+const otherApplicant: Actor = { id: "u-other", role: "ANTRAGSTELLER" };
+const tech: Actor = { id: "u-tech", role: "TECHNIK" };
+const tech2: Actor = { id: "u-tech2", role: "TECHNIK" };
+const km: Actor = { id: "u-km", role: "KLINIKMANAGEMENT" };
+const purchasing: Actor = { id: "u-ek", role: "EINKAUF" };
+
+const req = (over: Partial<RequestRef> = {}): RequestRef => ({ applicantId: "u-app", assigneeId: "u-tech", status: "IN_BEARBEITUNG", ...over });
+
+describe("Sichtbarkeit", () => {
+  it("Antragsteller sehen nur eigene Anträge", () => {
+    expect(canViewRequest(applicant, req())).toBe(true);
+    expect(canViewRequest(otherApplicant, req())).toBe(false);
+  });
+
+  it("Technik und Klinikmanagement sehen alle eingereichten Anträge, aber keine fremden Entwürfe", () => {
+    expect(canViewRequest(tech2, req())).toBe(true);
+    expect(canViewRequest(km, req())).toBe(true);
+    expect(canViewRequest(tech, req({ status: "ENTWURF" }))).toBe(false);
+  });
+
+  it("Einkauf sieht nur freigegebene Anträge", () => {
+    expect(canViewRequest(purchasing, req({ status: "ZUR_FREIGABE" }))).toBe(false);
+    expect(canViewRequest(purchasing, req({ status: "ABGELEHNT" }))).toBe(false);
+    expect(canViewRequest(purchasing, req({ status: "FREIGEGEBEN" }))).toBe(true);
+    expect(canViewRequest(purchasing, req({ status: "BESTELLT" }))).toBe(true);
+  });
+
+  it("Antragsteller sehen keine internen Inhalte", () => {
+    expect(canViewInternal(applicant, req())).toBe(false);
+    expect(canViewInternal(tech, req())).toBe(true);
+    expect(canComment(applicant, req(), true)).toBe(false);
+    expect(canComment(applicant, req(), false)).toBe(true);
+    expect(canComment(otherApplicant, req(), false)).toBe(false);
+  });
+});
+
+describe("Bearbeitung", () => {
+  it("nur der verantwortliche Bearbeiter darf Technikdaten ändern", () => {
+    expect(canEditTechnikData(tech, req())).toBe(true);
+    expect(canEditTechnikData(tech2, req())).toBe(false);
+    expect(canEditTechnikData(km, req())).toBe(false);
+  });
+
+  it("nach Einreichung zur Freigabe ist keine Bearbeitung mehr möglich", () => {
+    expect(canEditTechnikData(tech, req({ status: "ZUR_FREIGABE" }))).toBe(false);
+    expect(canEditTechnikData(tech, req({ status: "FREIGEGEBEN" }))).toBe(false);
+  });
+
+  it("Antragsteller dürfen bis zur Freigabeeinreichung Dokumente ergänzen", () => {
+    expect(canUploadDocument(applicant, req({ status: "RUECKFRAGE_OFFEN" }))).toBe(true);
+    expect(canUploadDocument(applicant, req({ status: "FREIGEGEBEN" }))).toBe(false);
+    expect(canUploadDocument(otherApplicant, req())).toBe(false);
+  });
+});
+
+describe("Aktionen", () => {
+  it("nur der Antragsteller beantwortet Rückfragen", () => {
+    const r = req({ status: "RUECKFRAGE_OFFEN" });
+    expect(actionDeniedReason("ANSWER_QUESTION", applicant, r)).toBeNull();
+    expect(actionDeniedReason("ANSWER_QUESTION", tech, r)).not.toBeNull();
+  });
+
+  it("nur der verantwortliche Bearbeiter reicht zur Freigabe ein", () => {
+    expect(actionDeniedReason("SUBMIT_FOR_APPROVAL", tech, req())).toBeNull();
+    expect(actionDeniedReason("SUBMIT_FOR_APPROVAL", tech2, req())).toMatch(/verantwortliche Bearbeiter/);
+  });
+
+  it("jede Technik-Person kann einen Antrag übernehmen", () => {
+    expect(actionDeniedReason("TAKE_OVER", tech2, req({ status: "EINGEREICHT", assigneeId: null }))).toBeNull();
+    expect(actionDeniedReason("TAKE_OVER", applicant, req({ status: "EINGEREICHT", assigneeId: null }))).not.toBeNull();
+  });
+
+  it("eine einzige berechtigte Person genügt für die Freigabe", () => {
+    expect(actionDeniedReason("APPROVE", km, req({ status: "ZUR_FREIGABE" }))).toBeNull();
+  });
+
+  it("über eigene Anträge kann nicht selbst entschieden werden", () => {
+    const own = req({ status: "ZUR_FREIGABE", applicantId: km.id });
+    expect(actionDeniedReason("APPROVE", km, own)).toMatch(/eigene/);
+  });
+
+  it("Technik kann stellvertretend den Bestellstatus erfassen", () => {
+    expect(actionDeniedReason("CONFIRM_ORDER", tech2, req({ status: "AN_EINKAUF_UEBERMITTELT" }))).toBeNull();
+    expect(actionDeniedReason("CONFIRM_ORDER", applicant, req({ status: "AN_EINKAUF_UEBERMITTELT" }))).not.toBeNull();
+  });
+});

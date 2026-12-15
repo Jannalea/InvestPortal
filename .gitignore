@@ -1,0 +1,24 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Umgebungsvariablen / Geheimnisse
+.env
+.env.*
+!.env.example
+
+# Generierter Prisma-Client
+src/generated/
+
+# Hochgeladene Dateien, erzeugte PDFs, E-Mail-Ausgang
+storage/
+
+npm-debug.log*
+.DS_Store
+
+# Weitergabe-Archive
+*.zip

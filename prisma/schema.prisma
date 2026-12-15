@@ -1,0 +1,350 @@
+// InvestPortal – Datenmodell
+// Alle Geldbeträge als Decimal(14,2) in Euro.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ANTRAGSTELLER
+  TECHNIK
+  KLINIKMANAGEMENT
+  EINKAUF
+}
+
+enum RequestStatus {
+  ENTWURF
+  EINGEREICHT
+  IN_BEARBEITUNG
+  RUECKFRAGE_OFFEN
+  ANGEBOTSEINHOLUNG
+  ZUR_FREIGABE
+  UEBERARBEITUNG_ERFORDERLICH
+  FREIGEGEBEN
+  ABGELEHNT
+  AN_EINKAUF_UEBERMITTELT
+  BESTELLT
+  LIEFERUNG_AUSSTEHEND
+  GELIEFERT
+  ABGESCHLOSSEN
+}
+
+enum Urgency {
+  NIEDRIG
+  MITTEL
+  HOCH
+  KRITISCH
+}
+
+enum InvestmentType {
+  ERSATZBESCHAFFUNG
+  NEUANSCHAFFUNG
+  ERWEITERUNG
+}
+
+enum DocumentKind {
+  FOTO
+  ANGEBOT
+  SONSTIGES
+  ANTRAG_FINAL
+}
+
+enum ApprovalDecision {
+  FREIGEGEBEN
+  ZURUECKGEGEBEN
+  ABGELEHNT
+}
+
+enum EmailStatus {
+  AUSSTEHEND
+  GESENDET
+  FEHLGESCHLAGEN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String?
+  role         Role     @default(ANTRAGSTELLER)
+  isAdmin      Boolean  @default(false)
+  active       Boolean  @default(true)
+  department   String?
+  phone        String?
+  /// Funktionsbezeichnung, z. B. "Klinikmanagement" oder "Geschäftsführende Direktion"
+  jobTitle     String?
+  /// "local" für Testkonten, später "entra" für Microsoft Entra ID
+  authProvider String   @default("local")
+  externalId   String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requests       InvestmentRequest[] @relation("Applicant")
+  assigned       InvestmentRequest[] @relation("Assignee")
+  comments       Comment[]
+  statusChanges  StatusChange[]
+  approvals      Approval[]
+  documents      Document[]
+  notifications  Notification[]
+  auditEntries   AuditLog[]
+  offers         Offer[]
+  emails         EmailLog[]
+}
+
+model RequestCounter {
+  year  Int @id
+  value Int @default(0)
+}
+
+model InvestmentRequest {
+  id      String        @id @default(cuid())
+  number  String        @unique
+  status  RequestStatus @default(ENTWURF)
+  /// Status vor einer offenen Rückfrage – wird nach Beantwortung wiederhergestellt
+  statusBeforeQuestion RequestStatus?
+  /// Optimistische Sperre gegen parallele Bearbeitung
+  version Int @default(1)
+
+  applicantId String
+  applicant   User    @relation("Applicant", fields: [applicantId], references: [id])
+  assigneeId  String?
+  assignee    User?   @relation("Assignee", fields: [assigneeId], references: [id])
+
+  // --- Angaben des Antragstellers ---
+  title               String
+  department          String
+  description         String
+  justification       String
+  urgency             Urgency
+  estimatedPrice      Decimal?  @db.Decimal(14, 2)
+  desiredDeliveryDate DateTime?
+  submittedAt         DateTime?
+
+  // --- Allgemeine Angaben (Technik) ---
+  clinic              String  @default("Asklepios Klinik Barmbek")
+  costCenter          String?
+  requesterName       String?
+  requesterPhone      String?
+  requestDate         DateTime?
+  internalOrderNumber String?
+
+  // --- Investition (Technik) ---
+  investmentType InvestmentType?
+  location       String?
+  deliveryPoint  String?
+
+  // --- Finanzierung ---
+  fundingOwn        Boolean @default(false)
+  fundingFlatRate   Boolean @default(false)
+  fundingIndividual Boolean @default(false)
+  pspElement        String?
+  investPlanNumber  String?
+
+  // --- Kosten ---
+  costInvestment  Decimal? @db.Decimal(14, 2)
+  costExternalIt  Decimal? @db.Decimal(14, 2)
+  costPlanning    Decimal? @db.Decimal(14, 2)
+  costProcurement Decimal? @db.Decimal(14, 2)
+
+  // --- Technische Angaben ---
+  itConnectionRequired  Boolean @default(false)
+  imageTransferRequired Boolean @default(false)
+  coordinationRequired  Boolean @default(false)
+  coordinationNote      String?
+  manufacturer          String?
+
+  // --- Angebote / Empfehlung ---
+  preferredOfferId   String? @unique
+  preferredOffer     Offer?  @relation("PreferredOffer", fields: [preferredOfferId], references: [id], onDelete: SetNull)
+  fewerOffersReason  String?
+  recommendation     String?
+
+  // --- Einkauf ---
+  orderNumber          String?
+  orderDate            DateTime?
+  expectedDeliveryDate DateTime?
+  deliveredAt          DateTime?
+  /// true, wenn der Bestellstatus stellvertretend durch die Technik erfasst wurde
+  orderRecordedByTechnik Boolean @default(false)
+
+  // --- Freigabe / Sperre ---
+  lockedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  costPositions CostPosition[]
+  offers        Offer[]
+  documents     Document[]
+  comments      Comment[]
+  statusChanges StatusChange[]
+  approvals     Approval[]
+  notifications Notification[]
+  auditEntries  AuditLog[]
+  emails        EmailLog[]
+
+  @@index([status])
+  @@index([applicantId])
+  @@index([assigneeId])
+}
+
+model CostPosition {
+  id        String            @id @default(cuid())
+  requestId String
+  request   InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  label     String
+  amount    Decimal           @db.Decimal(14, 2)
+  sortOrder Int               @default(0)
+}
+
+model Offer {
+  id          String            @id @default(cuid())
+  requestId   String
+  request     InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  supplier    String
+  offerNumber String?
+  price       Decimal           @db.Decimal(14, 2)
+  offerDate   DateTime?
+  documentId  String?           @unique
+  document    Document?         @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  createdAt   DateTime          @default(now())
+
+  preferredFor InvestmentRequest? @relation("PreferredOffer")
+}
+
+model Document {
+  id           String            @id @default(cuid())
+  requestId    String
+  request      InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind         DocumentKind
+  fileName     String
+  mimeType     String
+  size         Int
+  storageKey   String            @unique
+  sha256       String
+  /// Interne Dokumente sind für Antragsteller nicht sichtbar
+  internal     Boolean           @default(false)
+  uploadedById String
+  uploadedBy   User              @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime          @default(now())
+
+  offer    Offer?
+  approval Approval?
+}
+
+model StatusChange {
+  id         String            @id @default(cuid())
+  requestId  String
+  request    InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  userId     String
+  user       User              @relation(fields: [userId], references: [id])
+  comment    String?
+  createdAt  DateTime          @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+model Comment {
+  id         String            @id @default(cuid())
+  requestId  String
+  request    InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User              @relation(fields: [authorId], references: [id])
+  body       String
+  /// Interne Kommentare sieht nur das Fachpersonal (Technik, Klinikmanagement, Einkauf)
+  internal   Boolean           @default(false)
+  /// Kommentar ist eine Rückfrage an den Antragsteller
+  isQuestion Boolean           @default(false)
+  answeredAt DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+model Approval {
+  id           String            @id @default(cuid())
+  requestId    String
+  request      InvestmentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  decision     ApprovalDecision
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  // Unveränderliche Kopie der Identität zum Entscheidungszeitpunkt
+  userName     String
+  userEmail    String
+  userJobTitle String?
+  reason       String?
+  decidedAt    DateTime          @default(now())
+  /// SHA-256 über den freigegebenen Datenstand (Manipulationserkennung)
+  dataHash     String?
+  /// "FREIGABEVERMERK" im Prototyp; später z. B. "QES"
+  signatureMethod String         @default("FREIGABEVERMERK")
+  pdfDocumentId String?          @unique
+  pdfDocument   Document?        @relation(fields: [pdfDocumentId], references: [id])
+
+  @@index([requestId])
+}
+
+model Notification {
+  id        String             @id @default(cuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestId String?
+  request   InvestmentRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime           @default(now())
+
+  @@index([userId, readAt])
+}
+
+model EmailLog {
+  id                String             @id @default(cuid())
+  requestId         String?
+  request           InvestmentRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  kind              String
+  /// Fachlich beabsichtigte Empfänger
+  intendedTo        String
+  /// Tatsächliche Empfänger (im Testmodus umgeleitet)
+  actualTo          String
+  subject           String
+  body              String
+  status            EmailStatus        @default(AUSSTEHEND)
+  error             String?
+  attempts          Int                @default(0)
+  transport         String
+  testMode          Boolean
+  /// Verhindert doppelten Versand derselben fachlichen Nachricht
+  idempotencyKey    String             @unique
+  isDuplicateCopy   Boolean            @default(false)
+  attachmentDocumentId String?
+  createdById       String
+  createdBy         User               @relation(fields: [createdById], references: [id])
+  sentAt            DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([requestId])
+}
+
+model AuditLog {
+  id        String             @id @default(cuid())
+  requestId String?
+  request   InvestmentRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User               @relation(fields: [userId], references: [id])
+  action    String
+  details   Json?
+  createdAt DateTime           @default(now())
+
+  @@index([requestId, createdAt])
+}

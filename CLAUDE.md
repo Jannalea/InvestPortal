@@ -1,0 +1,118 @@
+# CLAUDE.md – InvestPortal
+
+Diese Datei übergibt den Kontext aus der ersten Entwicklungssitzung (Claude Code in der Cloud, 15.12.2026)
+an künftige Sitzungen. Bitte zuerst lesen, dann `README.md` und `docs/ARCHITEKTUR.md`.
+
+## Projekt in einem Satz
+
+**InvestPortal – Digitales Investitionsmanagement der Asklepios Klinik Barmbek**: eine funktionsfähige Webanwendung
+(kein Mockup), die den Investitionsprozess vom Wunsch einer Station bis zur Lieferung vollständig digital abbildet.
+
+**Ausgangsproblem:** Investitionswünsche kamen per E-Mail/Telefon/Auftragssystem; Antragsteller wussten nicht, wo ihr
+Antrag steht → viele Rückfragen bei Technik und Klinikmanagement; Prozess dauert Wochen bis Monate.
+
+**Die drei Ziele:** (1) Transparenz über den Bearbeitungsstand, (2) weniger Verwaltungsaufwand durch digitalen Workflow,
+(3) automatische Dokumentation aller Schritte.
+
+**Oberster Grundsatz:** Das Portal darf **keine zusätzliche Excel-Liste** sein. Alle Schritte erfolgen in der Anwendung;
+Freigabe, Rückfrage, Bestellung aktualisieren den Status automatisch; **keine doppelte Dateneingabe**.
+
+## Arbeitsweise / Konventionen
+
+- Gesamte Oberfläche **auf Deutsch**. Datum **TT.MM.JJJJ**, Beträge in **Euro** (Helfer in `src/lib/format.ts`). Zeitzone Europe/Berlin.
+- Code-Kommentare und Fehlermeldungen ebenfalls auf Deutsch.
+- **Keine Zugangsdaten/Secrets ins Repo.** `.env` ist ignoriert; neue Variablen immer in `.env.example` dokumentieren.
+- Fehlende Informationen: nachvollziehbare Annahme treffen und in `docs/ARCHITEKTUR.md` (Abschnitt „Annahmen“) dokumentieren.
+- Das **offizielle Asklepios-Logo nicht nachbauen oder erfinden**. Bis zur Freigabe neutraler Platzhalter (`src/components/layout/Logo.tsx`, `src/config/brand.ts` → `logoSrc`).
+- Design: Weiß als Hauptfarbe, dunkles Blau primär, dezente Grautöne, großzügige Abstände, Karten, abgerundete Buttons, dezente Schatten, klare Statusbadges, linke Navigation, responsiv (Desktop/Tablet/Smartphone). Farben **nur über Tokens** `brand-*` / `ink-*` aus `src/app/globals.css` (`@theme`) – dort zentral änderbar.
+- Nach Änderungen: `npm run typecheck`, `npm test`, ggf. `npm run build`.
+
+## Tech-Stack (bewusst gewählte Versionen)
+
+Next.js 16.5 (App Router, Server Actions, Turbopack) · React 19.3 · TypeScript 5.9 · Tailwind CSS 4.3 ·
+PostgreSQL 16 · Prisma 7.10 mit `@prisma/adapter-pg` · pdf-lib · nodemailer · jose (JWT-Sitzung) · bcryptjs · Vitest 5.
+
+Besonderheiten, die man kennen muss:
+- **Next 16:** Middleware heißt `src/proxy.ts` (Funktion `proxy`). `params`/`searchParams` sind Promises (`await params`). `cookies()` ist async.
+- **Prisma 7:** Generator `prisma-client`, Ausgabe nach `src/generated/prisma` (nicht committet, entsteht bei `npm install` via `postinstall`). Verbindungs-URL steht in `prisma.config.ts`, nicht im Schema. Client nur über `src/lib/db.ts` (Driver-Adapter).
+- **Tailwind 4:** Konfiguration in CSS (`@theme` in `globals.css`), keine `tailwind.config.js`.
+- Server-Module importieren `server-only`. Deshalb läuft der Seed mit `tsx --conditions=react-server`, und Vitest hat einen Alias auf `tests/support/empty.ts`.
+- `npm run db:reset` (`prisma migrate reset`) verweigert Prisma, wenn ein KI-Agent es auslöst – **nicht umgehen**, den Benutzer selbst ausführen lassen.
+
+## Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Datenbank (Docker) | `docker compose up -d` |
+| Abhängigkeiten | `npm install` |
+| Migrationen anwenden | `npx prisma migrate deploy` |
+| Neue Migration nach Schemaänderung | `npx prisma migrate dev --name <name>` |
+| Beispieldaten | `npm run db:seed` (überspringt, wenn schon Benutzer existieren) |
+| Entwicklung | `npm run dev` → http://localhost:3000 |
+| Typprüfung / Tests / Build | `npm run typecheck` · `npm test` · `npm run build` |
+| Integrationstests | `TEST_DATABASE_URL=<separate Test-DB> npm test` (ohne Variable werden sie übersprungen) |
+
+Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yilmaz@` (Antragsteller),
+`t.berg@`, `s.wagner@` (Technik), `j.boehe@` (Klinikmanagement), `d.krause@` (Geschäftsführende Direktion), `einkauf@` – alle `@asklepios.test`.
+
+## Architektur (wo liegt was)
+
+- `src/lib/workflow/transitions.ts` – **Workflow-Engine**: Aktionen (`SUBMIT`, `TAKE_OVER`, `ASK_QUESTION`, `APPROVE`, `CONFIRM_ORDER` …), erlaubte Rollen, Ausgangs- und Zielstatus, Begründungspflicht. Rein, getestet.
+- `src/lib/workflow/status.ts` – Statuslabels, Farben, **vereinfachte Antragsteller-Sicht** (5 Schritte), welche Status editierbar/gesperrt sind.
+- `src/lib/permissions.ts` – Sichtbarkeit und Zuständigkeit (z. B. nur verantwortlicher Bearbeiter, keine Entscheidung über eigene Anträge). Rein, getestet.
+- `src/lib/rules.ts` – Freigabereife, Summenberechnung (centgenau), 3-Angebote-Regel, Antragsnummer, Domainprüfung.
+- `src/lib/services/requests.ts` – **alle schreibenden Operationen**, transaktional. Einzige Stelle für Statuswechsel: `transition()` (bedingtes Update auf Status + `version` gegen Race Conditions, schreibt `StatusChange`). Datenänderungen → `AuditLog` feldgenau.
+- `src/lib/services/snapshot.ts` – fachlicher Datenstand für Freigabe-Hash, Summe, Mapping auf PDF-Daten.
+- `src/lib/pdf/` – modular: `types.ts` (Datenvertrag), `templates/standard.ts` (Vorlage), `index.ts` (Registry, `PDF_TEMPLATE`), `signature.ts` (`SignatureProvider`, derzeit Freigabevermerk).
+- `src/lib/mail/` – `mailer.ts` (Protokoll `EmailLog`, Idempotenz, Retry), `routing.ts` (Testmodus), `transports.ts` (file/smtp/graph-Stub).
+- `src/lib/auth/` – JWT-Cookie-Sitzung, bcrypt, Login-Drosselung, `providers.ts` mit Integrationspfad Entra ID.
+- `src/app/actions/` – Server Actions (parsen FormData, rufen Services, geben `ActionResult` zurück).
+- `src/app/(app)/` – Seiten: `antraege` (Meine Investitionen, neu, Detail `[id]`, `[id]/pdf`, `[id]/bearbeiten`), `technik`, `freigaben`, `uebersicht` (Dashboard), `einkauf`, `alle`, `benachrichtigungen`, `email-protokoll`, `admin/benutzer`, `dokumente/[id]` (Download mit Rechteprüfung).
+- `src/components/request/` – Bausteine der Detailansicht (Fortschritt, Daten/Formular, Kosten, Angebote, Nachrichten, Dokumente, Verlauf, Panels für Technik/Entscheidung/Einkauf).
+- `prisma/schema.prisma` – Modelle `User`, `InvestmentRequest`, `CostPosition`, `Offer`, `Document`, `StatusChange`, `Comment`, `Approval`, `Notification`, `EmailLog`, `AuditLog`, `RequestCounter`.
+- `prisma/seed.ts` – erzeugt Beispieldaten **über die echte Service-Schicht** (9 Anträge in allen wichtigen Status).
+
+## Fachliche Regeln (nicht brechen!)
+
+**Rollen**
+1. *Antragsteller* (jeder mit berechtigter Domain): eigene Anträge anlegen/sehen, Status verfolgen, Dokumente hochladen, Rückfragen beantworten, Verlauf sehen. **Keine fremden Anträge, keine internen Inhalte.**
+2. *Technik/Medizintechnik*: Anträge sehen, übernehmen, anderen zuweisen, Daten bearbeiten, Angebote, Kosten, Rückfragen, PDF, zur Freigabe einreichen. Jeder Antrag hat **einen verantwortlichen Bearbeiter**; nur dieser bearbeitet.
+3. *Klinikmanagement* (Geschäftsführende Direktion oder Klinikmanagement): alles sehen, freigeben, zurückgeben, ablehnen, Dashboard. **Eine einzige berechtigte Person genügt** – keine zweite Unterschrift, **keine Betragsgrenzen**.
+4. *Einkauf* (optional): freigegebene Anträge sehen, Bestellung bestätigen, Bestellnummer, Bestelldatum, Liefertermin, Lieferung bestätigen. Nutzt der Einkauf das Portal nicht, erfasst die **Technik stellvertretend** (wird gekennzeichnet).
+- Lokaler Testadministrator verwaltet Benutzer/Rollen. Später **Microsoft Entra ID**.
+
+**Antragsformular (Antragsteller)** – bewusst einfach. Pflicht: Bezeichnung, Abteilung/Station, Beschreibung, Begründung, Dringlichkeit. Optional: geschätzter Preis, Wunschliefertermin, Foto, Angebot, Dokumente. Name/E-Mail aus dem Konto. **Keine PSP-Elemente/Finanzierung für Antragsteller.**
+
+**Technik-Daten:** Allgemein (Klinik, Abteilung, Kostenstelle, Anforderer, Telefon, Datum, interne Auftragsnr.), Investition (Bezeichnung, Beschreibung, Begründung, Ersatz/Neu/Erweiterung, Standort, Anlieferstelle), Finanzierung (Eigenmittel, pauschale Fördermittel, Einzelförderung, PSP-Element, Investplan-Nr.), Kosten (Investitionsgut, ext. IT-Anbindung, ext. Planung, ext. Vergabe, weitere Positionen, **Gesamtsumme immer berechnet**), Technik (IT-Anbindung, Bildübertragung, Abstimmung Fachbereiche, Hersteller; Lieferant/Angebotsnr. kommen aus dem bevorzugten Angebot).
+
+**Angebote:** mehrere je Antrag (Lieferant, Nr., Preis, Datum, Dokument). Grundsätzlich **3 Vergleichsangebote**, sonst **Begründung Pflicht**. Bevorzugtes Angebot **manuell** – das System wählt **nie automatisch das günstigste**. **Fachliche Empfehlung Pflicht** vor Freigabe.
+
+**Freigabe:** Bestätigungsdialog → Name, Benutzerkennung, Datum/Uhrzeit speichern, Status „Freigegeben“, finale PDF, Schutz gegen unbemerkte Änderungen (Sperre + SHA-256-Hash), nächster Schritt angestoßen. PDF-Vermerk „Digital freigegeben durch: Name / Funktion / Datum Uhrzeit“ – **keine qualifizierte elektronische Signatur, keine wiederverwendbare Unterschriftsgrafik**; Architektur für spätere Signaturlösung vorbereitet. Rückgabe/Ablehnung: **Begründung Pflicht**; Rückgabe → Technik benachrichtigt, Status „Überarbeitung erforderlich“; Ablehnung → Antragsteller informiert.
+
+**Einkauf/E-Mail:** Nach Freigabe E-Mail an Einkauf vorbereiten (Nr., Gegenstand, Abteilung, Summe, Lieferant, PDF). Zentraler E-Mail-Service, **Testmodus nur an Testempfänger**, Versand protokolliert, Fehlschläge sichtbar, **erneuter Versand darf keine Doppelbestellung auslösen**. Outlook-Anbindung vorbereiten. **„An Einkauf übermittelt“ ≠ „Bestellt“.**
+
+**Status:** Entwurf, Eingereicht, In Bearbeitung, Rückfrage offen, Angebotseinholung, Zur Freigabe, Überarbeitung erforderlich, Freigegeben, Abgelehnt, An Einkauf übermittelt, Bestellt, Lieferung ausstehend, Geliefert, Abgeschlossen. Antragsteller sehen eine vereinfachte Darstellung (Eingereicht → In Bearbeitung durch die Technik → Freigabe durch die Klinikleitung → Bestellung durch den Einkauf → Lieferung durch die Firma). Jede Änderung mit altem/neuem Status, Zeitpunkt, Benutzer, Kommentar. Unzulässige Wechsel verhindern.
+
+**Kommunikation:** chronologischer Nachrichtenbereich je Antrag (Verfasser, Datum, Uhrzeit, Nachricht); **interne Kommentare** nur für Fachpersonal.
+
+## Stand am 15.12.2026
+
+Umgesetzt und geprüft:
+- Alle oben genannten Funktionen inkl. Dashboard, E-Mail-Protokoll, Benachrichtigungen (in der App), Benutzerverwaltung, Registrierung (nur Domain-Whitelist, Rolle Antragsteller).
+- 47 Tests grün (41 Geschäftsregeln + 6 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
+- E2E-Durchlauf mit Playwright über alle Rollen erfolgreich (Antrag → Übernahme → 3 Angebote → Freigabe → Einkauf → Bestellung), Screenshots Desktop/Mobil geprüft.
+- CI-Workflow `.github/workflows/ci.yml` (Typecheck, Tests, Build mit Postgres-Service).
+
+Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJJJ-NNNN` (auch für Entwürfe vergeben); erste Antragsteller-Antwort beendet die Rückfrage automatisch; erstes Angebot setzt „Angebotseinholung“; Ablehnung ist endgültig; keine Entscheidung über eigene Anträge; Abschluss durch Technik nach Lieferung; Uploads max. 15 MB, Technik-Uploads intern; Testdomain `asklepios.test`.
+
+## Offene Punkte / mögliche nächste Schritte
+
+- Projekt liegt in einem privaten GitHub-Repository (erster Commit am 15.12.2026).
+- Offizielle Asklepios-Farben und freigegebenes Logo einsetzen.
+- PDF-Vorlage nach bestehendem Asklepios-Formular (neue Vorlage in `src/lib/pdf/templates/`).
+- Microsoft Entra ID (OIDC) statt lokaler Konten; ggf. Rollen aus Entra-Gruppen.
+- Outlook/Microsoft-Graph-Transport (`graphTransport`), E-Mail-Benachrichtigungen an Antragsteller/Technik (Empfängerregeln abstimmen).
+- Elektronische Signatur (FES/QES) über `SignatureProvider`.
+- Vor Produktivbetrieb: Datenschutz-/IT-Sicherheitsprüfung, HTTPS, Backups, Virenscan für Uploads, Login-Drosselung prozessübergreifend (derzeit In-Memory).
+- `npm audit`: Befunde nur in transitiver Abhängigkeit `effect` der Prisma-CLI (Dev-Tool) – bei Prisma-Update erneut prüfen.
+- In Headless-Chromium erscheinen Datumsfelder als mm/dd/yyyy (Browsersprache); in deutschen Browsern TT.MM.JJJJ.

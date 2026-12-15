@@ -1,0 +1,16 @@
+# Lokale PostgreSQL-Datenbank für die Entwicklung
+# Start: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: investportal
+      POSTGRES_PASSWORD: investportal
+      POSTGRES_DB: investportal
+    ports:
+      - "5432:5432"
+    volumes:
+      - investportal-db:/var/lib/postgresql/data
+volumes:
+  investportal-db:

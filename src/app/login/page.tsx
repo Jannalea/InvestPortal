@@ -1,0 +1,70 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { brand } from "@/config/brand";
+import { Logo } from "@/components/layout/Logo";
+import { LoginForm } from "./LoginForm";
+import { homePathFor } from "@/lib/auth/home";
+
+export const metadata = { title: "Anmeldung" };
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const current = await getCurrentUser();
+  if (current) redirect(homePathFor(current.role));
+  const { next } = await searchParams;
+  const showTestAccounts = process.env.NODE_ENV !== "production" || process.env.SHOW_TEST_ACCOUNTS === "true";
+  return (
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-brand-800 lg:block">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.12),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(127,159,207,0.25),transparent_50%)]" />
+        <div className="relative flex h-full flex-col justify-between p-12 text-white">
+          <div className="text-sm font-semibold tracking-wider text-brand-100 uppercase">{brand.organisation}</div>
+          <div>
+            <h1 className="text-4xl leading-tight font-bold">{brand.appName}</h1>
+            <p className="mt-2 text-xl text-brand-100">{brand.appTagline}</p>
+            <ul className="mt-10 space-y-4 text-brand-50">
+              {["Jederzeit sehen, wo Ihre Investition steht", "Digitaler Workflow statt E-Mails und Excel-Listen", "Lückenlose Dokumentation jedes Bearbeitungsschritts"].map((t) => (
+                <li key={t} className="flex items-center gap-3">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">✓</span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="text-xs text-brand-200">Prototyp · Anmeldung über Microsoft Entra ID in Vorbereitung</div>
+        </div>
+      </div>
+      <div className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md">
+          <div className="mb-10 lg:hidden">
+            <Logo />
+          </div>
+          <h2 className="text-2xl font-bold text-ink-900">Anmelden</h2>
+          <p className="mt-1 text-sm text-ink-500">Mit Ihrer dienstlichen E-Mail-Adresse.</p>
+          <div className="mt-8">
+            <LoginForm next={next ?? ""} />
+          </div>
+          <p className="mt-6 text-sm text-ink-500">
+            Noch kein Konto?{" "}
+            <Link href="/registrieren" className="font-semibold text-brand-700 hover:underline">
+              Jetzt registrieren
+            </Link>
+          </p>
+          {showTestAccounts && (
+            <div className="mt-10 rounded-2xl border border-dashed border-ink-300 bg-white p-5 text-sm">
+              <div className="font-semibold text-ink-800">Testkonten (nur Entwicklung)</div>
+              <p className="mt-1 text-xs text-ink-500">Passwort: Wert von <code className="rounded bg-ink-100 px-1">SEED_PASSWORD</code> aus der .env</p>
+              <ul className="mt-3 space-y-1 text-ink-600">
+                <li><code>admin@asklepios.test</code> – Administrator</li>
+                <li><code>m.schulz@asklepios.test</code> – Antragstellerin</li>
+                <li><code>t.berg@asklepios.test</code> – Technik</li>
+                <li><code>j.boehe@asklepios.test</code> – Klinikmanagement</li>
+                <li><code>einkauf@asklepios.test</code> – Einkauf</li>
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
