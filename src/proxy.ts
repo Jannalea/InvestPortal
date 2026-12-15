@@ -11,9 +11,12 @@ export async function proxy(request: NextRequest) {
   const userId = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
   if (!userId) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+    // Zieladresse aus dem Host-Header bilden, hinter einer Portweiterleitung (z. B. GitHub Codespaces)
+    // aus X-Forwarded-Host – so stimmt sie mit der Adresse im Browser überein.
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host;
+    const proto = request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "");
+    const url = new URL(`${proto}://${host}/login`);
+    if (pathname !== "/") url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

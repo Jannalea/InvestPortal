@@ -1,0 +1,21 @@
+# Nur für GitHub Codespaces / Dev Container. Lokale Entwicklung: docker-compose.yml im Hauptordner.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:22-bookworm
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    # Teilt das Netzwerk mit der Datenbank → erreichbar unter localhost:5432 (wie in .env.example)
+    network_mode: service:db
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # Nur Test-Datenbank innerhalb des Codespace, von außen nicht erreichbar
+      POSTGRES_USER: investportal
+      POSTGRES_PASSWORD: investportal
+      POSTGRES_DB: investportal
+    volumes:
+      - investportal-db:/var/lib/postgresql/data
+volumes:
+  investportal-db:

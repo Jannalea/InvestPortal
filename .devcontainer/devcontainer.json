@@ -1,0 +1,21 @@
+// GitHub Codespaces / Dev Container: startet InvestPortal samt PostgreSQL im Browser,
+// ohne lokale Installation. Anleitung: README.md, Abschnitt „Im Browser ansehen (GitHub Codespaces)“.
+{
+  "name": "InvestPortal",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "InvestPortal", "onAutoForward": "openBrowser" },
+    "5432": { "label": "PostgreSQL", "onAutoForward": "silent" }
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  // Einmalig beim Anlegen: .env erzeugen, Pakete, Datenbank, Beispieldaten, Build
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  // Bei jedem Öffnen: Anwendung starten (falls nicht schon läuft)
+  "postAttachCommand": "bash .devcontainer/start.sh",
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/ANLEITUNG.md"] }
+  }
+}

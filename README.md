@@ -13,7 +13,7 @@ automatisch, und jeder Bearbeitungsschritt wird lückenlos dokumentiert. **Keine
 
 1. [Funktionsumfang](#funktionsumfang)
 2. [Technik](#technik)
-3. [Installation](#installation)
+3. [Installation](#installation) · [Im Browser ansehen (GitHub Codespaces)](#im-browser-ansehen-github-codespaces)
 4. [Testkonten](#testkonten)
 5. [Tests](#tests)
 6. [Projektstruktur](#projektstruktur)
@@ -53,6 +53,15 @@ Die Oberfläche ist vollständig deutschsprachig (Datum `TT.MM.JJJJ`, Beträge i
 | pdf-lib (PDF-Erzeugung) | 1.17 |
 | Vitest | 5.1 |
 | Node.js | ≥ 20.19 (getestet mit 22) |
+
+## Im Browser ansehen (GitHub Codespaces)
+
+Ohne lokale Installation: Auf der Repository-Seite **„Code“ → Reiter „Codespaces“ → „Create codespace on main“**.
+Der Codespace richtet PostgreSQL, Pakete, Beispieldaten und Build automatisch ein (`.devcontainer/`, einige Minuten)
+und startet die Anwendung. Danach im Reiter **„PORTS“** bei Port **3000** auf das Globus-Symbol klicken.
+Details: [`.devcontainer/ANLEITUNG.md`](.devcontainer/ANLEITUNG.md). Nur Testdaten, E-Mails im Testmodus.
+
+---
 
 ## Installation
 

@@ -43,6 +43,7 @@ Besonderheiten, die man kennen muss:
 
 | Zweck | Befehl |
 |---|---|
+| Im Browser ohne Installation | GitHub Codespaces (`.devcontainer/`, Anleitung `.devcontainer/ANLEITUNG.md`) |
 | Datenbank (Docker) | `docker compose up -d` |
 | Abhängigkeiten | `npm install` |
 | Migrationen anwenden | `npx prisma migrate deploy` |
