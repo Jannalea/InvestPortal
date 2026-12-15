@@ -48,7 +48,7 @@ Die Service-Schicht kombiniert diese Regeln mit Transaktionen und wird durch Int
 | Interne Kommentare/Dokumente | – | ✔ | ✔ | ✔ |
 | Antragsdaten bearbeiten | eigener Entwurf | nur als verantwortlicher Bearbeiter, bis „Zur Freigabe“ | – | – |
 | Rückfrage beantworten | nur eigener Antrag | – | – | – |
-| Freigeben / Zurückgeben / Ablehnen | – | – | ✔ (nicht über eigene Anträge) | – |
+| Freigeben / Zurückgeben / Ablehnen | – | – | ✔ (auch über eigene Anträge) | – |
 | An Einkauf übermitteln | – | ✔ | ✔ | – |
 | Bestellung / Lieferung | – | ✔ (stellvertretend) | – | ✔ |
 
@@ -62,14 +62,17 @@ Jede Prüfung erfolgt serverseitig; die Oberfläche blendet nur zusätzlich aus.
 4. **Erstes Angebot** setzt einen Antrag automatisch von „In Bearbeitung“ auf „Angebotseinholung“ (Status spiegelt die tatsächliche Arbeit wider, ohne zusätzlichen Klick).
 5. **Freigabereife**: Kostenstelle, Art der Investition, mind. eine Finanzierungsart, Summe > 0 €, mind. ein Angebot, bei < 3 Angeboten eine Begründung, ein manuell gewähltes bevorzugtes Angebot und eine fachliche Empfehlung. PSP-Element und Investplan-Nummer sind optional, da sie nicht in jedem Fall vorliegen.
 6. **Kosten** werden brutto erfasst. Die Gesamtsumme ist immer berechnet, nie manuell editierbar.
-7. **Vier-Augen-Aspekt**: Klinikmanagement kann nicht über eigene Anträge entscheiden. Darüber hinaus genügt – wie gefordert – eine Person.
+7. **Eigene Anträge**: Das Klinikmanagement darf auch über eigene Anträge entscheiden (ausdrücklicher Wunsch der Fachseite, 15.12.2026); andere Rollen entscheiden ohnehin nicht. Es genügt – wie gefordert – eine Person.
 8. **Ablehnung** ist endgültig. Eine erneute Beantragung erfolgt als neuer Antrag. Nach „Zur Überarbeitung zurückgeben“ kann die Technik den Antrag ändern und erneut einreichen.
 9. **Bestätigung „Abgeschlossen“** erfolgt durch den verantwortlichen Technik-Bearbeiter nach der Lieferung (z. B. nach Inbetriebnahme).
 10. **Benachrichtigungen** erfolgen im Prototyp in der Anwendung (Glocke/Badge). Der E-Mail-Service ist zentral vorhanden und kann für Benachrichtigungs-E-Mails genutzt werden, sobald Empfängerregeln abgestimmt sind.
-11. **Registrierung** ist für berechtigte Domains offen und vergibt immer die Rolle Antragsteller; erweiterte Rollen vergibt nur ein Administrator. Mit Entra ID entfällt die Registrierung.
+11. **Registrierung** ist für berechtigte Domains offen und vergibt immer die Rolle Antragsteller; erweiterte Rollen vergibt nur ein Administrator. Eine Anmeldung über Microsoft Entra ID ist nicht vorgesehen; jede Person registriert sich selbst und vergibt ein Passwort.
 12. **Dateiuploads**: PDF, Bilder, Office-Dokumente bis 15 MB. Dokumente, die die Technik hochlädt (z. B. Angebote), sind intern.
 13. **Zeitzone** für Anzeige und PDF: Europe/Berlin.
 14. **Testdomain** `asklepios.test` für alle Testkonten, damit niemals echte Postfächer betroffen sind.
-15. **Online-Betrieb auf Vercel** (`docs/VERCEL.md`): Dateien liegen dort in PostgreSQL (`StoredBlob`), weil das Dateisystem nur lesbar ist; Uploads max. 4 MB je Datei (Vercel-Grenze 4,5 MB je Anfrage). E-Mails werden nur protokolliert (Transport `log`), Testempfänger ohne Angabe = `ADMIN_EMAIL`. Selbstregistrierung ist aus, weil ohne E-Mail-Bestätigung sonst fremde Adressen registriert werden könnten; Konten legt der Administrator an. Erlaubte Domain ohne Angabe: `asklepios.com`.
+15. **Online-Betrieb auf Vercel** (`docs/VERCEL.md`): Dateien liegen dort in PostgreSQL (`StoredBlob`), weil das Dateisystem nur lesbar ist; Uploads max. 4 MB je Datei (Vercel-Grenze 4,5 MB je Anfrage). E-Mails werden nur protokolliert (Transport `log`), Testempfänger ohne Angabe = `ADMIN_EMAIL`. Selbstregistrierung ist wie lokal eingeschaltet (Wunsch der Fachseite; abschaltbar mit `REGISTRATION_ENABLED=false`). Da es keine E-Mail-Bestätigung gibt, erhält jedes selbst registrierte Konto nur die Rolle Antragsteller und sieht nur eigene Anträge. Erlaubte Domain ohne Angabe: `asklepios.com`.
 16. **Erster Administrator** wird beim Deployment aus `ADMIN_EMAIL`/`ADMIN_NAME`/`ADMIN_PASSWORD` angelegt (Rolle Klinikmanagement + Administrator), bestehende Konten werden nie überschrieben.
 17. **Corporate Design**: Farben, Schrift und Gestaltungsregeln stammen aus dem „Asklepios Design System“ (abgeleitet aus der offiziellen PowerPoint-Vorlage 2025). Statusfarben sind aus der Akzentreihe abgeleitet (Navy = Info, Violett = in Arbeit, Gold = Warnung, Pink = Ablehnung, Grün = erledigt). Das Logo stammt als unveränderte Original-Vektordatei aus dem Design System; die Nutzerin hat die Freigabe am 15.12.2026 bestätigt.
+18. **Administrator = alle Rechte**: Ein Konto mit `isAdmin` hat zusätzlich zu seiner Rolle die Rechte aller Rollen (Technik, Klinikmanagement, Einkauf). Fremde Entwürfe bleiben auch für Administratoren unsichtbar.
+19. **Fachbereich**: Jeder Antrag gehört zu Medizintechnik, Betriebstechnik oder IT. Bestehende Anträge wurden bei der Migration Medizintechnik zugeordnet. Die Technik-Rolle sieht alle drei Fachbereiche und filtert; eine Rechtetrennung je Fachbereich gibt es (noch) nicht. Der Fachbereich ist nicht Teil des Freigabe-Hashes, damit bestehende Freigaben gültig bleiben.
+20. **Dashboard-Filter**: „Fördermittel“ umfasst pauschale Fördermittel und Einzelförderung. Die Filter wirken auf die Freigaben des laufenden Kalenderjahres (Kachel, Diagramme, Liste).

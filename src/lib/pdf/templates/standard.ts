@@ -184,6 +184,7 @@ async function render(data: InvestmentPdfData, variant: PdfVariant): Promise<Uin
 
   // 2. Investition
   l.section("2. Investitionsgegenstand");
+  l.field("Fachbereich", data.investment.categoryLabel);
   l.field("Bezeichnung", data.investment.title);
   l.field("Beschreibung", data.investment.description);
   l.field("Begründung", data.investment.justification);

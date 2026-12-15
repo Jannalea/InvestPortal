@@ -61,18 +61,18 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 - `src/lib/workflow/transitions.ts` – **Workflow-Engine**: Aktionen (`SUBMIT`, `TAKE_OVER`, `ASK_QUESTION`, `APPROVE`, `CONFIRM_ORDER` …), erlaubte Rollen, Ausgangs- und Zielstatus, Begründungspflicht. Rein, getestet.
 - `src/lib/workflow/status.ts` – Statuslabels, Farben, **vereinfachte Antragsteller-Sicht** (5 Schritte), welche Status editierbar/gesperrt sind.
-- `src/lib/permissions.ts` – Sichtbarkeit und Zuständigkeit (z. B. nur verantwortlicher Bearbeiter, keine Entscheidung über eigene Anträge). Rein, getestet.
+- `src/lib/permissions.ts` – Sichtbarkeit und Zuständigkeit (z. B. nur verantwortlicher Bearbeiter; Klinikmanagement darf auch über eigene Anträge entscheiden). Rein, getestet.
 - `src/lib/rules.ts` – Freigabereife, Summenberechnung (centgenau), 3-Angebote-Regel, Antragsnummer, Domainprüfung.
 - `src/lib/services/requests.ts` – **alle schreibenden Operationen**, transaktional. Einzige Stelle für Statuswechsel: `transition()` (bedingtes Update auf Status + `version` gegen Race Conditions, schreibt `StatusChange`). Datenänderungen → `AuditLog` feldgenau.
 - `src/lib/services/snapshot.ts` – fachlicher Datenstand für Freigabe-Hash, Summe, Mapping auf PDF-Daten.
 - `src/lib/pdf/` – modular: `types.ts` (Datenvertrag), `templates/standard.ts` (Vorlage), `index.ts` (Registry, `PDF_TEMPLATE`), `signature.ts` (`SignatureProvider`, derzeit Freigabevermerk).
 - `src/lib/mail/` – `mailer.ts` (Protokoll `EmailLog`, Idempotenz, Retry), `routing.ts` (Testmodus), `transports.ts` (file/smtp/graph-Stub).
-- `src/lib/auth/` – JWT-Cookie-Sitzung, bcrypt, Login-Drosselung, `providers.ts` mit Integrationspfad Entra ID.
+- `src/lib/auth/` – JWT-Cookie-Sitzung, bcrypt, Login-Drosselung, `providers.ts` (Domain-Whitelist, Selbstregistrierung). **Keine Entra ID** – jeder registriert sich selbst mit Passwort.
 - `src/app/actions/` – Server Actions (parsen FormData, rufen Services, geben `ActionResult` zurück).
 - `src/app/(app)/` – Seiten: `antraege` (Meine Investitionen, neu, Detail `[id]`, `[id]/pdf`, `[id]/bearbeiten`), `technik`, `freigaben`, `uebersicht` (Dashboard), `einkauf`, `alle`, `benachrichtigungen`, `email-protokoll`, `admin/benutzer`, `dokumente/[id]` (Download mit Rechteprüfung).
 - `src/components/request/` – Bausteine der Detailansicht (Fortschritt, Daten/Formular, Kosten, Angebote, Nachrichten, Dokumente, Verlauf, Panels für Technik/Entscheidung/Einkauf).
 - `prisma/schema.prisma` – Modelle `User`, `InvestmentRequest`, `CostPosition`, `Offer`, `Document`, `StatusChange`, `Comment`, `Approval`, `Notification`, `EmailLog`, `AuditLog`, `RequestCounter`.
-- `src/lib/storage.ts` – Dateiablage `STORAGE_DRIVER` filesystem | database (Tabelle `StoredBlob`, Standard auf Vercel). Auf Vercel außerdem: Mail-Transport `log`, Selbstregistrierung aus, Uploads 4 MB.
+- `src/lib/storage.ts` – Dateiablage `STORAGE_DRIVER` filesystem | database (Tabelle `StoredBlob`, Standard auf Vercel). Auf Vercel außerdem: Mail-Transport `log`, Uploads 4 MB. Selbstregistrierung überall an.
 - `prisma/seed.ts` – erzeugt Beispieldaten **über die echte Service-Schicht** (9 Anträge in allen wichtigen Status).
 
 ## Fachliche Regeln (nicht brechen!)
@@ -82,7 +82,9 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 2. *Technik/Medizintechnik*: Anträge sehen, übernehmen, anderen zuweisen, Daten bearbeiten, Angebote, Kosten, Rückfragen, PDF, zur Freigabe einreichen. Jeder Antrag hat **einen verantwortlichen Bearbeiter**; nur dieser bearbeitet.
 3. *Klinikmanagement* (Geschäftsführende Direktion oder Klinikmanagement): alles sehen, freigeben, zurückgeben, ablehnen, Dashboard. **Eine einzige berechtigte Person genügt** – keine zweite Unterschrift, **keine Betragsgrenzen**.
 4. *Einkauf* (optional): freigegebene Anträge sehen, Bestellung bestätigen, Bestellnummer, Bestelldatum, Liefertermin, Lieferung bestätigen. Nutzt der Einkauf das Portal nicht, erfasst die **Technik stellvertretend** (wird gekennzeichnet).
-- Lokaler Testadministrator verwaltet Benutzer/Rollen. Später **Microsoft Entra ID**.
+- **Administratoren** (`User.isAdmin`, z. B. Janna Böhe) haben die Rechte **aller** Rollen (`src/lib/roles.ts`: `hasRole`, `effectiveRoles`) und verwalten Benutzer/Rollen. Selbstregistrierte Konten sind immer Antragsteller.
+- **Fachbereich** je Antrag: Medizintechnik, Betriebstechnik oder IT (Pflichtauswahl beim Anlegen, Technik kann ändern). Listen `/technik`, `/alle` und Dashboard filtern danach (`?fachbereich=`).
+- Arbeitsbereich in der Navigation nur für Klinikmanagement (Offene Freigaben) und Technik (zu bearbeitende Anträge); „Neue Investition“ nur als Button auf der Startseite.
 
 **Antragsformular (Antragsteller)** – bewusst einfach. Pflicht: Bezeichnung, Abteilung/Station, Beschreibung, Begründung, Dringlichkeit. Optional: geschätzter Preis, Wunschliefertermin, Foto, Angebot, Dokumente. Name/E-Mail aus dem Konto. **Keine PSP-Elemente/Finanzierung für Antragsteller.**
 
@@ -102,11 +104,11 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 Umgesetzt und geprüft:
 - Alle oben genannten Funktionen inkl. Dashboard, E-Mail-Protokoll, Benachrichtigungen (in der App), Benutzerverwaltung, Registrierung (nur Domain-Whitelist, Rolle Antragsteller).
-- 47 Tests grün (41 Geschäftsregeln + 6 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
+- 50 Tests grün (44 Geschäftsregeln + 6 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
 - E2E-Durchlauf mit Playwright über alle Rollen erfolgreich (Antrag → Übernahme → 3 Angebote → Freigabe → Einkauf → Bestellung), Screenshots Desktop/Mobil geprüft.
 - CI-Workflow `.github/workflows/ci.yml` (Typecheck, Tests, Build mit Postgres-Service).
 
-Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJJJ-NNNN` (auch für Entwürfe vergeben); erste Antragsteller-Antwort beendet die Rückfrage automatisch; erstes Angebot setzt „Angebotseinholung“; Ablehnung ist endgültig; keine Entscheidung über eigene Anträge; Abschluss durch Technik nach Lieferung; Uploads max. 15 MB, Technik-Uploads intern; Testdomain `asklepios.test`.
+Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJJJ-NNNN` (auch für Entwürfe vergeben); erste Antragsteller-Antwort beendet die Rückfrage automatisch; erstes Angebot setzt „Angebotseinholung“; Ablehnung ist endgültig; Klinikmanagement darf über eigene Anträge entscheiden (sonst niemand); Abschluss durch Technik nach Lieferung; Uploads max. 15 MB, Technik-Uploads intern; Testdomain `asklepios.test`.
 
 ## Offene Punkte / mögliche nächste Schritte
 
@@ -114,7 +116,6 @@ Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJ
 - Vercel: Login-Drosselung ist je Serverless-Instanz (In-Memory); Gesamtgröße eines Formulars max. 4,5 MB.
 - Asklepios-CI umgesetzt (Farben, Schrift, freigegebenes Logo). Screenshots: `vorschau/ci/`. Offen: PDF-Antrag noch ohne Logo/CI-Farben.
 - PDF-Vorlage nach bestehendem Asklepios-Formular (neue Vorlage in `src/lib/pdf/templates/`).
-- Microsoft Entra ID (OIDC) statt lokaler Konten; ggf. Rollen aus Entra-Gruppen.
 - Outlook/Microsoft-Graph-Transport (`graphTransport`), E-Mail-Benachrichtigungen an Antragsteller/Technik (Empfängerregeln abstimmen).
 - Elektronische Signatur (FES/QES) über `SignatureProvider`.
 - Vor Produktivbetrieb: Datenschutz-/IT-Sicherheitsprüfung, HTTPS, Backups, Virenscan für Uploads, Login-Drosselung prozessübergreifend (derzeit In-Memory).

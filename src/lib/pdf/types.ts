@@ -26,6 +26,8 @@ export interface InvestmentPdfData {
     justification: string;
     typeLabel: string | null;
     urgencyLabel: string;
+    /** Fachbereich: Medizintechnik, Betriebstechnik oder IT */
+    categoryLabel: string;
     location: string | null;
     deliveryPoint: string | null;
     manufacturer: string | null;

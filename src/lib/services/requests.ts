@@ -6,6 +6,7 @@ import type { SessionUser } from "@/lib/auth/session";
 import { actionDeniedReason, canEditDraft, canEditTechnikData, canUploadDocument, canViewRequest, canComment, type Actor } from "@/lib/permissions";
 import { resolveTransition, ACTIONS, type WorkflowAction } from "@/lib/workflow/transitions";
 import { STATUS_LABELS } from "@/lib/workflow/status";
+import { effectiveRoles, hasRole } from "@/lib/roles";
 import { approvalReadinessIssues, formatRequestNumber } from "@/lib/rules";
 import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
@@ -15,7 +16,7 @@ import { purchasingIdempotencyKey } from "@/lib/mail/routing";
 import { requestInclude, type FullRequest } from "./queries";
 import { snapshotHash, toPdfData, totalOf, preferredSupplier } from "./snapshot";
 import { NotFoundError, ServiceError } from "./errors";
-import type { DocumentKind } from "@/generated/prisma/enums";
+import type { DocumentKind, Fachbereich } from "@/generated/prisma/enums";
 
 type Tx = Prisma.TransactionClient;
 
@@ -59,7 +60,7 @@ async function transition(
   if (denied) throw new ServiceError(denied);
   let to: RequestStatus;
   try {
-    to = resolveTransition(action, user.role, req.status, { statusBeforeQuestion: req.statusBeforeQuestion, reason: opts.comment });
+    to = resolveTransition(action, effectiveRoles(user), req.status, { statusBeforeQuestion: req.statusBeforeQuestion, reason: opts.comment });
   } catch (e) {
     throw new ServiceError((e as Error).message);
   }
@@ -116,6 +117,7 @@ export interface ApplicantInput {
   description: string;
   justification: string;
   urgency: Urgency;
+  category: Fachbereich;
   estimatedPrice: number | null;
   desiredDeliveryDate: Date | null;
 }
@@ -260,7 +262,7 @@ export async function assignTo(id: string, user: SessionUser, assigneeId: string
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     const target = await tx.user.findUnique({ where: { id: assigneeId } });
-    if (!target || !target.active || target.role !== "TECHNIK") throw new ServiceError("Der gewählte Bearbeiter gehört nicht zur Technik.");
+    if (!target || !target.active || !hasRole(target, "TECHNIK")) throw new ServiceError("Der gewählte Bearbeiter gehört nicht zur Technik.");
     const denied = actionDeniedReason("ASSIGN", actor(user), req);
     if (denied) throw new ServiceError(denied);
     if (req.status === "EINGEREICHT") {
@@ -303,6 +305,7 @@ export interface TechnikDataInput {
   requesterPhone: string | null;
   requestDate: Date | null;
   internalOrderNumber: string | null;
+  category: Fachbereich;
   investmentType: InvestmentType | null;
   location: string | null;
   deliveryPoint: string | null;
@@ -604,7 +607,7 @@ export async function sendToPurchasing(id: string, user: SessionUser, mode: "ini
 
   // Kopie erneut senden – löst ausdrücklich KEINE neue Bestellung und keinen Statuswechsel aus
   const after: RequestStatus[] = ["AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"];
-  if (!after.includes(full.status) || !(user.role === "TECHNIK" || user.role === "KLINIKMANAGEMENT")) throw new ServiceError("Eine Kopie kann erst nach der Übermittlung versendet werden.");
+  if (!after.includes(full.status) || !hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")) throw new ServiceError("Eine Kopie kann erst nach der Übermittlung versendet werden.");
   const copies = full.emails.filter((e) => e.isDuplicateCopy).length;
   const result = await sendEmail({
     kind: "EINKAUF_KOPIE",
@@ -631,7 +634,7 @@ export async function confirmOrder(id: string, user: SessionUser, input: OrderIn
   if (!input.orderNumber.trim()) throw new ServiceError("Bitte geben Sie die Bestellnummer an.");
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
-    const byTechnik = user.role === "TECHNIK";
+    const byTechnik = user.role !== "EINKAUF";
     await transition(tx, req, "CONFIRM_ORDER", user, {
       comment: `Bestellnummer ${input.orderNumber.trim()}${byTechnik ? " (erfasst durch Technik i. V. Einkauf)" : ""}`,
       data: { orderNumber: input.orderNumber.trim(), orderDate: input.orderDate ?? new Date(), orderRecordedByTechnik: byTechnik },
@@ -664,7 +667,7 @@ export async function confirmDelivery(id: string, user: SessionUser, date: Date 
 
 export async function draftPdf(id: string, user: SessionUser): Promise<{ bytes: Uint8Array; fileName: string }> {
   const r = await getRequestForUser(id, user);
-  if (user.role === "ANTRAGSTELLER" || user.role === "EINKAUF") throw new NotFoundError();
+  if (!hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")) throw new NotFoundError();
   return { bytes: await renderInvestmentPdf(toPdfData(r, null), "preview"), fileName: `Investitionsantrag_${r.number}_Vorschau.pdf` };
 }
 

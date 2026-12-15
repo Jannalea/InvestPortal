@@ -1,10 +1,29 @@
-import { History as HistoryIcon } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { ChevronDown, History as HistoryIcon } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDateTime, ROLE_LABELS } from "@/lib/format";
 import { toApplicantView } from "@/lib/workflow/status";
 import { AUDIT_LABELS, FIELD_LABELS, formatAuditValue } from "@/lib/field-labels";
 import type { FullRequest } from "@/lib/services/queries";
+
+/** Aufklappbarer Rahmen für den Verlauf – standardmäßig eingeklappt. */
+function Collapsible({ count, description, children }: { count: number; description?: string; children: React.ReactNode }) {
+  return (
+    <details id="verlauf" className="card group">
+      <summary className="flex cursor-pointer list-none items-start gap-3 px-5 py-4 select-none sm:px-6 [&::-webkit-details-marker]:hidden">
+        <div className="mt-0.5 rounded-lg bg-brand-50 p-2 text-brand-700"><HistoryIcon className="h-5 w-5" /></div>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-ink-900">Bearbeitungsverlauf <span className="ml-1 text-sm font-normal text-ink-500">({count} {count === 1 ? "Eintrag" : "Einträge"})</span></h2>
+          {description && <p className="mt-0.5 text-sm text-ink-500">{description}</p>}
+        </div>
+        <span className="mt-1 flex items-center gap-1 text-sm font-medium text-brand-700">
+          <span className="group-open:hidden">Anzeigen</span><span className="hidden group-open:inline">Ausblenden</span>
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+        </span>
+      </summary>
+      <div className="border-t border-ink-100 px-5 py-5 sm:px-6">{children}</div>
+    </details>
+  );
+}
 
 /** Vollständiger Bearbeitungsverlauf für Fachpersonal: Statuswechsel + Änderungsprotokoll. */
 export function StaffHistory({ request }: { request: FullRequest }) {
@@ -54,9 +73,7 @@ export function StaffHistory({ request }: { request: FullRequest }) {
   entries.sort((a, b) => b.at.getTime() - a.at.getTime());
 
   return (
-    <Card id="verlauf">
-      <CardHeader icon={<HistoryIcon className="h-5 w-5" />} title="Bearbeitungsverlauf" description="Automatisch dokumentiert – jede Statusänderung und jede Datenänderung mit Person und Zeitpunkt." />
-      <CardBody>
+    <Collapsible count={entries.length} description="Automatisch dokumentiert – jede Statusänderung und jede Datenänderung mit Person und Zeitpunkt.">
         <ol className="relative space-y-5 border-l border-ink-200 pl-6">
           {entries.map((e) => (
             <li key={e.key} className="relative">
@@ -65,8 +82,7 @@ export function StaffHistory({ request }: { request: FullRequest }) {
             </li>
           ))}
         </ol>
-      </CardBody>
-    </Card>
+    </Collapsible>
   );
 }
 
@@ -82,9 +98,7 @@ export function ApplicantHistory({ request }: { request: FullRequest }) {
   }
   items.reverse();
   return (
-    <Card id="verlauf">
-      <CardHeader icon={<HistoryIcon className="h-5 w-5" />} title="Bearbeitungsverlauf" />
-      <CardBody>
+    <Collapsible count={items.length}>
         <ol className="relative space-y-4 border-l border-ink-200 pl-6">
           {items.map((i, idx) => (
             <li key={idx} className="relative">
@@ -95,7 +109,6 @@ export function ApplicantHistory({ request }: { request: FullRequest }) {
             </li>
           ))}
         </ol>
-      </CardBody>
-    </Card>
+    </Collapsible>
   );
 }

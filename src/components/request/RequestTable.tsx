@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { RequestStatus } from "@/generated/prisma/enums";
 import { ApplicantStatusBadge, StatusBadge } from "@/components/ui/StatusBadge";
-import { formatDate, formatEuro } from "@/lib/format";
+import { CATEGORY_LABELS, formatDate, formatEuro } from "@/lib/format";
 import { ClickableRow } from "./ClickableRow";
 
 export interface RequestRow {
@@ -18,13 +18,15 @@ export interface RequestRow {
   applicantName?: string | null;
   total?: number | null;
   urgency?: string;
+  category?: string;
 }
 
-export type Column = "number" | "title" | "department" | "submittedAt" | "status" | "updatedAt" | "assignee" | "applicant" | "total";
+export type Column = "number" | "title" | "category" | "department" | "submittedAt" | "status" | "updatedAt" | "assignee" | "applicant" | "total";
 
 const HEAD: Record<Column, string> = {
   number: "Antragsnummer",
   title: "Investitionsgegenstand",
+  category: "Fachbereich",
   department: "Abteilung",
   submittedAt: "Antragsdatum",
   status: "Aktueller Status",
@@ -42,6 +44,8 @@ export function RequestTable({ rows, columns, simplifiedStatus = false, submitte
         return <Link href={`/antraege/${r.id}`} className="font-mono text-[13px] font-semibold text-brand-700 hover:underline">{r.number}</Link>;
       case "title":
         return <span className="font-medium text-ink-900">{r.title}</span>;
+      case "category":
+        return <span className="text-ink-600">{r.category ? CATEGORY_LABELS[r.category as keyof typeof CATEGORY_LABELS] : "–"}</span>;
       case "department":
         return <span className="text-ink-600">{r.department}</span>;
       case "submittedAt":

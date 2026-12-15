@@ -5,7 +5,7 @@ import type { RequestRow } from "@/components/request/RequestTable";
 import { totalOf } from "./snapshot";
 
 const listSelect = {
-  id: true, number: true, title: true, department: true, status: true, submittedAt: true, createdAt: true, updatedAt: true, urgency: true,
+  id: true, number: true, title: true, department: true, status: true, submittedAt: true, createdAt: true, updatedAt: true, urgency: true, category: true,
   costInvestment: true, costExternalIt: true, costPlanning: true, costProcurement: true,
   costPositions: { select: { amount: true } },
   assignee: { select: { name: true } },
@@ -24,6 +24,7 @@ export async function listRequests(where: Prisma.InvestmentRequestWhereInput, or
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     urgency: r.urgency,
+    category: r.category,
     assigneeName: r.assignee?.name ?? null,
     applicantName: r.applicant.name,
     total: totalOf(r),

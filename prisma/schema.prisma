@@ -34,6 +34,13 @@ enum RequestStatus {
   ABGESCHLOSSEN
 }
 
+/// Fachbereich, der den Antrag technisch betreut (Auswahl beim Anlegen)
+enum Fachbereich {
+  MEDIZINTECHNIK
+  BETRIEBSTECHNIK
+  IT
+}
+
 enum Urgency {
   NIEDRIG
   MITTEL
@@ -121,6 +128,7 @@ model InvestmentRequest {
   description         String
   justification       String
   urgency             Urgency
+  category            Fachbereich @default(MEDIZINTECHNIK)
   estimatedPrice      Decimal?  @db.Decimal(14, 2)
   desiredDeliveryDate DateTime?
   submittedAt         DateTime?

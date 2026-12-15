@@ -1,4 +1,5 @@
 import "server-only";
+import { hasRole } from "@/lib/roles";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -56,7 +57,7 @@ export async function requireUser(): Promise<SessionUser> {
 
 export async function requireRole(...roles: Role[]): Promise<SessionUser> {
   const user = await requireUser();
-  if (!roles.includes(user.role)) redirect("/");
+  if (!hasRole(user, ...roles)) redirect("/");
   return user;
 }
 

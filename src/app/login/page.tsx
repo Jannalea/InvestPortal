@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               ))}
             </ul>
           </div>
-          <div className="text-xs text-brand-200">Prototyp · Anmeldung über Microsoft Entra ID in Vorbereitung</div>
+          <div className="text-xs text-brand-200">Registrierung mit dienstlicher E-Mail-Adresse und eigenem Passwort</div>
         </div>
       </div>
       <div className="flex items-center justify-center px-6 py-12">

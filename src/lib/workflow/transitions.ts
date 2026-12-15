@@ -60,9 +60,14 @@ export class WorkflowError extends Error {
   }
 }
 
-export function canPerform(action: WorkflowAction, role: Role, status: RequestStatus): boolean {
+/** role: eine Rolle oder – bei Administratoren – alle Rollen, deren Rechte ausgeübt werden dürfen. */
+export function canPerform(action: WorkflowAction, role: Role | readonly Role[], status: RequestStatus): boolean {
   const def = ACTIONS[action];
-  return def.roles.includes(role) && def.from.includes(status);
+  return roleAllowed(def.roles, role) && def.from.includes(status);
+}
+
+function roleAllowed(allowed: readonly Role[], role: Role | readonly Role[]): boolean {
+  return (Array.isArray(role) ? role : [role]).some((r) => allowed.includes(r));
 }
 
 /**
@@ -71,12 +76,12 @@ export function canPerform(action: WorkflowAction, role: Role, status: RequestSt
  */
 export function resolveTransition(
   action: WorkflowAction,
-  role: Role,
+  role: Role | readonly Role[],
   status: RequestStatus,
   opts: { statusBeforeQuestion?: RequestStatus | null; reason?: string | null } = {},
 ): RequestStatus {
   const def = ACTIONS[action];
-  if (!def.roles.includes(role)) {
+  if (!roleAllowed(def.roles, role)) {
     throw new WorkflowError(`Ihre Rolle ist für die Aktion „${def.label}“ nicht berechtigt.`);
   }
   if (!def.from.includes(status)) {

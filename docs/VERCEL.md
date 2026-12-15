@@ -17,7 +17,7 @@ Ergebnis: eine feste Adresse wie `https://investportal.vercel.app`.
 | `prisma/bootstrap.ts` | legt den ersten Administrator aus `ADMIN_*` an (nur wenn noch nicht vorhanden) |
 | `src/lib/storage.ts` | auf Vercel werden Uploads und PDFs **in der Datenbank** gespeichert (Dateisystem ist dort nur lesbar) |
 
-Automatisch auf Vercel: keine Testkonten, keine Selbstregistrierung (Konten legt der Administrator an),
+Automatisch auf Vercel: keine Testkonten, Selbstregistrierung eingeschaltet (Rolle Antragsteller; weitere Rollen vergibt der Administrator),
 E-Mails im Testmodus nur im **E-Mail-Protokoll** (kein Versand), Uploads max. 4 MB je Datei.
 
 ## Schritt für Schritt

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, FileText, Paperclip } from "lucide-react";
+import { Building2, Camera, FileText, Monitor, Paperclip, Stethoscope } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -11,9 +11,16 @@ export interface RequestFormDefaults {
   description?: string;
   justification?: string;
   urgency?: string;
+  category?: string;
   estimatedPrice?: string;
   desiredDeliveryDate?: string;
 }
+
+const CATEGORIES = [
+  { v: "MEDIZINTECHNIK", l: "Medizintechnik", d: "Medizinische Geräte, z. B. Ultraschall, Monitore, Endoskopie", icon: Stethoscope },
+  { v: "BETRIEBSTECHNIK", l: "Betriebstechnik", d: "Gebäude, Haustechnik, Mobiliar, Versorgung", icon: Building2 },
+  { v: "IT", l: "IT", d: "Hardware, Software, Netzwerk, Telefonie", icon: Monitor },
+] as const;
 
 const URGENCIES = [
   { v: "NIEDRIG", l: "Niedrig", d: "Planbar, kein Zeitdruck" },
@@ -50,6 +57,18 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
       {defaults.requestId && <input type="hidden" name="requestId" value={defaults.requestId} />}
 
       <Section n={1} title="Was wird benötigt?">
+        <fieldset className="mb-6">
+          <legend className="label">Fachbereich *</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {CATEGORIES.map((c) => (
+              <label key={c.v} className="relative flex cursor-pointer flex-col rounded-xl border border-ink-200 p-4 transition hover:border-brand-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-100">
+                <input type="radio" name="category" value={c.v} required defaultChecked={defaults.category === c.v} className="sr-only" />
+                <span className="flex items-center gap-2 font-semibold text-ink-900"><c.icon className="h-4 w-4 text-brand-600" aria-hidden />{c.l}</span>
+                <span className="mt-0.5 text-xs text-ink-500">{c.d}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="label" htmlFor="title">Bezeichnung der gewünschten Investition *</label>

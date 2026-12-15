@@ -7,12 +7,13 @@ import { Badge } from "@/components/ui/StatusBadge";
 import { formatDateTime } from "@/lib/format";
 import { mailMode } from "@/lib/mail/mailer";
 import { getTransport } from "@/lib/mail/transports";
+import { hasRole } from "@/lib/roles";
 
 export const metadata = { title: "E-Mail-Protokoll" };
 
 export default async function EmailLogPage() {
   const user = await requireUser();
-  if (!(user.role === "TECHNIK" || user.role === "KLINIKMANAGEMENT" || user.isAdmin)) redirect("/");
+  if (!hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")) redirect("/");
   const logs = await prisma.emailLog.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { request: { select: { id: true, number: true } }, createdBy: { select: { name: true } } } });
   return (
     <>

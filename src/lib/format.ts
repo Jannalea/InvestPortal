@@ -52,7 +52,9 @@ export function parseDateInput(input: FormDataEntryValue | null | undefined): Da
   return new Date(`${s}T12:00:00Z`);
 }
 
+export const CATEGORY_LABELS = { MEDIZINTECHNIK: "Medizintechnik", BETRIEBSTECHNIK: "Betriebstechnik", IT: "IT" } as const;
+export const CATEGORY_KEYS = Object.keys(CATEGORY_LABELS) as (keyof typeof CATEGORY_LABELS)[];
 export const URGENCY_LABELS = { NIEDRIG: "Niedrig", MITTEL: "Mittel", HOCH: "Hoch", KRITISCH: "Kritisch" } as const;
 export const INVESTMENT_TYPE_LABELS = { ERSATZBESCHAFFUNG: "Ersatzbeschaffung", NEUANSCHAFFUNG: "Neuanschaffung", ERWEITERUNG: "Erweiterung" } as const;
-export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik / Medizintechnik", KLINIKMANAGEMENT: "Klinikmanagement", EINKAUF: "Einkauf" } as const;
+export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik", KLINIKMANAGEMENT: "Klinikmanagement", EINKAUF: "Einkauf" } as const;
 export const DOCUMENT_KIND_LABELS = { FOTO: "Foto", ANGEBOT: "Angebot", SONSTIGES: "Dokument", ANTRAG_FINAL: "Freigegebener Investitionsantrag" } as const;

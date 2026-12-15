@@ -3,7 +3,7 @@ import { toNumber } from "@/lib/format";
 import { calculateTotal } from "@/lib/rules";
 import { hashSnapshot } from "@/lib/hash";
 import { STATUS_LABELS } from "@/lib/workflow/status";
-import { INVESTMENT_TYPE_LABELS, URGENCY_LABELS } from "@/lib/format";
+import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, URGENCY_LABELS } from "@/lib/format";
 import type { ApprovalMark, InvestmentPdfData } from "@/lib/pdf/types";
 import type { FullRequest } from "./queries";
 import { brand } from "@/config/brand";
@@ -95,6 +95,7 @@ export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusO
       justification: r.justification,
       typeLabel: r.investmentType ? INVESTMENT_TYPE_LABELS[r.investmentType] : null,
       urgencyLabel: URGENCY_LABELS[r.urgency],
+      categoryLabel: CATEGORY_LABELS[r.category],
       location: r.location,
       deliveryPoint: r.deliveryPoint,
       manufacturer: r.manufacturer,

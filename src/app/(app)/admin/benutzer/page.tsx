@@ -11,14 +11,14 @@ const roleOptions = Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} 
 
 export default async function UsersPage() {
   const me = await requireAdmin();
-  const users = await prisma.user.findMany({ orderBy: [{ role: "asc" }, { name: "asc" }] });
+  const users = await prisma.user.findMany({ orderBy: [{ createdAt: "desc" }] });
   return (
     <>
-      <PageHeader title="Benutzer- und Rollenverwaltung" description="Lokale Testkonten verwalten. Später erfolgt die Anmeldung über Microsoft Entra ID; Rollen werden weiterhin hier bzw. über Entra-Gruppen gepflegt." />
-      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik / Medizintechnik · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung) · Einkauf.</Alert></div>
+      <PageHeader title="Benutzer- und Rollenverwaltung" description="Alle registrierten Benutzer – neueste zuerst. Wer sich selbst registriert, erhält die Rolle Antragsteller; weitere Rollen und Administratorrechte werden hier vergeben." />
+      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik (Medizintechnik, Betriebstechnik, IT) · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung) · Einkauf. Administratoren haben zusätzlich alle Rechte aller Rollen.</Alert></div>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title={`Benutzer (${users.length})`} />
+          <CardHeader title={`Registrierte Benutzer (${users.length})`} description={`${users.filter((u) => u.active).length} aktiv · ${users.filter((u) => u.isAdmin).length} Administrator(en) · Zum Bearbeiten auf einen Eintrag klicken.`} />
           <ul className="divide-y divide-ink-100">
             {users.map((u) => (
               <li key={u.id} className="px-5 py-4 sm:px-6">

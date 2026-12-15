@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { ServiceError } from "@/lib/services/errors";
 import * as svc from "@/lib/services/requests";
-import { parseDateInput, parseMoney } from "@/lib/format";
+import { CATEGORY_LABELS, parseDateInput, parseMoney } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
-import type { DocumentKind, InvestmentType, Urgency } from "@/generated/prisma/enums";
+import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => str(fd, k) || null;
@@ -36,12 +36,16 @@ function files(fd: FormData, field: string, kind: DocumentKind): svc.UploadInput
 
 function applicantInput(fd: FormData, draft = false): svc.ApplicantInput {
   const urgency = (str(fd, "urgency") || (draft ? "MITTEL" : "")) as Urgency;
+  const categoryRaw = str(fd, "category");
+  const categoryValid = categoryRaw in CATEGORY_LABELS;
+  const category = (categoryValid ? categoryRaw : "MEDIZINTECHNIK") as Fachbereich;
   const input = {
     title: str(fd, "title"),
     department: str(fd, "department"),
     description: str(fd, "description"),
     justification: str(fd, "justification"),
     urgency,
+    category,
     estimatedPrice: parseMoney(fd.get("estimatedPrice")),
     desiredDeliveryDate: parseDateInput(fd.get("desiredDeliveryDate")),
   };
@@ -50,6 +54,7 @@ function applicantInput(fd: FormData, draft = false): svc.ApplicantInput {
     return input;
   }
   const missing = [
+    !categoryValid && "Fachbereich (Medizintechnik, Betriebstechnik oder IT)",
     !input.title && "Bezeichnung",
     !input.department && "Abteilung / Station",
     !input.description && "Beschreibung",
@@ -145,7 +150,10 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
   let changed = 0;
   const res = await run(async () => {
     const investmentType = opt(fd, "investmentType") as InvestmentType | null;
+    const cat = str(fd, "category");
+    if (!(cat in CATEGORY_LABELS)) throw new ServiceError("Bitte wählen Sie einen Fachbereich (Medizintechnik, Betriebstechnik oder IT).");
     const r = await svc.updateTechnikData(id, user, {
+      category: cat as Fachbereich,
       version: Number(fd.get("version")),
       title: str(fd, "title"),
       department: str(fd, "department"),

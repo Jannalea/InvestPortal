@@ -5,6 +5,7 @@
 import type { RequestStatus, Role } from "@/generated/prisma/enums";
 import { ACTIONS, type WorkflowAction } from "./workflow/transitions";
 import { isDataEditable } from "./workflow/status";
+import { hasRole } from "./roles";
 
 export interface Actor {
   id: string;
@@ -31,12 +32,19 @@ export function isStaff(role: Role): boolean {
   return role === "TECHNIK" || role === "KLINIKMANAGEMENT" || role === "EINKAUF";
 }
 
+/** Fachpersonal (Technik, Klinikmanagement, Einkauf) oder Administrator. */
+export function isStaffActor(actor: Actor): boolean {
+  return Boolean(actor.isAdmin) || isStaff(actor.role);
+}
+
 export function isOwner(actor: Actor, req: RequestRef): boolean {
   return actor.id === req.applicantId;
 }
 
 export function canViewRequest(actor: Actor, req: RequestRef): boolean {
   if (isOwner(actor, req)) return true;
+  // Administratoren und Klinikmanagement/Technik sehen alles außer fremden Entwürfen
+  if (actor.isAdmin) return req.status !== "ENTWURF";
   switch (actor.role) {
     case "TECHNIK":
     case "KLINIKMANAGEMENT":
@@ -51,12 +59,12 @@ export function canViewRequest(actor: Actor, req: RequestRef): boolean {
 
 /** Darf interne Inhalte (interne Kommentare, Angebote, Kosten, Bearbeitungsdetails) sehen? */
 export function canViewInternal(actor: Actor, req: RequestRef): boolean {
-  return isStaff(actor.role) && canViewRequest(actor, req);
+  return isStaffActor(actor) && canViewRequest(actor, req);
 }
 
 /** Darf die erweiterten Antragsdaten (Kosten, Finanzierung, Angebote …) bearbeiten? */
 export function canEditTechnikData(actor: Actor, req: RequestRef): boolean {
-  return actor.role === "TECHNIK" && req.assigneeId === actor.id && isDataEditable(req.status);
+  return hasRole(actor, "TECHNIK") && req.assigneeId === actor.id && isDataEditable(req.status);
 }
 
 /** Antragsteller darf eigenen Entwurf bearbeiten. */
@@ -80,7 +88,7 @@ export function canUploadDocument(actor: Actor, req: RequestRef): boolean {
 
 export function canComment(actor: Actor, req: RequestRef, internal: boolean): boolean {
   if (!canViewRequest(actor, req)) return false;
-  if (internal) return isStaff(actor.role);
+  if (internal) return isStaffActor(actor);
   return true;
 }
 
@@ -91,7 +99,7 @@ export function canComment(actor: Actor, req: RequestRef, internal: boolean): bo
 export function actionDeniedReason(action: WorkflowAction, actor: Actor, req: RequestRef): string | null {
   const def = ACTIONS[action];
   if (!canViewRequest(actor, req)) return "Sie haben keinen Zugriff auf diesen Antrag.";
-  if (!def.roles.includes(actor.role)) return `Ihre Rolle ist für „${def.label}“ nicht berechtigt.`;
+  if (!def.roles.some((r) => hasRole(actor, r))) return `Ihre Rolle ist für „${def.label}“ nicht berechtigt.`;
   if (!def.from.includes(req.status)) return `„${def.label}“ ist im aktuellen Status nicht zulässig.`;
 
   switch (action) {
@@ -108,12 +116,8 @@ export function actionDeniedReason(action: WorkflowAction, actor: Actor, req: Re
     case "TAKE_OVER":
       if (req.assigneeId === actor.id) return "Sie sind bereits verantwortlicher Bearbeiter.";
       break;
-    case "APPROVE":
-    case "RETURN_FOR_REVISION":
-    case "REJECT":
-      // Vier-Augen-Prinzip light: keine Entscheidung über eigene Anträge
-      if (isOwner(actor, req)) return "Über eigene Anträge kann nicht selbst entschieden werden.";
-      break;
+    // APPROVE / RETURN_FOR_REVISION / REJECT: nur Klinikmanagement (über die Rolle geprüft) –
+    // das Klinikmanagement darf auch über eigene Anträge entscheiden.
     default:
       break;
   }

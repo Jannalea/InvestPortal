@@ -117,7 +117,7 @@ describe("PDF-Erzeugung", () => {
   const data: InvestmentPdfData = {
     number: "INV-2026-0001", statusLabel: "Freigegeben", organisation: "Asklepios Klinik Barmbek",
     general: { clinic: "Asklepios Klinik Barmbek", department: "Kardiologie", costCenter: "4410", requesterName: "Maria Schulz", requesterEmail: "m@asklepios.test", requesterPhone: null, requestDate: new Date(), submittedAt: new Date(), internalOrderNumber: null, assigneeName: "Thomas Berg" },
-    investment: { title: "Gerät mit Umlauten äöüß und Emoji 🚑", description: "x ".repeat(800), justification: "Begründung", typeLabel: "Ersatzbeschaffung", urgencyLabel: "Hoch", location: null, deliveryPoint: null, manufacturer: null },
+    investment: { title: "Gerät mit Umlauten äöüß und Emoji 🚑", description: "x ".repeat(800), justification: "Begründung", typeLabel: "Ersatzbeschaffung", urgencyLabel: "Hoch", categoryLabel: "Medizintechnik", location: null, deliveryPoint: null, manufacturer: null },
     financing: { own: true, flatRate: false, individual: false, pspElement: "I.1", investPlanNumber: null },
     costs: [{ label: "Investitionsgut", amount: 1234.5 }], total: 1234.5,
     offers: [{ supplier: "A", offerNumber: "1", price: 1234.5, offerDate: null, preferred: true }],

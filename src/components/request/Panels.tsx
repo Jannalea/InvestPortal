@@ -10,8 +10,9 @@ import * as A from "@/app/actions/requests";
 import { canPerformAction, canEditTechnikData } from "@/lib/permissions";
 import { formatDate, formatDateTime, formatEuro, toDateInput } from "@/lib/format";
 import { totalOf, preferredSupplier } from "@/lib/services/snapshot";
+import { hasRole } from "@/lib/roles";
 
-const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role });
+const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role, isAdmin: u.isAdmin });
 
 /** Arbeitsschritte der Technik */
 export function TechnikActions({ r, user, technicians, issues }: { r: FullRequest; user: SessionUser; technicians: { id: string; name: string }[]; issues: string[] }) {
@@ -101,12 +102,7 @@ export function ReadinessList({ issues }: { issues: string[] }) {
 /** Entscheidung durch das Klinikmanagement – eine berechtigte Person genügt. */
 export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }) {
   const a = actorOf(user);
-  if (!canPerformAction("APPROVE", a, r)) {
-    if (r.status === "ZUR_FREIGABE" && user.role === "KLINIKMANAGEMENT" && r.applicantId === user.id) {
-      return <Alert tone="info" title="Eigener Antrag">Über eigene Anträge kann nicht selbst entschieden werden.</Alert>;
-    }
-    return null;
-  }
+  if (!canPerformAction("APPROVE", a, r)) return null;
   const hidden = { requestId: r.id, version: r.version };
   return (
     <Card className="border-brand-200 ring-4 ring-brand-50">
@@ -169,7 +165,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
   const failed = purchasingMails.find((e) => e.kind === "EINKAUF_UEBERMITTLUNG" && e.status === "FEHLGESCHLAGEN");
   const sent = purchasingMails.some((e) => e.kind === "EINKAUF_UEBERMITTLUNG" && e.status === "GESENDET");
   const afterSend = ["AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
-  const canCopy = afterSend && (user.role === "TECHNIK" || user.role === "KLINIKMANAGEMENT");
+  const canCopy = afterSend && hasRole(user, "TECHNIK", "KLINIKMANAGEMENT");
   const showOrderInfo = ["BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
 
   if (!can("SEND_TO_PURCHASING") && !can("CONFIRM_ORDER") && !can("SET_DELIVERY_DATE") && !can("CONFIRM_DELIVERY") && !showOrderInfo && purchasingMails.length === 0) return null;
@@ -199,7 +195,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
           <ActionForm action={A.confirmOrderAction} className="space-y-3 rounded-xl border border-ink-200 p-4">
             <input type="hidden" name="requestId" value={r.id} />
             <div className="text-sm font-semibold text-ink-800">Bestellung bestätigen</div>
-            {user.role === "TECHNIK" && <p className="text-xs text-ink-500">Stellvertretende Erfassung durch die Technik – wird als solche dokumentiert.</p>}
+            {user.role !== "EINKAUF" && <p className="text-xs text-ink-500">Stellvertretende Erfassung durch die Technik – wird als solche dokumentiert.</p>}
             <div><label className="label" htmlFor="orderNumber">Bestellnummer *</label><input id="orderNumber" name="orderNumber" required className="input" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label" htmlFor="orderDate">Bestelldatum</label><input id="orderDate" name="orderDate" type="date" defaultValue={toDateInput(new Date())} className="input" /></div>

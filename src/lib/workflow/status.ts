@@ -75,7 +75,7 @@ export function toApplicantView(status: RequestStatus): ApplicantView {
     case "ENTWURF":
       return { stepIndex: -1, label: "Entwurf", tone: "neutral", nextStep: "Bitte vervollständigen Sie den Antrag und reichen Sie ihn ein.", rejected: false, actionRequired: true };
     case "EINGEREICHT":
-      return { stepIndex: 0, label: "Eingereicht", tone: "info", nextStep: "Die Technik / Medizintechnik übernimmt Ihren Antrag in Kürze.", rejected: false, actionRequired: false };
+      return { stepIndex: 0, label: "Eingereicht", tone: "info", nextStep: "Die Technik übernimmt Ihren Antrag in Kürze.", rejected: false, actionRequired: false };
     case "IN_BEARBEITUNG":
     case "ANGEBOTSEINHOLUNG":
     case "UEBERARBEITUNG_ERFORDERLICH":

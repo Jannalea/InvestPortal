@@ -58,7 +58,7 @@ Die Oberfläche ist vollständig deutschsprachig (Datum `TT.MM.JJJJ`, Beträge i
 
 Betrieb unter fester Adresse (z. B. `investportal.vercel.app`) direkt aus diesem Repository, Datenbank über Neon,
 Region Frankfurt. Schritt-für-Schritt-Anleitung ohne lokale Installation: [`docs/VERCEL.md`](docs/VERCEL.md).
-Auf Vercel gilt automatisch: Dateien in der Datenbank, keine Testkonten, keine Selbstregistrierung,
+Auf Vercel gilt automatisch: Dateien in der Datenbank, keine Testkonten, Selbstregistrierung an,
 E-Mails nur im Protokoll, Uploads max. 4 MB.
 
 ---
@@ -206,7 +206,7 @@ src/
     services/            Transaktionale Geschäftslogik mit Datenbank
     pdf/                 Modulare PDF-Erzeugung (Datenvertrag, Vorlagen, Signatur-Provider)
     mail/                E-Mail-Service, Testmodus-Routing, Transporte (Datei/SMTP/Graph)
-    auth/                Sitzungen, Passwörter, Anbieter (lokal → Entra ID)
+    auth/                Sitzungen, Passwörter, Registrierung
     storage.ts           Dateiablage
   proxy.ts               Anmeldeschutz aller Seiten
 tests/                   Vitest
@@ -253,7 +253,6 @@ Hausschrift Inter. Farben zentral in `src/app/globals.css` (`@theme`, Tokens `br
 
 | Thema | Wo |
 |---|---|
-| Microsoft Entra ID | `src/lib/auth/providers.ts` (Integrationspfad beschrieben), Feld `User.externalId` |
 | Offizielle Asklepios-PDF-Vorlage | neue Vorlage in `src/lib/pdf/templates/`, in `src/lib/pdf/index.ts` registrieren |
 | Elektronische Signatur (FES/QES) | `SignatureProvider` in `src/lib/pdf/signature.ts`, Feld `Approval.signatureMethod` |
 | Outlook / Microsoft Graph | `graphTransport` in `src/lib/mail/transports.ts` |
@@ -266,5 +265,5 @@ Hausschrift Inter. Farben zentral in `src/app/globals.css` (`@theme`, Tokens `br
 - Berechtigungen werden serverseitig bei jeder Datenabfrage, Aktion und jedem Dokumentenabruf geprüft.
 - `npm audit` meldet derzeit Befunde in einer transitiven Abhängigkeit (`effect`) der **Prisma-CLI** (Entwicklungswerkzeug,
   nicht Teil der laufenden Anwendung). Nach Erscheinen eines Prisma-Updates aktualisieren.
-- Vor einem Produktivbetrieb: Entra-ID-Anmeldung, Datenschutz-/Informationssicherheitsprüfung, Backup-Konzept,
+- Vor einem Produktivbetrieb: Datenschutz-/Informationssicherheitsprüfung, Backup-Konzept,
   Virenscan für Uploads, Betrieb hinter HTTPS.

@@ -10,7 +10,7 @@ export function Comments({ request, currentUserId, showInternal, canWrite, canWr
   const comments = request.comments.filter((c) => showInternal || !c.internal);
   return (
     <Card id="nachrichten">
-      <CardHeader icon={<MessagesSquare className="h-5 w-5" />} title="Nachrichten & Rückfragen" description={showInternal ? "Interne Kommentare sind für Antragsteller nicht sichtbar." : "Ihr direkter Draht zur Technik / Medizintechnik."} />
+      <CardHeader icon={<MessagesSquare className="h-5 w-5" />} title="Nachrichten & Rückfragen" description={showInternal ? "Interne Kommentare sind für Antragsteller nicht sichtbar." : "Ihr direkter Draht zur Technik."} />
       <CardBody>
         {comments.length === 0 ? (
           <EmptyState title="Noch keine Nachrichten" description="Hier erscheinen Rückfragen und Antworten in chronologischer Reihenfolge." />

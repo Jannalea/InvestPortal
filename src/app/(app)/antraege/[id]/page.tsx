@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { getRequestForUser, integrityStatus, purchasingEmailDraft, readinessIssues } from "@/lib/services/requests";
 import { NotFoundError } from "@/lib/services/errors";
-import { canEditTechnikData, canUploadDocument, canViewInternal, isStaff } from "@/lib/permissions";
+import { canEditTechnikData, canUploadDocument, canViewInternal, isStaffActor } from "@/lib/permissions";
 import { Alert } from "@/components/ui/Card";
 import { StatusBadge, ApplicantStatusBadge } from "@/components/ui/StatusBadge";
 import { buttonClass } from "@/components/ui/Button";
@@ -20,6 +20,7 @@ import { ProgressTracker } from "@/components/request/ProgressTracker";
 import { formatDate, formatEuro, URGENCY_LABELS } from "@/lib/format";
 import { totalOf } from "@/lib/services/snapshot";
 import { Card, CardBody } from "@/components/ui/Card";
+import { hasRole } from "@/lib/roles";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,11 +37,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     throw e;
   });
 
-  const actor = { id: user.id, role: user.role };
+  const actor = { id: user.id, role: user.role, isAdmin: user.isAdmin };
   const staffView = canViewInternal(actor, r);
   const isApplicant = r.applicantId === user.id;
   const banner = sp.eingereicht ? (
-    <Alert tone="success" title={`Vielen Dank! Ihr Antrag ${r.number} wurde eingereicht.`}>Die Technik / Medizintechnik wurde informiert. Den Bearbeitungsstand sehen Sie jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
+    <Alert tone="success" title={`Vielen Dank! Ihr Antrag ${r.number} wurde eingereicht.`}>Die Technik wurde informiert. Den Bearbeitungsstand sehen Sie jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
   ) : sp.entwurf ? (
     <Alert tone="info" title="Entwurf gespeichert.">Sie können den Entwurf jederzeit bearbeiten und einreichen.</Alert>
   ) : null;
@@ -65,15 +66,15 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
   // ------------------------------------------------------------------ Fachpersonal-Sicht
   const editable = canEditTechnikData(actor, r);
-  const technicians = user.role === "TECHNIK" ? await prisma.user.findMany({ where: { role: "TECHNIK", active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
+  const technicians = hasRole(user, "TECHNIK") ? await prisma.user.findMany({ where: { active: true, OR: [{ role: "TECHNIK" }, { isAdmin: true }] }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
   const issues = readinessIssues(r);
   const integrity = integrityStatus(r);
-  const showPdfPreview = (user.role === "TECHNIK" || user.role === "KLINIKMANAGEMENT") && !integrity.approved;
+  const showPdfPreview = hasRole(user, "TECHNIK", "KLINIKMANAGEMENT") && !integrity.approved;
   const lastDecision = [...r.approvals].reverse()[0];
 
   return (
     <div className="space-y-6">
-      <Header r={r} back={user.role === "KLINIKMANAGEMENT" ? "/freigaben" : user.role === "EINKAUF" ? "/einkauf" : "/technik"} />
+      <Header r={r} back={hasRole(user, "KLINIKMANAGEMENT") ? "/freigaben" : user.role === "EINKAUF" ? "/einkauf" : "/technik"} />
       {banner}
       <IntegrityBanner status={integrity} />
       {r.status === "UEBERARBEITUNG_ERFORDERLICH" && lastDecision?.decision === "ZURUECKGEGEBEN" && (
@@ -93,7 +94,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           {editable ? <TechnikDataForm r={r} /> : <RequestDataView r={r} />}
           <CostsCard r={r} editable={editable} />
           <OffersCard r={r} editable={editable} />
-          {user.role === "KLINIKMANAGEMENT" && r.status === "ZUR_FREIGABE" && (
+          {hasRole(user, "KLINIKMANAGEMENT") && r.status === "ZUR_FREIGABE" && (
             <Card>
               <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
                 <h2 className="font-semibold text-ink-900">PDF-Vorschau Investitionsantrag</h2>
@@ -102,7 +103,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               <iframe src={`/antraege/${r.id}/pdf`} title="PDF-Vorschau" className="h-[720px] w-full rounded-b-2xl" />
             </Card>
           )}
-          <Comments request={r} currentUserId={user.id} showInternal canWrite={r.status !== "ABGESCHLOSSEN"} canWriteInternal={isStaff(user.role)} awaitingAnswer={isApplicant && r.status === "RUECKFRAGE_OFFEN"} />
+          <Comments request={r} currentUserId={user.id} showInternal canWrite={r.status !== "ABGESCHLOSSEN"} canWriteInternal={isStaffActor(actor)} awaitingAnswer={isApplicant && r.status === "RUECKFRAGE_OFFEN"} />
           <StaffHistory request={r} />
         </div>
         <aside className="space-y-6">

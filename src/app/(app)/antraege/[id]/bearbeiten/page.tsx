@@ -25,7 +25,7 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
       <RequestForm maxUploadMb={MAX_UPLOAD_MB}
         action={updateDraftAction}
         applicant={user}
-        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate) }}
+        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, category: r.category, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate) }}
       />
     </div>
   );

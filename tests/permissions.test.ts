@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionDeniedReason, canEditTechnikData, canViewInternal, canViewRequest, canUploadDocument, canComment, type Actor, type RequestRef } from "@/lib/permissions";
+import { effectiveRoles, hasRole } from "@/lib/roles";
 
 const applicant: Actor = { id: "u-app", role: "ANTRAGSTELLER" };
 const otherApplicant: Actor = { id: "u-other", role: "ANTRAGSTELLER" };
@@ -78,13 +79,39 @@ describe("Aktionen", () => {
     expect(actionDeniedReason("APPROVE", km, req({ status: "ZUR_FREIGABE" }))).toBeNull();
   });
 
-  it("über eigene Anträge kann nicht selbst entschieden werden", () => {
+  it("Klinikmanagement darf über eigene Anträge entscheiden – sonst niemand", () => {
     const own = req({ status: "ZUR_FREIGABE", applicantId: km.id });
-    expect(actionDeniedReason("APPROVE", km, own)).toMatch(/eigene/);
+    expect(actionDeniedReason("APPROVE", km, own)).toBeNull();
+    expect(actionDeniedReason("REJECT", km, own)).toBeNull();
+    const ownTech = req({ status: "ZUR_FREIGABE", applicantId: tech.id });
+    expect(actionDeniedReason("APPROVE", tech, ownTech)).not.toBeNull();
   });
 
   it("Technik kann stellvertretend den Bestellstatus erfassen", () => {
     expect(actionDeniedReason("CONFIRM_ORDER", tech2, req({ status: "AN_EINKAUF_UEBERMITTELT" }))).toBeNull();
     expect(actionDeniedReason("CONFIRM_ORDER", applicant, req({ status: "AN_EINKAUF_UEBERMITTELT" }))).not.toBeNull();
+  });
+});
+
+describe("Administrator", () => {
+  const admin: Actor = { id: "u-admin", role: "ANTRAGSTELLER", isAdmin: true };
+
+  it("hat die Rechte aller Rollen", () => {
+    expect(hasRole(admin, "TECHNIK")).toBe(true);
+    expect(hasRole(admin, "KLINIKMANAGEMENT")).toBe(true);
+    expect(effectiveRoles(admin)).toEqual(["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT", "EINKAUF"]);
+    expect(hasRole(km, "TECHNIK")).toBe(false);
+    expect(effectiveRoles(km)).toEqual(["KLINIKMANAGEMENT"]);
+  });
+
+  it("sieht alle eingereichten Anträge und interne Inhalte, aber keine fremden Entwürfe", () => {
+    expect(canViewRequest(admin, req())).toBe(true);
+    expect(canViewInternal(admin, req())).toBe(true);
+    expect(canViewRequest(admin, req({ status: "ENTWURF" }))).toBe(false);
+  });
+
+  it("darf freigeben und als verantwortlicher Bearbeiter Technik-Daten pflegen", () => {
+    expect(actionDeniedReason("APPROVE", admin, req({ status: "ZUR_FREIGABE" }))).toBeNull();
+    expect(canEditTechnikData(admin, req({ assigneeId: admin.id }))).toBe(true);
   });
 });

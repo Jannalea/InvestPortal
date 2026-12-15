@@ -2,7 +2,7 @@ import { ClipboardList } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { updateTechnikDataAction } from "@/app/actions/requests";
-import { formatDate, formatEuro, INVESTMENT_TYPE_LABELS, toDateInput, toNumber, URGENCY_LABELS } from "@/lib/format";
+import { CATEGORY_KEYS, CATEGORY_LABELS, formatDate, formatEuro, INVESTMENT_TYPE_LABELS, toDateInput, toNumber, URGENCY_LABELS } from "@/lib/format";
 import type { FullRequest } from "@/lib/services/queries";
 import { totalOf, preferredSupplier } from "@/lib/services/snapshot";
 
@@ -61,6 +61,12 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
 
           <Group title="Allgemeine Angaben">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="label" htmlFor="f-category">Fachbereich *</label>
+                <select id="f-category" name="category" defaultValue={r.category} required className="input">
+                  {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{CATEGORY_LABELS[k]}</option>)}
+                </select>
+              </div>
               <Input name="clinic" label="Klinik" defaultValue={r.clinic} />
               <Input name="department" label="Abteilung" defaultValue={r.department} required />
               <Input name="costCenter" label="Kostenstelle" defaultValue={r.costCenter} />
@@ -158,6 +164,7 @@ export function RequestDataView({ r }: { r: FullRequest }) {
         <section>
           <h3 className="mb-4 text-sm font-semibold tracking-wide text-brand-700 uppercase">Allgemeine Angaben</h3>
           <dl className="dl-grid lg:grid-cols-3">
+            <Row label="Fachbereich" value={CATEGORY_LABELS[r.category]} />
             <Row label="Klinik" value={r.clinic} />
             <Row label="Abteilung" value={r.department} />
             <Row label="Kostenstelle" value={r.costCenter} />
@@ -204,7 +211,7 @@ export function RequestDataView({ r }: { r: FullRequest }) {
           <p className="text-sm whitespace-pre-line text-ink-900">{r.recommendation || "Noch keine Empfehlung dokumentiert."}</p>
           {r.fewerOffersReason && <p className="mt-3 text-sm text-ink-700"><span className="font-semibold">Begründung &lt; 3 Angebote:</span> {r.fewerOffersReason}</p>}
         </section>
-        <p className="text-right text-sm text-ink-500">Gesamtinvestitionssumme: <span className="text-lg font-bold text-ink-900">{formatEuro(totalOf(r))}</span></p>
+        <p className="flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 text-sm text-ink-500"><span>Gesamtinvestitionssumme</span><span className="text-lg font-bold text-ink-900 tabular-nums">{formatEuro(totalOf(r))}</span></p>
       </CardBody>
     </Card>
   );

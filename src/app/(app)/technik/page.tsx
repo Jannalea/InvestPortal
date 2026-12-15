@@ -7,12 +7,15 @@ import { Card, EmptyState, PageHeader } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { RequestTable } from "@/components/request/RequestTable";
 import { OPEN_TECHNIK_STATUSES } from "@/lib/workflow/status";
+import { CategorySelect, parseCategory } from "@/components/request/CategoryFilter";
 
 export const metadata = { title: "Arbeitsbereich Technik" };
 
-export default async function TechnikPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; q?: string }> }) {
+export default async function TechnikPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; q?: string; fachbereich?: string }> }) {
   const user = await requireRole("TECHNIK");
-  const { ansicht = "neu", q } = await searchParams;
+  const { ansicht = "neu", q, fachbereich } = await searchParams;
+  const category = parseCategory(fachbereich);
+  const cat: Prisma.InvestmentRequestWhereInput = category ? { category } : {};
   const notDraft: Prisma.InvestmentRequestWhereInput = { status: { not: "ENTWURF" } };
 
   const views: Record<string, { label: string; where: Prisma.InvestmentRequestWhereInput; description: string }> = {
@@ -29,14 +32,14 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
     : {};
 
   const [rows, ...counts] = await Promise.all([
-    listRequests({ AND: [views[active].where, search] }, active === "neu" ? { submittedAt: "asc" } : { updatedAt: "desc" }),
-    ...Object.values(views).map((v) => prisma.investmentRequest.count({ where: v.where })),
+    listRequests({ AND: [views[active].where, search, cat] }, active === "neu" ? { submittedAt: "asc" } : { updatedAt: "desc" }),
+    ...Object.values(views).map((v) => prisma.investmentRequest.count({ where: { AND: [v.where, cat] } })),
   ]);
   const tabs = Object.entries(views).map(([key, v], i) => ({ key, label: v.label, count: counts[i] }));
 
   return (
     <>
-      <PageHeader eyebrow="Arbeitsbereich" title="Technik / Medizintechnik" description="Investitionsanforderungen übernehmen, prüfen, Angebote einholen und zur Freigabe einreichen." />
+      <PageHeader eyebrow="Arbeitsbereich" title="Technik" description="Investitionsanforderungen aus Medizintechnik, Betriebstechnik und IT übernehmen, prüfen, Angebote einholen und zur Freigabe einreichen." />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { k: "neu", t: "Neue Anträge", c: counts[0], tone: "text-info-700" },
@@ -44,25 +47,27 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
           { k: "rueckfragen", t: "Offene Rückfragen", c: counts[3], tone: "text-warning-700" },
           { k: "freigabe", t: "Zur Freigabe", c: counts[4], tone: "text-success-700" },
         ].map((s) => (
-          <a key={s.k} href={`/technik?ansicht=${s.k}`} className="card p-4 transition hover:shadow-raised">
+          <a key={s.k} href={`/technik?ansicht=${s.k}${category ? `&fachbereich=${category}` : ""}`} className="card p-4 transition hover:shadow-raised">
             <div className="text-xs font-medium text-ink-500">{s.t}</div>
             <div className={`mt-1 text-3xl font-bold ${s.tone}`}>{s.c}</div>
           </a>
         ))}
       </div>
-      <Tabs tabs={tabs} active={active} basePath="/technik" />
+      <Tabs tabs={tabs} active={active} basePath="/technik" keep={{ fachbereich: category }} />
       <Card>
         <div className="flex flex-col gap-3 border-b border-ink-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-sm text-ink-500">{views[active].description}</p>
-          <form className="flex gap-2" action="/technik">
+          <form className="flex flex-col gap-2 sm:flex-row" action="/technik">
             <input type="hidden" name="ansicht" value={active} />
+            <CategorySelect value={category} className="input sm:w-48" />
             <input name="q" defaultValue={q} placeholder="Suche: Nr., Gegenstand, Abteilung" className="input sm:w-72" aria-label="Suche" />
+            <button className="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800">Filtern</button>
           </form>
         </div>
         {rows.length === 0 ? (
           <EmptyState icon={<Wrench className="h-7 w-7" />} title="Keine Anträge in dieser Ansicht" />
         ) : (
-          <RequestTable rows={rows} columns={["number", "title", "department", "assignee", "submittedAt", "status", "total"]} />
+          <RequestTable rows={rows} columns={["number", "title", "category", "department", "assignee", "submittedAt", "status", "total"]} />
         )}
       </Card>
     </>

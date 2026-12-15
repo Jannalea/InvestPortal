@@ -34,7 +34,7 @@ async function main() {
   const yilmaz = await mk("k.yilmaz@asklepios.test", "Kemal Yilmaz", "ANTRAGSTELLER", { department: "Zentral-OP", phone: "040 1818-82 3120" });
   const berg = await mk("t.berg@asklepios.test", "Thomas Berg", "TECHNIK", { department: "Medizintechnik", phone: "040 1818-82 2050", jobTitle: "Medizintechnik" });
   const wagner = await mk("s.wagner@asklepios.test", "Sabine Wagner", "TECHNIK", { department: "Technik", phone: "040 1818-82 2051", jobTitle: "Technik" });
-  const boehe = await mk("j.boehe@asklepios.test", "Janna Böhe", "KLINIKMANAGEMENT", { jobTitle: "Klinikmanagement" });
+  const boehe = await mk("j.boehe@asklepios.test", "Janna Böhe", "KLINIKMANAGEMENT", { jobTitle: "Klinikmanagement", isAdmin: true });
   const krause = await mk("d.krause@asklepios.test", "Dr. Daniel Krause", "KLINIKMANAGEMENT", { jobTitle: "Geschäftsführende Direktion" });
   const einkauf = await mk("einkauf@asklepios.test", "Einkauf Barmbek", "EINKAUF", { department: "Einkauf" });
 
@@ -67,6 +67,7 @@ async function main() {
     const cur = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
     await svc.updateTechnikData(id, tech, {
       version: cur.version,
+      category: cur.category,
       title: cur.title,
       department: cur.department,
       description: cur.description,
@@ -101,7 +102,8 @@ async function main() {
   };
 
   const create = (u: SessionUser, title: string, department: string, description: string, justification: string, urgency: svc.ApplicantInput["urgency"], estimatedPrice: number | null, submit = true) =>
-    svc.createRequest(u, { title, department, description, justification, urgency, estimatedPrice, desiredDeliveryDate: null }, [], submit);
+    svc.createRequest(u, { title, department, description, justification, urgency, category: categoryFor(title), estimatedPrice, desiredDeliveryDate: null }, [], submit);
+  const categoryFor = (title: string): svc.ApplicantInput["category"] => (/Medikamentenschrank|Kaffee|Patientenstuhl/.test(title) ? "BETRIEBSTECHNIK" : "MEDIZINTECHNIK");
 
   // 1) Neu eingereicht
   const r1 = await create(schulz, "Mobiles Ultraschallgerät", "Kardiologie, Station 4B", "Kompaktes, mobiles Ultraschallgerät mit Cardio-Sonde für bettseitige Untersuchungen auf Station.", "Das bisherige Gerät wird mit der Funktionsdiagnostik geteilt; Wartezeiten für Patientinnen und Patienten verlängern sich dadurch erheblich.", "HOCH", 35000);

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, Alert } from "@/components/ui/Card";
 import { ApplicantStatusBadge } from "@/components/ui/StatusBadge";
 import { ProgressTracker } from "./ProgressTracker";
-import { formatDate, formatDateTime, formatEuro, URGENCY_LABELS, toNumber } from "@/lib/format";
+import { CATEGORY_LABELS, formatDate, formatDateTime, formatEuro, URGENCY_LABELS, toNumber } from "@/lib/format";
 import { toApplicantView } from "@/lib/workflow/status";
 import type { FullRequest } from "@/lib/services/queries";
 import { buttonClass } from "@/components/ui/Button";
@@ -83,6 +83,7 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
           <div className="mb-4 flex items-center gap-2 text-sm font-semibold tracking-wide text-brand-700 uppercase"><FileText className="h-4 w-4" />Was wurde beantragt?</div>
           <dl className="dl-grid">
             <div className="sm:col-span-2"><dt>Bezeichnung</dt><dd className="text-base font-semibold">{r.title}</dd></div>
+            <div><dt>Fachbereich</dt><dd>{CATEGORY_LABELS[r.category]}</dd></div>
             <div><dt>Abteilung / Station</dt><dd>{r.department}</dd></div>
             <div><dt>Dringlichkeit</dt><dd>{URGENCY_LABELS[r.urgency]}</dd></div>
             <div className="sm:col-span-2"><dt>Beschreibung</dt><dd>{r.description || "–"}</dd></div>

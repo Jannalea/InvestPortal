@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { CircleCheckBig, Hourglass, Timer, Wrench } from "lucide-react";
+import { CircleCheckBig, Filter, Hourglass, Timer, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/Card";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatDate, formatEuro } from "@/lib/format";
-import { STATUS_LABELS } from "@/lib/workflow/status";
+import { CATEGORY_KEYS, CATEGORY_LABELS, formatDate, formatEuro } from "@/lib/format";
+import { CategorySelect, parseCategory } from "@/components/request/CategoryFilter";
 import { totalOf } from "@/lib/services/snapshot";
-import type { RequestStatus } from "@/generated/prisma/enums";
 
 export const metadata = { title: "Investitionsdashboard" };
 
@@ -30,37 +28,58 @@ function Bars({ items, format }: { items: { label: string; value: number; href?:
   );
 }
 
-export default async function DashboardPage() {
+type Funding = "eigen" | "foerder";
+const FUNDING_LABELS: Record<Funding, string> = { eigen: "Eigenmittel", foerder: "Fördermittel" };
+
+function fundingText(r: { fundingOwn: boolean; fundingFlatRate: boolean; fundingIndividual: boolean }) {
+  const parts = [r.fundingOwn && "Eigenmittel", r.fundingFlatRate && "Pauschale Fördermittel", r.fundingIndividual && "Einzelförderung"].filter(Boolean);
+  return parts.length ? parts.join(", ") : "–";
+}
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ finanzierung?: string; psp?: string; fachbereich?: string }> }) {
   await requireRole("KLINIKMANAGEMENT", "TECHNIK");
+  const sp = await searchParams;
+  const funding = sp.finanzierung === "eigen" || sp.finanzierung === "foerder" ? (sp.finanzierung as Funding) : undefined;
+  const psp = sp.psp?.trim() || undefined;
+  const category = parseCategory(sp.fachbereich);
+  const filtered = Boolean(funding || psp || category);
+
   const year = new Date().getFullYear();
   const yearStart = new Date(`${year}-01-01T00:00:00Z`);
   const requests = await prisma.investmentRequest.findMany({
     where: { status: { not: "ENTWURF" } },
     select: {
-      id: true, number: true, title: true, department: true, status: true, submittedAt: true, updatedAt: true,
+      id: true, number: true, title: true, department: true, category: true, status: true, submittedAt: true, updatedAt: true,
+      fundingOwn: true, fundingFlatRate: true, fundingIndividual: true, pspElement: true,
       costInvestment: true, costExternalIt: true, costPlanning: true, costProcurement: true, costPositions: { select: { amount: true } },
-      approvals: { where: { decision: "FREIGEGEBEN" }, select: { decidedAt: true } },
+      approvals: { where: { decision: "FREIGEGEBEN" }, select: { decidedAt: true }, orderBy: { decidedAt: "desc" } },
     },
   });
 
-  const approvedStatuses: RequestStatus[] = ["FREIGEGEBEN", "AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"];
-  const approvedThisYear = requests.filter((r) => r.approvals.some((a) => a.decidedAt >= yearStart));
+  // Freigaben des laufenden Jahres – Grundlage für Kachel, Abteilungs-Diagramm und Tabelle
+  const approvedAll = requests.filter((r) => r.approvals.some((a) => a.decidedAt >= yearStart));
+  const pspOptions = [...new Set(approvedAll.map((r) => r.pspElement).filter((p): p is string => Boolean(p)))].sort((a, b) => a.localeCompare(b, "de"));
+  const approvedThisYear = approvedAll
+    .filter((r) => !funding || (funding === "eigen" ? r.fundingOwn : r.fundingFlatRate || r.fundingIndividual))
+    .filter((r) => !psp || (psp === "__ohne" ? !r.pspElement : r.pspElement === psp))
+    .filter((r) => !category || r.category === category)
+    .sort((a, b) => b.approvals[0].decidedAt.getTime() - a.approvals[0].decidedAt.getTime());
   const approvedSum = approvedThisYear.reduce((s, r) => s + totalOf(r), 0);
   const pending = requests.filter((r) => r.status === "ZUR_FREIGABE");
   const inTechnik = requests.filter((r) => ["EINGEREICHT", "IN_BEARBEITUNG", "RUECKFRAGE_OFFEN", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH"].includes(r.status));
   const leadTimes = requests.filter((r) => r.submittedAt && r.approvals[0]).map((r) => (r.approvals[0].decidedAt.getTime() - r.submittedAt!.getTime()) / DAY);
   const avgLead = leadTimes.length ? Math.round(leadTimes.reduce((a, b) => a + b, 0) / leadTimes.length) : null;
 
-  const byStatus = (Object.keys(STATUS_LABELS) as RequestStatus[]).filter((s) => s !== "ENTWURF").map((s) => ({ label: STATUS_LABELS[s], value: requests.filter((r) => r.status === s).length, href: `/alle?status=${s}` })).filter((x) => x.value > 0);
   const deptMap = new Map<string, number>();
-  for (const r of requests.filter((r) => approvedStatuses.includes(r.status))) deptMap.set(r.department, (deptMap.get(r.department) ?? 0) + totalOf(r));
+  for (const r of approvedThisYear) deptMap.set(r.department, (deptMap.get(r.department) ?? 0) + totalOf(r));
   const byDept = [...deptMap.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 8);
-  const oldestOpen = [...inTechnik, ...pending].filter((r) => r.submittedAt).sort((a, b) => a.submittedAt!.getTime() - b.submittedAt!.getTime()).slice(0, 6);
+  const byCategory = CATEGORY_KEYS.map((k) => ({ label: CATEGORY_LABELS[k], value: approvedThisYear.filter((r) => r.category === k).reduce((s, r) => s + totalOf(r), 0) })).filter((x) => x.value > 0);
 
+  const filterLabel = [funding && FUNDING_LABELS[funding], psp && (psp === "__ohne" ? "ohne PSP-Element" : `PSP ${psp}`), category && CATEGORY_LABELS[category]].filter(Boolean).join(" · ");
   const pendingSum = pending.reduce((s, r) => s + totalOf(r), 0);
   const openQuestions = requests.filter((r) => r.status === "RUECKFRAGE_OFFEN").length;
   const tiles = [
-    { label: `Freigegeben ${year}`, value: formatEuro(approvedSum), sub: `${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"}`, icon: CircleCheckBig, featured: true },
+    { label: `Freigegeben ${year}`, value: formatEuro(approvedSum), sub: `${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"}${filtered ? ` · ${filterLabel}` : ""}`, icon: CircleCheckBig, featured: true, href: "#freigegeben" },
     { label: "Warten auf Freigabe", value: String(pending.length), sub: formatEuro(pendingSum), icon: Hourglass, attention: pending.length > 0, href: "/freigaben" },
     { label: "In technischer Bearbeitung", value: String(inTechnik.length), sub: `${openQuestions} mit offener Rückfrage`, icon: Wrench, href: "/alle" },
     { label: "Ø Eingang bis Freigabe", value: avgLead === null ? "–" : `${avgLead} ${avgLead === 1 ? "Tag" : "Tage"}`, sub: `aus ${leadTimes.length} Freigaben`, icon: Timer },
@@ -89,31 +108,67 @@ export default async function DashboardPage() {
           return t.href ? <Link key={t.label} href={t.href} className={cls}>{body}</Link> : <div key={t.label} className={cls}>{body}</div>;
         })}
       </div>
+
+      <Card className="mb-6">
+        <CardHeader icon={<Filter className="h-5 w-5" />} title={`Filter für „Freigegeben ${year}“`} description="Wirkt auf die Kachel „Freigegeben“, die Diagramme und die Liste der freigegebenen Investitionen." />
+        <CardBody>
+          <form action="/uebersicht" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+            <div>
+              <label className="label" htmlFor="flt-fin">Finanzierung</label>
+              <select id="flt-fin" name="finanzierung" defaultValue={funding ?? ""} className="input">
+                <option value="">Alle Finanzierungsarten</option>
+                <option value="eigen">Eigenmittel</option>
+                <option value="foerder">Fördermittel (pauschal oder Einzelförderung)</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="flt-psp">PSP-Element</label>
+              <select id="flt-psp" name="psp" defaultValue={psp ?? ""} className="input">
+                <option value="">Alle PSP-Elemente</option>
+                {pspOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                <option value="__ohne">ohne PSP-Element</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="flt-cat">Fachbereich</label>
+              <CategorySelect id="flt-cat" value={category} className="input" />
+            </div>
+            <div className="flex items-end gap-2">
+              <button className="rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800">Anwenden</button>
+              {filtered && <Link href="/uebersicht" className="rounded-xl border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50">Zurücksetzen</Link>}
+            </div>
+          </form>
+        </CardBody>
+      </Card>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <Card>
-          <CardHeader title="Anträge nach Status" description="Anzahl je internem Status" />
-          <CardBody>{byStatus.length ? <Bars items={byStatus} format={(v) => String(v)} /> : <p className="text-sm text-ink-500">Keine Daten.</p>}</CardBody>
+          <CardHeader title={`Freigegebenes Volumen ${year} nach Abteilung`} description={filtered ? filterLabel : "Summe der Freigaben im laufenden Jahr"} />
+          <CardBody>{byDept.length ? <Bars items={byDept} format={formatEuro} /> : <p className="text-sm text-ink-500">Keine Freigaben für diese Auswahl.</p>}</CardBody>
         </Card>
         <Card>
-          <CardHeader title="Freigegebenes Volumen nach Abteilung" description="Summe freigegebener Investitionen" />
-          <CardBody>{byDept.length ? <Bars items={byDept} format={formatEuro} /> : <p className="text-sm text-ink-500">Noch keine Freigaben.</p>}</CardBody>
+          <CardHeader title={`Freigegebenes Volumen ${year} nach Fachbereich`} description={filtered ? filterLabel : "Medizintechnik, Betriebstechnik, IT"} />
+          <CardBody>{byCategory.length ? <Bars items={byCategory} format={formatEuro} /> : <p className="text-sm text-ink-500">Keine Freigaben für diese Auswahl.</p>}</CardBody>
         </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader title="Längste Wartezeiten" description="Offene Anträge, sortiert nach Eingangsdatum" />
+        <Card className="xl:col-span-2" id="freigegeben">
+          <CardHeader title={`Freigegebene Investitionen ${year}`} description={`${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"} · ${formatEuro(approvedSum)}${filtered ? ` · ${filterLabel}` : ""}`} />
           <div className="overflow-x-auto">
             <table className="table-base">
-              <thead><tr><th>Antragsnummer</th><th>Investitionsgegenstand</th><th>Abteilung</th><th>Eingereicht</th><th>Wartezeit</th><th>Status</th></tr></thead>
+              <thead><tr><th>Antragsnummer</th><th>Investitionsgegenstand</th><th>Fachbereich</th><th>Abteilung</th><th>Finanzierung</th><th>PSP-Element</th><th>Freigabe</th><th className="text-right">Summe</th></tr></thead>
               <tbody>
-                {oldestOpen.map((r) => (
+                {approvedThisYear.map((r) => (
                   <tr key={r.id}>
                     <td><Link href={`/antraege/${r.id}`} className="font-mono text-[13px] font-semibold text-brand-700 hover:underline">{r.number}</Link></td>
                     <td className="font-medium">{r.title}</td>
+                    <td className="text-ink-600">{CATEGORY_LABELS[r.category]}</td>
                     <td className="text-ink-600">{r.department}</td>
-                    <td className="tabular-nums">{formatDate(r.submittedAt)}</td>
-                    <td className="tabular-nums">{(() => { const d = Math.floor((Date.now() - r.submittedAt!.getTime()) / DAY); return d === 0 ? "seit heute" : d === 1 ? "1 Tag" : `${d} Tage`; })()}</td>
-                    <td><StatusBadge status={r.status} /></td>
+                    <td className="text-ink-600">{fundingText(r)}</td>
+                    <td className="font-mono text-[13px] text-ink-700">{r.pspElement ?? "–"}</td>
+                    <td className="tabular-nums">{formatDate(r.approvals[0].decidedAt)}</td>
+                    <td className="text-right font-semibold tabular-nums">{formatEuro(totalOf(r))}</td>
                   </tr>
                 ))}
+                {approvedThisYear.length === 0 && <tr><td colSpan={8} className="py-6 text-center text-ink-500">Keine Freigaben für diese Auswahl.</td></tr>}
               </tbody>
             </table>
           </div>

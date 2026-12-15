@@ -33,7 +33,7 @@ d("Workflow-Integration (Datenbank)", () => {
   });
 
   async function readyForApproval() {
-    const r = await svc.createRequest(users.app, { title: "Testgerät", department: "Test", description: "Beschreibung", justification: "Begründung", urgency: "MITTEL", estimatedPrice: 1000, desiredDeliveryDate: null }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Testgerät", department: "Test", description: "Beschreibung", justification: "Begründung", urgency: "MITTEL", estimatedPrice: 1000, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, users.tech);
     for (const [supplier, price] of [["A", 900], ["B", 1000], ["C", 1100]] as const) {
       await svc.addOffer(r.id, users.tech, { supplier, offerNumber: null, price, offerDate: null, file: null });
@@ -42,7 +42,7 @@ d("Workflow-Integration (Datenbank)", () => {
     await svc.setPreferredOffer(r.id, users.tech, offers[1].id);
     const cur = await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r.id } });
     await svc.updateTechnikData(r.id, users.tech, {
-      version: cur.version, title: cur.title, department: cur.department, description: cur.description, justification: cur.justification, clinic: cur.clinic,
+      version: cur.version, category: cur.category, title: cur.title, department: cur.department, description: cur.description, justification: cur.justification, clinic: cur.clinic,
       costCenter: "4711", requesterName: null, requesterPhone: null, requestDate: null, internalOrderNumber: null, investmentType: "NEUANSCHAFFUNG", location: null, deliveryPoint: null,
       fundingOwn: true, fundingFlatRate: false, fundingIndividual: false, pspElement: null, investPlanNumber: null, costInvestment: 1000, costExternalIt: null, costPlanning: null, costProcurement: null,
       itConnectionRequired: false, imageTransferRequired: false, coordinationRequired: false, coordinationNote: null, manufacturer: null, fewerOffersReason: null, recommendation: "Angebot B",
@@ -52,14 +52,14 @@ d("Workflow-Integration (Datenbank)", () => {
   }
 
   it("Antragsteller sehen keine fremden Anträge", async () => {
-    const r = await svc.createRequest(users.app, { title: "Privat", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Privat", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await expect(svc.getRequestForUser(r.id, users.other)).rejects.toThrow(/nicht gefunden/);
     await expect(svc.getRequestForUser(r.id, users.ek)).rejects.toThrow(/nicht gefunden/);
     await expect(svc.getRequestForUser(r.id, users.tech)).resolves.toBeTruthy();
   });
 
   it("verhindert die Einreichung zur Freigabe ohne Empfehlung", async () => {
-    const r = await svc.createRequest(users.app, { title: "Unvollständig", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Unvollständig", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, users.tech);
     await expect(svc.submitForApproval(r.id, users.tech, null)).rejects.toThrow(/nicht vollständig/);
   });
@@ -104,7 +104,7 @@ d("Workflow-Integration (Datenbank)", () => {
   });
 
   it("Rückfrage und Antwort setzen den Status automatisch", async () => {
-    const r = await svc.createRequest(users.app, { title: "Schrank", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Schrank", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, users.tech);
     await svc.askQuestion(r.id, users.tech, "Welche Breite?");
     expect((await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r.id } })).status).toBe("RUECKFRAGE_OFFEN");
