@@ -10,9 +10,9 @@ const variants: Record<Variant, string> = {
   primary: "bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900",
   secondary: "border border-ink-300 bg-white text-ink-800 shadow-xs hover:bg-ink-50",
   ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
-  danger: "bg-red-600 text-white shadow-sm hover:bg-red-700",
-  success: "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700",
-  warning: "border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100",
+  danger: "bg-danger-600 text-white shadow-sm hover:bg-danger-700",
+  success: "bg-success-600 text-white shadow-sm hover:bg-success-700",
+  warning: "border border-warning-300 bg-warning-50 text-warning-900 hover:bg-warning-100",
 };
 const sizes: Record<Size, string> = {
   sm: "px-3 py-1.5 text-sm",

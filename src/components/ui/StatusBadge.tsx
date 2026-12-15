@@ -4,20 +4,20 @@ import { cn } from "@/lib/cn";
 
 const toneClasses: Record<StatusTone, string> = {
   neutral: "bg-ink-100 text-ink-700 ring-ink-200",
-  info: "bg-sky-50 text-sky-800 ring-sky-200",
-  warning: "bg-amber-50 text-amber-800 ring-amber-200",
-  progress: "bg-indigo-50 text-indigo-800 ring-indigo-200",
-  success: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  danger: "bg-red-50 text-red-800 ring-red-200",
+  info: "bg-info-50 text-info-800 ring-info-200",
+  warning: "bg-warning-50 text-warning-800 ring-warning-200",
+  progress: "bg-progress-50 text-progress-800 ring-progress-200",
+  success: "bg-success-50 text-success-800 ring-success-200",
+  danger: "bg-danger-50 text-danger-800 ring-danger-200",
   primary: "bg-brand-50 text-brand-800 ring-brand-200",
 };
 const dotClasses: Record<StatusTone, string> = {
   neutral: "bg-ink-400",
-  info: "bg-sky-500",
-  warning: "bg-amber-500",
-  progress: "bg-indigo-500",
-  success: "bg-emerald-500",
-  danger: "bg-red-500",
+  info: "bg-info-500",
+  warning: "bg-warning-500",
+  progress: "bg-progress-500",
+  success: "bg-success-500",
+  danger: "bg-danger-500",
   primary: "bg-brand-600",
 };
 

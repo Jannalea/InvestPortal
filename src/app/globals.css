@@ -1,37 +1,107 @@
 @import "tailwindcss";
 
 /*
- * Zentrale Unternehmensfarben.
- * Die endgültigen Asklepios-Farbwerte können hier ausgetauscht werden –
- * alle Komponenten verwenden ausschließlich diese Tokens (brand-*, ink-*).
+ * Zentrale Unternehmensfarben – Asklepios Corporate Design
+ * Quelle: Asklepios Design System (aus der offiziellen PowerPoint-Vorlage 2025):
+ *   Primärfarbe Petrol #007377 · Sekundärfarbe Magenta #bb16a3 · Hausschrift Inter
+ *   Akzente Navy #254a5d, Violett #6558b1, Pink #ff417d, Mint #64eb9b, Gold #ffb81c
+ * Alle Komponenten verwenden ausschließlich diese Tokens – hier zentral änderbar.
+ *   brand-*   Petrol (Primär: Buttons, Links, aktive Navigation; brand-700 = #007377)
+ *   accent-*  Magenta (Sekundär, sparsam für Hervorhebungen)
+ *   ink-*     Neutrale Grautöne mit leichtem Petrol-Stich
+ *   info/progress/success/warning/danger-*  Statusfarben aus der Akzentreihe
  */
 @theme {
-  --color-brand-50: #eef3fa;
-  --color-brand-100: #d9e4f3;
-  --color-brand-200: #b3c8e6;
-  --color-brand-300: #7f9fcf;
-  --color-brand-400: #4c74b3;
-  --color-brand-500: #2a5596;
-  --color-brand-600: #1a437f;
-  --color-brand-700: #123668;
-  --color-brand-800: #0c2a53;
-  --color-brand-900: #081d3b;
+  --color-brand-50: color-mix(in srgb, #007377 6%, #fff);
+  --color-brand-100: color-mix(in srgb, #007377 12%, #fff);
+  --color-brand-200: color-mix(in srgb, #007377 25%, #fff);
+  --color-brand-300: color-mix(in srgb, #007377 50%, #fff);
+  --color-brand-400: color-mix(in srgb, #007377 75%, #fff);
+  --color-brand-500: color-mix(in srgb, #007377 88%, #fff);
+  --color-brand-600: #007377;
+  --color-brand-700: #007377;
+  --color-brand-800: #005a5d;
+  --color-brand-900: #00484b;
 
-  --color-ink-50: #f7f8fa;
-  --color-ink-100: #eef0f3;
-  --color-ink-200: #dfe3e8;
-  --color-ink-300: #c6ccd4;
-  --color-ink-400: #9aa3ae;
-  --color-ink-500: #6b7582;
-  --color-ink-600: #4d5662;
-  --color-ink-700: #363d47;
-  --color-ink-800: #232930;
-  --color-ink-900: #14181d;
+  --color-accent-50: color-mix(in srgb, #bb16a3 6%, #fff);
+  --color-accent-100: color-mix(in srgb, #bb16a3 12%, #fff);
+  --color-accent-200: color-mix(in srgb, #bb16a3 25%, #fff);
+  --color-accent-300: color-mix(in srgb, #bb16a3 50%, #fff);
+  --color-accent-400: color-mix(in srgb, #bb16a3 75%, #fff);
+  --color-accent-500: #bb16a3;
+  --color-accent-600: #bb16a3;
+  --color-accent-700: #9a1187;
+  --color-accent-800: color-mix(in srgb, #bb16a3 52%, #000);
+  --color-accent-900: color-mix(in srgb, #bb16a3 40%, #000);
 
-  --font-sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, -apple-system, sans-serif;
+  --color-ink-50: #f6f8f8;
+  --color-ink-100: #eef2f2;
+  --color-ink-200: #dde5e5;
+  --color-ink-300: #c3cfd0;
+  --color-ink-400: #94a5a6;
+  --color-ink-500: #5f7274;
+  --color-ink-600: #4d6062;
+  --color-ink-700: #3a4b4d;
+  --color-ink-800: #1f2a2b;
+  --color-ink-900: #14191a;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-raised: 0 4px 12px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.04);
+  --color-info-50: color-mix(in srgb, #254a5d 8%, #fff);
+  --color-info-100: color-mix(in srgb, #254a5d 15%, #fff);
+  --color-info-200: color-mix(in srgb, #254a5d 30%, #fff);
+  --color-info-300: color-mix(in srgb, #254a5d 50%, #fff);
+  --color-info-400: color-mix(in srgb, #254a5d 75%, #fff);
+  --color-info-500: #254a5d;
+  --color-info-600: color-mix(in srgb, #254a5d 82%, #000);
+  --color-info-700: color-mix(in srgb, #254a5d 68%, #000);
+  --color-info-800: color-mix(in srgb, #254a5d 52%, #000);
+  --color-info-900: color-mix(in srgb, #254a5d 40%, #000);
+  --color-progress-50: color-mix(in srgb, #6558b1 8%, #fff);
+  --color-progress-100: color-mix(in srgb, #6558b1 15%, #fff);
+  --color-progress-200: color-mix(in srgb, #6558b1 30%, #fff);
+  --color-progress-300: color-mix(in srgb, #6558b1 50%, #fff);
+  --color-progress-400: color-mix(in srgb, #6558b1 75%, #fff);
+  --color-progress-500: #6558b1;
+  --color-progress-600: color-mix(in srgb, #6558b1 82%, #000);
+  --color-progress-700: color-mix(in srgb, #6558b1 68%, #000);
+  --color-progress-800: color-mix(in srgb, #6558b1 52%, #000);
+  --color-progress-900: color-mix(in srgb, #6558b1 40%, #000);
+  --color-success-50: color-mix(in srgb, #1f8a5b 8%, #fff);
+  --color-success-100: color-mix(in srgb, #1f8a5b 15%, #fff);
+  --color-success-200: color-mix(in srgb, #1f8a5b 30%, #fff);
+  --color-success-300: color-mix(in srgb, #1f8a5b 50%, #fff);
+  --color-success-400: color-mix(in srgb, #1f8a5b 75%, #fff);
+  --color-success-500: #1f8a5b;
+  --color-success-600: color-mix(in srgb, #1f8a5b 82%, #000);
+  --color-success-700: color-mix(in srgb, #1f8a5b 68%, #000);
+  --color-success-800: color-mix(in srgb, #1f8a5b 52%, #000);
+  --color-success-900: color-mix(in srgb, #1f8a5b 40%, #000);
+  --color-warning-50: color-mix(in srgb, #ffb81c 12%, #fff);
+  --color-warning-100: color-mix(in srgb, #ffb81c 22%, #fff);
+  --color-warning-200: color-mix(in srgb, #ffb81c 40%, #fff);
+  --color-warning-300: color-mix(in srgb, #ffb81c 60%, #fff);
+  --color-warning-400: color-mix(in srgb, #ffb81c 80%, #fff);
+  --color-warning-500: #ffb81c;
+  --color-warning-600: color-mix(in srgb, #ffb81c 80%, #000);
+  --color-warning-700: color-mix(in srgb, #ffb81c 60%, #000);
+  --color-warning-800: color-mix(in srgb, #ffb81c 45%, #000);
+  --color-warning-900: color-mix(in srgb, #ffb81c 35%, #000);
+  --color-danger-50: color-mix(in srgb, #ff417d 8%, #fff);
+  --color-danger-100: color-mix(in srgb, #ff417d 15%, #fff);
+  --color-danger-200: color-mix(in srgb, #ff417d 30%, #fff);
+  --color-danger-300: color-mix(in srgb, #ff417d 50%, #fff);
+  --color-danger-400: color-mix(in srgb, #ff417d 75%, #fff);
+  --color-danger-500: #ff417d;
+  --color-danger-600: color-mix(in srgb, #ff417d 75%, #000);
+  --color-danger-700: color-mix(in srgb, #ff417d 62%, #000);
+  --color-danger-800: color-mix(in srgb, #ff417d 52%, #000);
+  --color-danger-900: color-mix(in srgb, #ff417d 40%, #000);
+
+  /* Hausschrift Inter (per next/font selbst gehostet, siehe src/app/layout.tsx) */
+  --font-sans: var(--font-inter), Inter, "Segoe UI", Arial, system-ui, sans-serif;
+
+  /* Schatten nur für Produkt-UI (Karten), nie für Markenformen */
+  --shadow-card: 0 1px 2px rgb(20 25 26 / 0.06), 0 1px 1px rgb(20 25 26 / 0.04);
+  --shadow-raised: 0 4px 12px rgb(20 25 26 / 0.08), 0 2px 4px rgb(20 25 26 / 0.05);
 }
 
 @layer base {
@@ -40,9 +110,10 @@
   }
   body {
     @apply bg-ink-50 text-ink-800 antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }
 

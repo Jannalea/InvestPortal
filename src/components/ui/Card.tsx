@@ -51,9 +51,9 @@ export function EmptyState({ title, description, action, icon }: { title: string
 export function Alert({ tone = "info", title, children }: { tone?: "info" | "warning" | "danger" | "success"; title?: ReactNode; children?: ReactNode }) {
   const tones = {
     info: "border-brand-200 bg-brand-50 text-brand-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    danger: "border-red-200 bg-red-50 text-red-900",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    warning: "border-warning-200 bg-warning-50 text-warning-900",
+    danger: "border-danger-200 bg-danger-50 text-danger-900",
+    success: "border-success-200 bg-success-50 text-success-900",
   };
   return (
     <div className={cn("rounded-xl border px-4 py-3 text-sm", tones[tone])} role={tone === "danger" ? "alert" : "status"}>

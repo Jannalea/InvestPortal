@@ -24,7 +24,7 @@ Freigabe, Rückfrage, Bestellung aktualisieren den Status automatisch; **keine d
 - **Keine Zugangsdaten/Secrets ins Repo.** `.env` ist ignoriert; neue Variablen immer in `.env.example` dokumentieren.
 - Fehlende Informationen: nachvollziehbare Annahme treffen und in `docs/ARCHITEKTUR.md` (Abschnitt „Annahmen“) dokumentieren.
 - Das **offizielle Asklepios-Logo nicht nachbauen oder erfinden**. Bis zur Freigabe neutraler Platzhalter (`src/components/layout/Logo.tsx`, `src/config/brand.ts` → `logoSrc`).
-- Design: Weiß als Hauptfarbe, dunkles Blau primär, dezente Grautöne, großzügige Abstände, Karten, abgerundete Buttons, dezente Schatten, klare Statusbadges, linke Navigation, responsiv (Desktop/Tablet/Smartphone). Farben **nur über Tokens** `brand-*` / `ink-*` aus `src/app/globals.css` (`@theme`) – dort zentral änderbar.
+- Design nach **Asklepios Design System** (Artefakt „Asklepios Design System“ im claude.ai-Konto der Nutzerin, aus der offiziellen PowerPoint-Vorlage 2025): Primär **Petrol #007377**, Sekundär **Magenta #bb16a3** (sparsam, z. B. Handlungsbedarf), Hausschrift **Inter** (next/font), Statusfarben aus der Akzentreihe, **keine Verläufe**, Markenformen ohne Schatten, keine Emoji/Unicode-Glyphen als Icons (Lucide in Petrol). Weiß als Hauptfläche, dezente Grautöne, großzügige Abstände, Karten, abgerundete Buttons, dezente Schatten, klare Statusbadges, linke Navigation, responsiv (Desktop/Tablet/Smartphone). Farben **nur über Tokens** `brand-*` (Petrol), `accent-*` (Magenta), `ink-*`, `info/progress/success/warning/danger-*` aus `src/app/globals.css` (`@theme`) – dort zentral änderbar.
 - Nach Änderungen: `npm run typecheck`, `npm test`, ggf. `npm run build`.
 
 ## Tech-Stack (bewusst gewählte Versionen)
@@ -112,7 +112,7 @@ Wichtige Annahmen (vollständig in `docs/ARCHITEKTUR.md`): Antragsnummer `INV-JJ
 
 - Projekt liegt im privaten GitHub-Repository `Jannalea/InvestPortal`; Online-Betrieb über Vercel vorbereitet (`docs/VERCEL.md`).
 - Vercel: Login-Drosselung ist je Serverless-Instanz (In-Memory); Gesamtgröße eines Formulars max. 4,5 MB.
-- Offizielle Asklepios-Farben und freigegebenes Logo einsetzen.
+- Asklepios-CI umgesetzt (Farben, Schrift); **Logo noch Platzhalter** – SVGs liegen im Design-System-Artefakt, Einsatz erst nach Bestätigung, dass es die freigegebenen Dateien sind. Screenshots: `vorschau/ci/`.
 - PDF-Vorlage nach bestehendem Asklepios-Formular (neue Vorlage in `src/lib/pdf/templates/`).
 - Microsoft Entra ID (OIDC) statt lokaler Konten; ggf. Rollen aus Entra-Gruppen.
 - Outlook/Microsoft-Graph-Transport (`graphTransport`), E-Mail-Benachrichtigungen an Antragsteller/Technik (Empfängerregeln abstimmen).

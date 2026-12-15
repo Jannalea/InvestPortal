@@ -53,12 +53,12 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
       )}
 
       {openQuestion && (
-        <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
+        <div className="rounded-2xl border-2 border-warning-300 bg-warning-50 p-5">
           <div className="flex items-start gap-3">
-            <MessageCircleQuestion className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
+            <MessageCircleQuestion className="mt-0.5 h-6 w-6 shrink-0 text-warning-600" />
             <div>
-              <div className="font-semibold text-amber-900">Rückfrage von {openQuestion.author.name} ({formatDateTime(openQuestion.createdAt)})</div>
-              <p className="mt-1 whitespace-pre-line text-amber-900">{openQuestion.body}</p>
+              <div className="font-semibold text-warning-900">Rückfrage von {openQuestion.author.name} ({formatDateTime(openQuestion.createdAt)})</div>
+              <p className="mt-1 whitespace-pre-line text-warning-900">{openQuestion.body}</p>
               <a href="#nachrichten" className={buttonClass("primary", "sm", "mt-3")}>Jetzt antworten</a>
             </div>
           </div>
@@ -72,8 +72,8 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
         <Fact icon={<CalendarClock className="h-5 w-5" />} label="Liefertermin" value={r.deliveredAt ? `Geliefert ${formatDate(r.deliveredAt)}` : r.expectedDeliveryDate ? formatDate(r.expectedDeliveryDate) : "Noch offen"} sub={r.expectedDeliveryDate && !r.deliveredAt ? "voraussichtlich" : undefined} />
       </div>
 
-      <div className={view.rejected ? "rounded-2xl border border-red-200 bg-red-50 p-5" : "rounded-2xl border border-brand-200 bg-brand-50/70 p-5"}>
-        <div className={view.rejected ? "text-sm font-semibold text-red-800" : "text-sm font-semibold text-brand-800"}>{view.rejected ? "Ergebnis" : "Nächster Bearbeitungsschritt"}</div>
+      <div className={view.rejected ? "rounded-2xl border border-danger-200 bg-danger-50 p-5" : "rounded-2xl border border-brand-200 bg-brand-50/70 p-5"}>
+        <div className={view.rejected ? "text-sm font-semibold text-danger-800" : "text-sm font-semibold text-brand-800"}>{view.rejected ? "Ergebnis" : "Nächster Bearbeitungsschritt"}</div>
         <p className="mt-1 text-ink-800">{view.nextStep}</p>
         {r.assignee && !view.rejected && view.stepIndex >= 1 && view.stepIndex <= 2 && <p className="mt-1 text-sm text-ink-600">Ansprechpartner Technik: {r.assignee.name}{r.assignee.phone ? ` · Tel. ${r.assignee.phone}` : ""}</p>}
       </div>

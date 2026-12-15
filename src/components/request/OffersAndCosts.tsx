@@ -39,7 +39,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
                   const preferred = r.preferredOfferId === o.id;
                   const price = toNumber(o.price) ?? 0;
                   return (
-                    <tr key={o.id} className={preferred ? "bg-emerald-50/60" : undefined}>
+                    <tr key={o.id} className={preferred ? "bg-success-50/60" : undefined}>
                       <td className="font-medium text-ink-900">
                         {o.supplier}
                         {preferred && <Badge tone="success" className="ml-2">bevorzugt</Badge>}
@@ -57,7 +57,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
                             <ActionForm action={setPreferredOfferAction}>
                               <input type="hidden" name="requestId" value={r.id} />
                               <input type="hidden" name="offerId" value={preferred ? "" : o.id} />
-                              <SubmitButton variant={preferred ? "secondary" : "ghost"} size="sm" title={preferred ? "Auswahl aufheben" : "Als bevorzugtes Angebot wählen"}><Star className={cn("h-4 w-4", preferred && "fill-amber-400 text-amber-500")} /><span className="hidden 2xl:inline">{preferred ? "Aufheben" : "Bevorzugen"}</span><span className="sr-only 2xl:hidden">{preferred ? "Auswahl aufheben" : "Bevorzugen"}</span></SubmitButton>
+                              <SubmitButton variant={preferred ? "secondary" : "ghost"} size="sm" title={preferred ? "Auswahl aufheben" : "Als bevorzugtes Angebot wählen"}><Star className={cn("h-4 w-4", preferred && "fill-warning-400 text-warning-500")} /><span className="hidden 2xl:inline">{preferred ? "Aufheben" : "Bevorzugen"}</span><span className="sr-only 2xl:hidden">{preferred ? "Auswahl aufheben" : "Bevorzugen"}</span></SubmitButton>
                             </ActionForm>
                             <ActionForm action={removeOfferAction}>
                               <input type="hidden" name="requestId" value={r.id} />

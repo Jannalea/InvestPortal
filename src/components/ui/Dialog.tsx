@@ -72,7 +72,7 @@ export function ConfirmActionDialog({
           {reasonLabel && (
             <div className="mb-2">
               <label className="label" htmlFor={`reason-${title}`}>
-                {reasonLabel} {reasonRequired && <span className="text-red-600">*</span>}
+                {reasonLabel} {reasonRequired && <span className="text-danger-600">*</span>}
               </label>
               <textarea id={`reason-${title}`} name="reason" rows={4} required={reasonRequired} className="input" placeholder={reasonPlaceholder} />
             </div>

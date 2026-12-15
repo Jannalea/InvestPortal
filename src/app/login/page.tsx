@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { brand } from "@/config/brand";
@@ -16,17 +17,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const showTestAccounts = process.env.NODE_ENV !== "production" || process.env.SHOW_TEST_ACCOUNTS === "true";
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-brand-800 lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.12),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(127,159,207,0.25),transparent_50%)]" />
+      <div className="relative hidden overflow-hidden bg-brand-700 lg:block">
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <div className="text-sm font-semibold tracking-wider text-brand-100 uppercase">{brand.organisation}</div>
           <div>
-            <h1 className="text-4xl leading-tight font-bold">{brand.appName}</h1>
+            <span className="mb-6 block h-1.5 w-16 rounded-full bg-accent-500" aria-hidden />
+            <h1 className="text-4xl leading-tight font-bold tracking-tight">{brand.appName}</h1>
             <p className="mt-2 text-xl text-brand-100">{brand.appTagline}</p>
             <ul className="mt-10 space-y-4 text-brand-50">
               {["Jederzeit sehen, wo Ihre Investition steht", "Digitaler Workflow statt E-Mails und Excel-Listen", "Lückenlose Dokumentation jedes Bearbeitungsschritts"].map((t) => (
                 <li key={t} className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">✓</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15"><Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden /></span>
                   {t}
                 </li>
               ))}

@@ -23,16 +23,16 @@ export function Comments({ request, currentUserId, showInternal, canWrite, canWr
                   <div
                     className={cn(
                       "max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[80%]",
-                      c.internal ? "border border-dashed border-amber-300 bg-amber-50/60" : mine ? "bg-brand-700 text-white" : "bg-ink-100 text-ink-900",
-                      c.isQuestion && !c.answeredAt && "ring-2 ring-amber-400",
+                      c.internal ? "border border-dashed border-warning-300 bg-warning-50/60" : mine ? "bg-brand-700 text-white" : "bg-ink-100 text-ink-900",
+                      c.isQuestion && !c.answeredAt && "ring-2 ring-warning-400",
                     )}
                   >
                     <div className={cn("mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs", mine && !c.internal ? "text-brand-100" : "text-ink-500")}>
                       <span className="font-semibold">{c.author.name}</span>
                       <span>· {ROLE_LABELS[c.author.role]}</span>
                       <span>· {formatDateTime(c.createdAt)}</span>
-                      {c.internal && <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Lock className="h-3 w-3" />intern</span>}
-                      {c.isQuestion && <span className={cn("inline-flex items-center gap-1 font-semibold", mine ? "text-amber-200" : "text-amber-700")}><MessageCircleQuestion className="h-3 w-3" />Rückfrage{c.answeredAt ? " (beantwortet)" : ""}</span>}
+                      {c.internal && <span className="inline-flex items-center gap-1 font-semibold text-warning-700"><Lock className="h-3 w-3" />intern</span>}
+                      {c.isQuestion && <span className={cn("inline-flex items-center gap-1 font-semibold", mine ? "text-warning-200" : "text-warning-700")}><MessageCircleQuestion className="h-3 w-3" />Rückfrage{c.answeredAt ? " (beantwortet)" : ""}</span>}
                     </div>
                     <p className="text-sm whitespace-pre-line">{c.body}</p>
                   </div>
@@ -46,7 +46,7 @@ export function Comments({ request, currentUserId, showInternal, canWrite, canWr
           <ActionForm action={addCommentAction} resetOnSuccess className="mt-6 border-t border-ink-100 pt-5">
             <input type="hidden" name="requestId" value={request.id} />
             <label htmlFor="comment-body" className="label">{awaitingAnswer ? "Ihre Antwort auf die Rückfrage" : "Neue Nachricht"}</label>
-            <textarea id="comment-body" name="body" rows={3} required maxLength={5000} className={cn("input", awaitingAnswer && "border-amber-400 ring-4 ring-amber-100")} placeholder={awaitingAnswer ? "Bitte beantworten Sie hier die Rückfrage …" : "Nachricht schreiben …"} />
+            <textarea id="comment-body" name="body" rows={3} required maxLength={5000} className={cn("input", awaitingAnswer && "border-warning-400 ring-4 ring-warning-100")} placeholder={awaitingAnswer ? "Bitte beantworten Sie hier die Rückfrage …" : "Nachricht schreiben …"} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               {canWriteInternal ? (
                 <label className="inline-flex items-center gap-2 text-sm text-ink-600">

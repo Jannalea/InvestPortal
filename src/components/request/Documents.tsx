@@ -19,14 +19,14 @@ export function Documents({ request, showInternal, canUpload }: { request: FullR
           <ul className="divide-y divide-ink-100">
             {docs.map((d) => (
               <li key={d.id} className="flex items-center gap-3 py-3">
-                <span className={d.kind === "ANTRAG_FINAL" ? "rounded-lg bg-emerald-50 p-2 text-emerald-700" : "rounded-lg bg-ink-100 p-2 text-ink-500"}>
+                <span className={d.kind === "ANTRAG_FINAL" ? "rounded-lg bg-success-50 p-2 text-success-700" : "rounded-lg bg-ink-100 p-2 text-ink-500"}>
                   {d.kind === "ANTRAG_FINAL" ? <ShieldCheck className="h-4 w-4" /> : d.mimeType.startsWith("image/") ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <a href={`/dokumente/${d.id}`} target="_blank" rel="noopener" className="block truncate text-sm font-medium text-ink-900 hover:text-brand-700 hover:underline">{d.fileName}</a>
                   <div className="text-xs text-ink-500">
                     {DOCUMENT_KIND_LABELS[d.kind]} · {size(d.size)} · {d.uploadedBy.name} · {formatDateTime(d.createdAt)}
-                    {d.internal && <span className="ml-1 inline-flex items-center gap-0.5 text-amber-700"><Lock className="h-3 w-3" />intern</span>}
+                    {d.internal && <span className="ml-1 inline-flex items-center gap-0.5 text-warning-700"><Lock className="h-3 w-3" />intern</span>}
                   </div>
                 </div>
                 <a href={`/dokumente/${d.id}?download=1`} className="rounded-lg p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={`${d.fileName} herunterladen`}>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CircleCheckBig, Hourglass, Timer, Wrench } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/Card";
@@ -20,7 +22,7 @@ function Bars({ items, format }: { items: { label: string; value: number; href?:
       {items.map((i) => (
         <li key={i.label} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm" title={`${i.label}: ${format(i.value)}`}>
           <span className="truncate text-ink-700">{i.href ? <Link href={i.href} className="hover:underline">{i.label}</Link> : i.label}</span>
-          <span className="h-3 rounded-r bg-ink-100"><span className="block h-3 rounded-r bg-brand-600" style={{ width: `${Math.max(2, (i.value / max) * 100)}%` }} /></span>
+          <span className="h-2.5 rounded-full bg-ink-100"><span className="block h-2.5 rounded-full bg-brand-600" style={{ width: `${Math.max(2, (i.value / max) * 100)}%` }} /></span>
           <span className="text-right font-semibold text-ink-900 tabular-nums">{format(i.value)}</span>
         </li>
       ))}
@@ -55,26 +57,39 @@ export default async function DashboardPage() {
   const byDept = [...deptMap.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 8);
   const oldestOpen = [...inTechnik, ...pending].filter((r) => r.submittedAt).sort((a, b) => a.submittedAt!.getTime() - b.submittedAt!.getTime()).slice(0, 6);
 
+  const pendingSum = pending.reduce((s, r) => s + totalOf(r), 0);
+  const openQuestions = requests.filter((r) => r.status === "RUECKFRAGE_OFFEN").length;
   const tiles = [
-    { label: `Freigegeben ${year}`, value: formatEuro(approvedSum), sub: `${approvedThisYear.length} Anträge` },
-    { label: "Warten auf Freigabe", value: String(pending.length), sub: formatEuro(pending.reduce((s, r) => s + totalOf(r), 0)) },
-    { label: "In technischer Bearbeitung", value: String(inTechnik.length), sub: `${requests.filter((r) => r.status === "RUECKFRAGE_OFFEN").length} mit offener Rückfrage` },
-    { label: "Ø Eingang bis Freigabe", value: avgLead === null ? "–" : `${avgLead} Tage`, sub: `aus ${leadTimes.length} Freigaben` },
+    { label: `Freigegeben ${year}`, value: formatEuro(approvedSum), sub: `${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"}`, icon: CircleCheckBig, featured: true },
+    { label: "Warten auf Freigabe", value: String(pending.length), sub: formatEuro(pendingSum), icon: Hourglass, attention: pending.length > 0, href: "/freigaben" },
+    { label: "In technischer Bearbeitung", value: String(inTechnik.length), sub: `${openQuestions} mit offener Rückfrage`, icon: Wrench, href: "/alle" },
+    { label: "Ø Eingang bis Freigabe", value: avgLead === null ? "–" : `${avgLead} ${avgLead === 1 ? "Tag" : "Tage"}`, sub: `aus ${leadTimes.length} Freigaben`, icon: Timer },
   ];
 
   return (
     <>
       <PageHeader eyebrow="Klinikmanagement" title="Investitionsdashboard" description="Aktueller Stand aller Investitionen – automatisch aus dem Workflow, ohne separate Liste." />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="card p-5">
-            <div className="text-sm text-ink-500">{t.label}</div>
-            <div className="mt-1 text-2xl font-bold text-ink-900 sm:text-3xl">{t.value}</div>
-            <div className="mt-1 text-xs text-ink-500">{t.sub}</div>
-          </div>
-        ))}
+        {tiles.map((t) => {
+          const Icon = t.icon;
+          const body = (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className={cn("text-sm font-medium", t.featured ? "text-white/85" : "text-ink-600")}>{t.label}</div>
+                <span className={cn("rounded-lg p-2", t.featured ? "bg-white/15 text-white" : "bg-brand-50 text-brand-700")}><Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden /></span>
+              </div>
+              <div className={cn("mt-2 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl", t.featured ? "text-white" : "text-ink-900")}>{t.value}</div>
+              <div className={cn("mt-1 flex items-center gap-2 text-xs", t.featured ? "text-white/80" : "text-ink-500")}>
+                {t.attention && <span className="rounded-full bg-accent-600 px-2 py-0.5 font-semibold text-white">Handlungsbedarf</span>}
+                <span>{t.sub}</span>
+              </div>
+            </>
+          );
+          const cls = cn("block rounded-2xl p-5 transition", t.featured ? "bg-brand-700 hover:bg-brand-800" : "card hover:border-brand-300");
+          return t.href ? <Link key={t.label} href={t.href} className={cls}>{body}</Link> : <div key={t.label} className={cls}>{body}</div>;
+        })}
       </div>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Anträge nach Status" description="Anzahl je internem Status" />
           <CardBody>{byStatus.length ? <Bars items={byStatus} format={(v) => String(v)} /> : <p className="text-sm text-ink-500">Keine Daten.</p>}</CardBody>

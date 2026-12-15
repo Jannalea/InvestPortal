@@ -31,8 +31,8 @@ export default async function EmailLogPage() {
                     <td className="text-xs">{l.isDuplicateCopy ? "Kopie" : l.kind}</td>
                     <td className="max-w-xs truncate text-xs">{l.subject}</td>
                     <td className="text-xs">{l.intendedTo}</td>
-                    <td className="text-xs">{l.actualTo || "–"}{l.testMode && <div className="text-amber-700">Testmodus</div>}</td>
-                    <td><Badge tone={l.status === "GESENDET" ? "success" : l.status === "FEHLGESCHLAGEN" ? "danger" : "warning"}>{l.status === "GESENDET" ? "gesendet" : l.status === "FEHLGESCHLAGEN" ? "fehlgeschlagen" : "ausstehend"}</Badge>{l.error && <div className="mt-1 max-w-[14rem] text-xs text-red-700">{l.error}</div>}</td>
+                    <td className="text-xs">{l.actualTo || "–"}{l.testMode && <div className="text-warning-700">Testmodus</div>}</td>
+                    <td><Badge tone={l.status === "GESENDET" ? "success" : l.status === "FEHLGESCHLAGEN" ? "danger" : "warning"}>{l.status === "GESENDET" ? "gesendet" : l.status === "FEHLGESCHLAGEN" ? "fehlgeschlagen" : "ausstehend"}</Badge>{l.error && <div className="mt-1 max-w-[14rem] text-xs text-danger-700">{l.error}</div>}</td>
                   </tr>
                 ))}
               </tbody>

@@ -26,7 +26,7 @@ export default async function UsersPage() {
                   <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
                     <span>
                       <span className="font-semibold text-ink-900">{u.name}</span>
-                      {!u.active && <span className="ml-2 text-xs font-semibold text-red-600">deaktiviert</span>}
+                      {!u.active && <span className="ml-2 text-xs font-semibold text-danger-600">deaktiviert</span>}
                       {u.isAdmin && <span className="ml-2 text-xs font-semibold text-brand-700">Admin</span>}
                       <span className="block text-sm text-ink-500">{u.email} · seit {formatDate(u.createdAt)}</span>
                     </span>

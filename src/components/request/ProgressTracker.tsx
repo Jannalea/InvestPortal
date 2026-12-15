@@ -20,9 +20,9 @@ export function ProgressTracker({ status }: { status: RequestStatus }) {
                 "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition",
                 done && "border-brand-600 bg-brand-600 text-white",
                 current && !failed && "border-brand-600 bg-white text-brand-700 ring-4 ring-brand-100",
-                failed && "border-red-500 bg-red-50 text-red-600 ring-4 ring-red-100",
+                failed && "border-danger-500 bg-danger-50 text-danger-600 ring-4 ring-danger-100",
                 !done && !current && "border-ink-200 bg-white text-ink-400",
-                view.stepIndex >= 5 && "border-emerald-600 bg-emerald-600 text-white",
+                view.stepIndex >= 5 && "border-success-600 bg-success-600 text-white",
               )}
             >
               {failed ? <X className="h-5 w-5" /> : done || view.stepIndex >= 5 ? <Check className="h-5 w-5" /> : i + 1}

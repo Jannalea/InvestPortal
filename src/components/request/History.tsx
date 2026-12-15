@@ -45,7 +45,7 @@ export function StaffHistory({ request }: { request: FullRequest }) {
           )}
           {details && !changes.length && details.supplier !== undefined && <p className="mt-0.5 text-xs text-ink-600">{String(details.supplier)}</p>}
           {details && Array.isArray(details.files) && <p className="mt-0.5 text-xs text-ink-600">{(details.files as string[]).join(", ")}</p>}
-          {details?.error !== undefined && <p className="mt-0.5 text-xs text-red-700">{String(details.error)}</p>}
+          {details?.error !== undefined && <p className="mt-0.5 text-xs text-danger-700">{String(details.error)}</p>}
           <p className="mt-1 text-xs text-ink-500">{a.user.name} · {formatDateTime(a.createdAt)}</p>
         </>
       ),

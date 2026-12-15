@@ -87,12 +87,12 @@ export function TechnikActions({ r, user, technicians, issues }: { r: FullReques
 
 export function ReadinessList({ issues }: { issues: string[] }) {
   if (issues.length === 0) {
-    return <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-800"><CheckCircle2 className="h-4 w-4" />Alle Angaben vollständig</div>;
+    return <div className="flex items-center gap-2 rounded-xl bg-success-50 px-3 py-2.5 text-sm font-medium text-success-800"><CheckCircle2 className="h-4 w-4" />Alle Angaben vollständig</div>;
   }
   return (
     <ul className="space-y-1.5">
       {issues.map((i) => (
-        <li key={i} className="flex gap-2 text-sm text-ink-600"><Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />{i}</li>
+        <li key={i} className="flex gap-2 text-sm text-ink-600"><Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-500" />{i}</li>
       ))}
     </ul>
   );
@@ -138,7 +138,7 @@ export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }
             hidden={hidden}
           />
           <ConfirmActionDialog trigger={<><RotateCcw className="h-4 w-4" />Zur Überarbeitung zurückgeben</>} triggerVariant="warning" triggerClassName="w-full" title="Zur Überarbeitung zurückgeben" description="Die Technik wird benachrichtigt und kann den Antrag überarbeiten." confirmLabel="Zurückgeben" action={A.returnAction} hidden={hidden} reasonLabel="Begründung" reasonRequired reasonPlaceholder="Was soll überarbeitet werden?" />
-          <ConfirmActionDialog trigger={<><ThumbsDown className="h-4 w-4" />Ablehnen</>} triggerVariant="secondary" triggerClassName="w-full text-red-700" title="Antrag ablehnen" description="Der Antragsteller wird über die Ablehnung und die Begründung informiert." confirmLabel="Ablehnen" confirmVariant="danger" action={A.rejectAction} hidden={hidden} reasonLabel="Begründung" reasonRequired />
+          <ConfirmActionDialog trigger={<><ThumbsDown className="h-4 w-4" />Ablehnen</>} triggerVariant="secondary" triggerClassName="w-full text-danger-700" title="Antrag ablehnen" description="Der Antragsteller wird über die Ablehnung und die Begründung informiert." confirmLabel="Ablehnen" confirmVariant="danger" action={A.rejectAction} hidden={hidden} reasonLabel="Begründung" reasonRequired />
         </div>
       </CardBody>
     </Card>
@@ -148,12 +148,12 @@ export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }
 export function IntegrityBanner({ status }: { status: { approved: boolean; intact: boolean; approvalHash: string | null } }) {
   if (!status.approved) return null;
   return status.intact ? (
-    <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+    <div className="flex items-start gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-900">
       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
       <div><span className="font-semibold">Freigegebener Datenstand unverändert.</span> Prüfsumme (SHA-256): <code className="text-xs break-all">{status.approvalHash?.slice(0, 24)}…</code></div>
     </div>
   ) : (
-    <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
+    <div className="flex items-start gap-3 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-900" role="alert">
       <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
       <div><span className="font-semibold">Achtung: Die Antragsdaten weichen vom freigegebenen Stand ab.</span> Maßgeblich ist ausschließlich die freigegebene PDF.</div>
     </div>
@@ -192,7 +192,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
         )}
 
         {sent && !can("SEND_TO_PURCHASING") && (
-          <div className="flex items-center gap-2 text-sm text-ink-700"><CheckCircle2 className="h-4 w-4 text-emerald-600" />An den Einkauf übermittelt</div>
+          <div className="flex items-center gap-2 text-sm text-ink-700"><CheckCircle2 className="h-4 w-4 text-success-600" />An den Einkauf übermittelt</div>
         )}
 
         {can("CONFIRM_ORDER") && (
@@ -244,7 +244,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
                   <div className="min-w-0">
                     <div className="truncate font-medium text-ink-800">{m.isDuplicateCopy ? "Kopie (keine neue Bestellung)" : "Übermittlung an Einkauf"}</div>
                     <div className="text-ink-500">{formatDateTime(m.sentAt ?? m.updatedAt)} · an {m.actualTo || "–"}{m.testMode ? " · Testmodus" : ""}</div>
-                    {m.error && <div className="text-red-700">{m.error}</div>}
+                    {m.error && <div className="text-danger-700">{m.error}</div>}
                   </div>
                   <Badge tone={m.status === "GESENDET" ? "success" : m.status === "FEHLGESCHLAGEN" ? "danger" : "warning"}>{m.status === "GESENDET" ? "gesendet" : m.status === "FEHLGESCHLAGEN" ? "fehlgeschlagen" : "ausstehend"}</Badge>
                 </li>

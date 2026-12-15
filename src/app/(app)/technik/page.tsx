@@ -39,10 +39,10 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
       <PageHeader eyebrow="Arbeitsbereich" title="Technik / Medizintechnik" description="Investitionsanforderungen übernehmen, prüfen, Angebote einholen und zur Freigabe einreichen." />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { k: "neu", t: "Neue Anträge", c: counts[0], tone: "text-sky-700" },
+          { k: "neu", t: "Neue Anträge", c: counts[0], tone: "text-info-700" },
           { k: "meine", t: "Meine Anträge", c: counts[1], tone: "text-brand-700" },
-          { k: "rueckfragen", t: "Offene Rückfragen", c: counts[3], tone: "text-amber-700" },
-          { k: "freigabe", t: "Zur Freigabe", c: counts[4], tone: "text-emerald-700" },
+          { k: "rueckfragen", t: "Offene Rückfragen", c: counts[3], tone: "text-warning-700" },
+          { k: "freigabe", t: "Zur Freigabe", c: counts[4], tone: "text-success-700" },
         ].map((s) => (
           <a key={s.k} href={`/technik?ansicht=${s.k}`} className="card p-4 transition hover:shadow-raised">
             <div className="text-xs font-medium text-ink-500">{s.t}</div>

@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+// Asklepios-Hausschrift; next/font lädt sie beim Build und liefert sie selbst aus (keine Anfrage an Google im Betrieb).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 import { brand } from "@/config/brand";
 
 export const metadata: Metadata = {
@@ -8,11 +12,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#123668", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#007377", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de">
+    <html lang="de" className={inter.variable}>
       <body className="min-h-screen">{children}</body>
     </html>
   );
