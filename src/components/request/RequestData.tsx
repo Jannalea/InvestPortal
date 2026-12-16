@@ -200,7 +200,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
             </div>
             <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <span className="text-ink-500">Summen werden beim Speichern automatisch berechnet.</span>
-              <span><span className="text-ink-600">Gesamtsumme AEL-Konzern </span><span className="font-bold text-ink-900 tabular-nums">{formatEuro(sumMoney([total, internalSum(r)]))}</span></span>
+              <span><span className="text-ink-600">Gesamtsumme AEL-Konzern </span><span className="font-bold text-ink-900 tabular-nums">{formatEuro(internalSum(r))}</span></span>
             </p>
           </Group>
 
@@ -301,7 +301,7 @@ export function RequestDataView({ r }: { r: FullRequest }) {
                 {INTERNAL_COST_ROWS.map(({ key, label }) => (
                   <tr key={key} className="border-t border-ink-100"><td className="px-2 py-2 text-ink-800">{label}</td><td colSpan={3} className="px-2 py-2 text-right tabular-nums">{toNumber(r[key]) === null ? "" : formatEuro(toNumber(r[key]))}</td></tr>
                 ))}
-                <tr className="border-t border-ink-200"><td className="px-2 py-2 font-semibold">Gesamtsumme AEL-Konzern</td><td colSpan={3} className="px-2 py-2 text-right font-bold tabular-nums">{formatEuro(sumMoney([total, internalSum(r)]))}</td></tr>
+                <tr className="border-t border-ink-200"><td className="px-2 py-2 font-semibold">Gesamtsumme AEL-Konzern</td><td colSpan={3} className="px-2 py-2 text-right font-bold tabular-nums">{formatEuro(internalSum(r))}</td></tr>
               </tbody>
             </table>
           </div>

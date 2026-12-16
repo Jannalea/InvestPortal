@@ -207,8 +207,9 @@ function costs(f: Form, d: BedarfsmeldungData, total: number) {
     py += 14;
   }
   f.line(30, 601, 302, 601, 0.4);
+  // Gesamtsumme AEL-Konzern = Summe der internen Leistungen (wie im Original: 737,80 € Investition, 0,00 € AEL-Konzern)
   f.text("Gesamtsumme AEL-Konzern", 30, 608, { size: 7.5, bold: true });
-  f.text(money(sumMoney([total, ...d.internalCosts.map((c) => c.amount)])), cols[0], 608, { size: 7.5, bold: true, align: "right" });
+  f.text(money(sumMoney(d.internalCosts.map((c) => c.amount))), cols[0], 608, { size: 7.5, bold: true, align: "right" });
   f.line(30, 612, 302, 612, 0.4);
 }
 
