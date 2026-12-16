@@ -62,6 +62,15 @@ describe("Freigabereife nach Formular „Bedarfsmeldung / Investitionsanforderun
   });
 });
 
+describe("Persönliche Ansprache", () => {
+  it("nutzt nur den Vornamen, ohne Titel", async () => {
+    const { firstName } = await import("@/lib/format");
+    expect(firstName("Janna Böhe")).toBe("Janna");
+    expect(firstName("Prof. Dr. med. Max Mustermann")).toBe("Max");
+    expect(firstName("Anna-Lena Schulz")).toBe("Anna-Lena");
+  });
+});
+
 describe("Mindestbetrag 1.000 €", () => {
   it("blockiert unter 1.000 € netto pro Stück mit Hinweis auf Servity", () => {
     expect(minimumInvestmentIssue(999.99)).toContain("Servity");

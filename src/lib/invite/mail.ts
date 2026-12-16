@@ -2,7 +2,7 @@
  * Einladungs-E-Mail (reine Funktionen, auch im Browser nutzbar).
  * Sie wird per mailto im E-Mail-Programm (Outlook) geöffnet und dort selbst versendet.
  */
-import { formatDate, ROLE_LABELS } from "@/lib/format";
+import { firstName, formatDate, ROLE_LABELS } from "@/lib/format";
 import type { Role } from "@/generated/prisma/enums";
 
 export interface InvitationMail {
@@ -16,7 +16,7 @@ export function buildInvitationMail(input: { to: string; name: string; role: Rol
   const until = formatDate(input.expiresAt);
   const subject = "Einladung zum InvestPortal – Asklepios Klinik Barmbek";
   const body = [
-    `Guten Tag ${input.name},`,
+    `Hallo ${firstName(input.name)},`,
     "",
     "Sie wurden zum InvestPortal der Asklepios Klinik Barmbek eingeladen – dem digitalen Investitionsmanagement für konkrete Investitions- und Beschaffungsanforderungen.",
     "",

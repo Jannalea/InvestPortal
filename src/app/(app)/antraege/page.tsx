@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/format";
 import { FilePlus2, Inbox, MessageCircleQuestion, Users } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { listRequests } from "@/lib/services/lists";
@@ -45,9 +46,9 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Meine Investitionen" description={`Guten Tag, ${user.name}. Hier sehen Sie jederzeit, wo sich Ihre Investitionswünsche befinden.`} />
+      <PageHeader title="Meine Investitionen" description={`Hallo ${firstName(user.name)}! Hier sehen Sie jederzeit, wo sich Ihre Investitionswünsche befinden.`} />
 
-      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-stretch">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center">
       <LinkButton href="/antraege/neu" size="lg" className="w-full shrink-0 justify-start gap-4 rounded-2xl py-5 text-lg sm:w-auto sm:pr-10">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><FilePlus2 className="h-5 w-5" /></span>
         <span className="text-left">

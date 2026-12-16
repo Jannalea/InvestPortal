@@ -1,15 +1,14 @@
 import { Info } from "lucide-react";
 
-/** Verbindlicher Hinweis zum Zweck des Portals – auf der Startseite und im Antragsformular. */
+/** Verbindlicher Hinweis zum Zweck des Portals – auf der Startseite und im Antragsformular (kompakt, Hell-Magenta). */
 export function PortalNotice({ className }: { className?: string }) {
   return (
-    <div className={`flex gap-2.5 rounded-2xl border border-accent-200 bg-accent-50 px-4 py-3 text-xs leading-relaxed text-ink-700 ${className ?? ""}`} role="note">
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-600" aria-hidden />
+    <div className={`flex gap-2 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-[11px] leading-snug text-ink-700 ${className ?? ""}`} role="note">
+      <Info className="mt-px h-3.5 w-3.5 shrink-0 text-accent-600" aria-hidden />
       <div className="space-y-1">
-        <p className="font-semibold text-accent-700">Wichtig</p>
         <p>
-          Dieses Portal dient ausschließlich der Bearbeitung <strong>konkreter Investitions- und Beschaffungsanforderungen</strong>.
-          {" "}Investitionswünsche für die <strong>jährliche Investitionsplanung</strong> dürfen hier nicht eingereicht werden. Diese werden weiterhin über die gesonderte Investitionsabfrage erfasst.
+          Dieses Portal dient der Bearbeitung <strong>konkreter Investitionsanforderungen</strong>. Investitionswünsche im Rahmen der
+          {" "}<strong>jährlichen Investitionsplanung</strong> dürfen hier nicht eingereicht werden. Diese werden weiterhin über die gesonderte Investitionsabfrage erfasst.
         </p>
         <p>Die Einreichung eines Antrags bedeutet <strong>keine Genehmigung</strong> der Investition.</p>
       </div>

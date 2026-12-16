@@ -66,3 +66,9 @@ export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik /
 /** Rollen, die vergeben werden können – der Einkauf ist (noch) nicht im Portal. */
 export const ASSIGNABLE_ROLES = ["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT"] as const;
 export const DOCUMENT_KIND_LABELS = { FOTO: "Foto", ANGEBOT: "Angebot", SONSTIGES: "Dokument", ANTRAG_FINAL: "Freigegebener Investitionsantrag" } as const;
+
+/** Vorname für die persönliche Ansprache (ohne Titel wie „Dr.“ oder „Prof.“). */
+export function firstName(fullName: string | null | undefined): string {
+  const parts = (fullName ?? "").trim().split(/\s+/).filter((p) => p && !/^(dr|prof|dipl|med|rer|nat|phil|pd)\.?(-[\w.]+)?$/i.test(p.replace(/\.$/, "")) && !p.endsWith("."));
+  return parts[0] ?? (fullName ?? "").trim();
+}
