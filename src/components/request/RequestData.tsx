@@ -84,6 +84,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
   const split = splitOf(r);
   const sums = columnSums(split);
   const total = totalOf(r);
+  const unitPrice = toNumber(r.estimatedPrice);
   return (
     <Card id="antragsdaten">
       <CardHeader icon={<ClipboardList className="h-5 w-5" />} title="Bedarfsmeldung / Investitionsanforderung" description="Aufbau und Felder wie das Formular „Bedarfsmeldung / Investitionsanforderung“. Die PDF (mit angehängtem Angebot) wird direkt aus diesen Angaben erzeugt." />
@@ -198,12 +199,12 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               ))}
             </div>
             <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-              <span className="text-ink-500">Summen werden beim Speichern automatisch berechnet. Investitionen erst ab 1.000 € – darunter Antrag im Servity.</span>
+              <span className="text-ink-500">Summen werden beim Speichern automatisch berechnet.</span>
               <span><span className="text-ink-600">Gesamtsumme AEL-Konzern </span><span className="font-bold text-ink-900 tabular-nums">{formatEuro(sumMoney([total, internalSum(r)]))}</span></span>
             </p>
           </Group>
 
-          {total > 0 && total < MIN_INVESTMENT && <Alert tone="warning" title="Unter 1.000 €: kein Investitionsantrag">{SERVITY_HINT}</Alert>}
+          {unitPrice !== null && unitPrice < MIN_INVESTMENT && <Alert tone="warning" title="Unter 1.000 € netto pro Stück: kein Investitionsantrag">{SERVITY_HINT}</Alert>}
 
           <Group title="Freigabe der Geräteauswahl">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -215,6 +216,9 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
 
           <Group title="Angebotsbewertung & Empfehlung (intern, nicht Teil des Formulars)">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Input name="estimatedPrice" label="Nettopreis pro Stück (€)" defaultValue={money(r.estimatedPrice)} inputMode="decimal" placeholder="0,00" />
+              <Input name="quantity" label="Stückzahl" type="number" defaultValue={String(r.quantity ?? 1)} />
+              <p className="hint self-end">Investitionen erst ab 1.000 € netto pro Stück – darunter Antrag im Servity. Pflicht vor der Einreichung zur Freigabe.</p>
               <Area name="fewerOffersReason" label="Begründung, falls weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
               <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT" defaultValue={r.recommendation} rows={4} hint="Pflicht vor der Einreichung zur Freigabe. Bitte begründen Sie die Auswahl des bevorzugten Angebots." />
             </div>
@@ -312,6 +316,8 @@ export function RequestDataView({ r }: { r: FullRequest }) {
         <section>
           <H>Weitere Angaben (intern)</H>
           <dl className="dl-grid lg:grid-cols-3">
+            <Row label={r.quantity ? "Nettopreis pro Stück (geschätzt)" : "Geschätzter Preis"} value={toNumber(r.estimatedPrice) !== null ? formatEuro(toNumber(r.estimatedPrice)) : null} />
+            <Row label="Stückzahl" value={r.quantity ? String(r.quantity) : null} />
             <Row label="Dringlichkeit" value={URGENCY_LABELS[r.urgency]} />
             <Row label="Gewünschter Liefertermin" value={formatDate(r.desiredDeliveryDate)} />
           </dl>

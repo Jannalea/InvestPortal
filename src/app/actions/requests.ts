@@ -13,6 +13,14 @@ import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, parseDateInput, parseMoney } f
 import type { ActionResult } from "@/lib/action-result";
 import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
 
+/** Stückzahl: leer → 1, sonst ganze Zahl ≥ 1 */
+const parseQuantity = (v: FormDataEntryValue | null): number => {
+  const s = String(v ?? "").trim();
+  if (!s) return 1;
+  const n = Number(s);
+  if (!Number.isInteger(n) || n < 1 || n > 100000) throw new ServiceError("Bitte geben Sie eine gültige Stückzahl an (ganze Zahl ab 1).");
+  return n;
+};
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => str(fd, k) || null;
 const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
@@ -70,6 +78,7 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
     urgency,
     category,
     estimatedPrice: parseMoney(fd.get("estimatedPrice")),
+    quantity: parseQuantity(fd.get("quantity")),
     desiredDeliveryDate: parseDateInput(fd.get("desiredDeliveryDate")),
   };
   if (draft) {
@@ -221,6 +230,8 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
       manufacturer: opt(fd, "manufacturer"),
       fewerOffersReason: opt(fd, "fewerOffersReason"),
       recommendation: opt(fd, "recommendation"),
+      estimatedPrice: parseMoney(fd.get("estimatedPrice")),
+      quantity: parseQuantity(fd.get("quantity")),
     });
     changed = r.changed;
   }, undefined, `/antraege/${id}`);

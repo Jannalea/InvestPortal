@@ -165,7 +165,10 @@ model InvestmentRequest {
   justification       String
   urgency             Urgency
   category            Fachbereich @default(MEDIZINTECHNIK)
+  /// Geschätzter Nettopreis pro Stück (seit 16.12.2026; bei älteren Anträgen geschätzter Gesamtpreis)
   estimatedPrice      Decimal?  @db.Decimal(14, 2)
+  /// Stückzahl (seit 16.12.2026)
+  quantity            Int?
   desiredDeliveryDate DateTime?
   submittedAt         DateTime?
 

@@ -12,6 +12,7 @@ const ready: ApprovalReadinessInput = {
   costCenter: "4711",
   investmentType: "ERSATZBESCHAFFUNG",
   replacedDeviceNumber: "GN-0815",
+  netUnitPrice: 45000,
   fundingOwn: true,
   costInvestment: 45000,
   offerCount: 3,
@@ -64,11 +65,13 @@ describe("Freigabereife nach Formular „Bedarfsmeldung / Investitionsanforderun
 });
 
 describe("Mindestbetrag 1.000 €", () => {
-  it("blockiert Beträge unter 1.000 € mit Hinweis auf Servity", () => {
+  it("blockiert unter 1.000 € netto pro Stück mit Hinweis auf Servity", () => {
     expect(minimumInvestmentIssue(999.99)).toContain("Servity");
     expect(minimumInvestmentIssue(1000)).toBeNull();
-    expect(minimumInvestmentIssue(null)).toContain("geschätzten Preis");
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 800 })).toEqual([SERVITY_HINT]);
+    expect(minimumInvestmentIssue(null)).toContain("Nettopreis pro Stück");
+    expect(approvalReadinessIssues({ ...ready, netUnitPrice: 800 })).toEqual([SERVITY_HINT]);
+    // maßgeblich ist der Stückpreis, nicht die Gesamtsumme (z. B. 5 Stühle à 400 € = 2.000 €)
+    expect(approvalReadinessIssues({ ...ready, netUnitPrice: 400, costInvestment: 2000 })).toEqual([SERVITY_HINT]);
   });
 });
 

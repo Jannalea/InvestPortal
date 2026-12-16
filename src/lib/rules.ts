@@ -4,15 +4,18 @@
 
 export const REQUIRED_OFFER_COUNT = 3;
 
-/** Investitionen sind erst ab diesem Betrag möglich; darunter wird über Servity bestellt (Wirtschaftsgüter). */
+/**
+ * Investitionsgüter erst ab diesem Nettopreis pro Stück (wie im Formular: „Investitionsgüter (>1.000 € netto/ST)“);
+ * darunter handelt es sich um Wirtschaftsgüter, die über Servity bestellt werden.
+ */
 export const MIN_INVESTMENT = 1000;
 export const SERVITY_HINT =
-  "Investitionen sind erst ab 1.000 € möglich. Bitte stellen Sie für Beträge unter 1.000 € einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
+  "Investitionen sind erst ab 1.000 € netto pro Stück möglich. Bitte stellen Sie für Wirtschaftsgüter unter 1.000 € netto pro Stück einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
 
-/** Prüft die Mindestgrenze für Investitionen; liefert den Hinweis oder null. */
-export function minimumInvestmentIssue(amount: number | null | undefined): string | null {
-  if (amount === null || amount === undefined) return "Bitte geben Sie den geschätzten Preis an (Investitionen erst ab 1.000 €).";
-  return amount < MIN_INVESTMENT ? SERVITY_HINT : null;
+/** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. */
+export function minimumInvestmentIssue(netUnitPrice: number | null | undefined): string | null {
+  if (netUnitPrice === null || netUnitPrice === undefined) return "Bitte geben Sie den geschätzten Nettopreis pro Stück an (Investitionen erst ab 1.000 € netto pro Stück).";
+  return netUnitPrice < MIN_INVESTMENT ? SERVITY_HINT : null;
 }
 
 export type Money = number | null | undefined;
@@ -61,6 +64,8 @@ export interface ApprovalReadinessInput extends CostInput {
   preferredOfferId?: string | null;
   recommendation?: string | null;
   replacedDeviceNumber?: string | null;
+  /** Geschätzter Nettopreis pro Stück (Mindestgrenze 1.000 €) */
+  netUnitPrice?: number | null;
 }
 
 /**
@@ -79,7 +84,8 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
   else if (r.investmentType === "ERSATZBESCHAFFUNG" && blank(r.replacedDeviceNumber)) issues.push("Ersatzbeschaffung: Gerätenummer des zu ersetzenden Geräts fehlt.");
   if (!r.fundingOwn && !r.fundingFlatRate && !r.fundingIndividual) issues.push("Bitte die Kosten mindestens einer Finanzierungsart (Eigenmittel, pauschale Fördermittel, Einzelförderung) zuordnen.");
   if (calculateTotal(r) <= 0) issues.push("Die Gesamtinvestitionssumme muss größer als 0 € sein.");
-  else if (calculateTotal(r) < MIN_INVESTMENT) issues.push(SERVITY_HINT);
+  const minIssue = minimumInvestmentIssue(r.netUnitPrice);
+  if (minIssue) issues.push(minIssue);
   if (r.offerCount === 0) issues.push("Es liegt kein Angebot vor.");
   if (r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {
     issues.push(`Es liegen weniger als ${REQUIRED_OFFER_COUNT} Vergleichsangebote vor – bitte Begründung angeben.`);

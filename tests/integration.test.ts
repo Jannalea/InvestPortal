@@ -54,6 +54,10 @@ d("Workflow-Integration (Datenbank)", () => {
     return r.id;
   }
 
+  it("Mehrere günstige Stücke ergeben keine Investition (Stückpreis zählt)", async () => {
+    await expect(svc.createRequest(users.app, { title: "Stühle", department: "X", description: "", justification: "j", urgency: "NIEDRIG", estimatedPrice: 400, quantity: 5, desiredDeliveryDate: null, category: "BETRIEBSTECHNIK" as const }, [], true)).rejects.toThrow(/netto pro Stück/);
+  });
+
   it("Anträge unter 1.000 € können nicht eingereicht werden (Hinweis auf Servity)", async () => {
     await expect(svc.createRequest(users.app, { title: "Kleingerät", department: "X", description: "", justification: "j", urgency: "NIEDRIG", estimatedPrice: 450, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true)).rejects.toThrow(/Servity/);
     const draft = await svc.createRequest(users.app, { title: "Kleingerät", department: "X", description: "", justification: "j", urgency: "NIEDRIG", estimatedPrice: 450, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], false);

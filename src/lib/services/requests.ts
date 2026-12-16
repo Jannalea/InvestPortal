@@ -120,7 +120,9 @@ export interface ApplicantInput {
   justification: string;
   urgency: Urgency;
   category: Fachbereich;
+  /** Geschätzter Nettopreis pro Stück */
   estimatedPrice: number | null;
+  quantity?: number | null;
   desiredDeliveryDate: Date | null;
   /** Formularfelder aus Abschnitt a) – optional für Antragsteller */
   costCenter?: string | null;
@@ -350,6 +352,9 @@ export interface TechnikDataInput {
   manufacturer: string | null;
   fewerOffersReason: string | null;
   recommendation: string | null;
+  /** Geschätzter Nettopreis pro Stück und Stückzahl (Mindestgrenze 1.000 € netto/ST) – optional */
+  estimatedPrice?: number | null;
+  quantity?: number | null;
   // Formular „Bedarfsmeldung / Investitionsanforderung“
   replacedDeviceNumber: string | null;
   itTicketNumber: string | null;
@@ -514,6 +519,7 @@ export function readinessIssues(r: FullRequest): string[] {
     preferredOfferId: r.preferredOfferId,
     recommendation: r.recommendation,
     replacedDeviceNumber: r.replacedDeviceNumber,
+    netUnitPrice: toNumber(r.estimatedPrice),
   });
 }
 

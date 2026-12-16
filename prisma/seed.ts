@@ -118,7 +118,7 @@ async function main() {
   };
 
   const create = (u: SessionUser, title: string, department: string, description: string, justification: string, urgency: svc.ApplicantInput["urgency"], estimatedPrice: number | null, submit = true) =>
-    svc.createRequest(u, { title, department, description, justification, urgency, category: categoryFor(title), estimatedPrice, desiredDeliveryDate: null }, [], submit);
+    svc.createRequest(u, { title, department, description, justification, urgency, category: categoryFor(title), estimatedPrice, quantity: 1, desiredDeliveryDate: null }, [], submit);
   const categoryFor = (title: string): svc.ApplicantInput["category"] => (/Medikamentenschrank|Kaffee|Patientenstuhl/.test(title) ? "BETRIEBSTECHNIK" : "MEDIZINTECHNIK");
 
   // 1) Neu eingereicht

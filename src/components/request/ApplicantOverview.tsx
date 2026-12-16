@@ -89,7 +89,7 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
             <div><dt>Dringlichkeit</dt><dd>{URGENCY_LABELS[r.urgency]}</dd></div>
             <div className="sm:col-span-2"><dt>Beschreibung</dt><dd>{r.description || "–"}</dd></div>
             <div className="sm:col-span-2"><dt>Begründung</dt><dd>{r.justification || "–"}</dd></div>
-            <div><dt>Geschätzter Preis</dt><dd>{estimated ? formatEuro(estimated) : "–"}</dd></div>
+            <div><dt>{r.quantity ? "Geschätzter Nettopreis pro Stück" : "Geschätzter Preis"}</dt><dd>{estimated ? formatEuro(estimated) : "–"}{r.quantity ? ` · ${r.quantity} Stück` : ""}</dd></div>
             <div><dt>Gewünschter Liefertermin</dt><dd>{formatDate(r.desiredDeliveryDate)}</dd></div>
           </dl>
         </CardBody>

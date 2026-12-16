@@ -27,7 +27,7 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
         action={updateDraftAction}
         applicant={user}
         chooseDepartment={hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")}
-        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, category: r.category, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate), costCenter: r.costCenter ?? "", requesterPhone: r.requesterPhone ?? "" }}
+        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, category: r.category, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", quantity: r.quantity ? String(r.quantity) : "1", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate), costCenter: r.costCenter ?? "", requesterPhone: r.requesterPhone ?? "" }}
       />
     </div>
   );

@@ -19,7 +19,7 @@ type SnapshotSource = Pick<
   | "checkingDepartment" | "checkingDepartmentOther" | "investPlanSum" | "sharepointId" | "serviceBy" | "deliveryPointType"
   | "ledgerAccount" | "roiCalculated" | "controllingEditor" | "replacedDeviceNumber" | "itTicketNumber"
   | "reprocessingCoordinationRequired" | "mpeCoordinationRequired" | "costSplit" | "costInternalProject" | "costInternalIt"
-  | "costInternalPlanning" | "deviceSelectionSite" | "deviceSelectionCentral"
+  | "costInternalPlanning" | "deviceSelectionSite" | "deviceSelectionCentral" | "estimatedPrice" | "quantity"
 > & {
   costPositions: { label: string; amount: unknown }[];
   offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; offerDate: Date | null; documentId: string | null }[];
@@ -49,6 +49,8 @@ export function buildSnapshot(r: SnapshotSource) {
   return {
     ...(aghUsed ? { agh } : {}),
     ...(formUsed ? { bedarfsmeldung: form } : {}),
+    // Nettopreis pro Stück und Stückzahl (seit 16.12.2026) – nur bei Anträgen mit Stückzahl, damit ältere Prüfsummen gültig bleiben
+    ...(r.quantity !== null && r.quantity !== undefined ? { unit: { netUnitPrice: n(r.estimatedPrice), quantity: r.quantity } } : {}),
     number: r.number,
     applicantId: r.applicantId,
     title: r.title,

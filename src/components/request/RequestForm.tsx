@@ -23,6 +23,7 @@ export interface RequestFormDefaults {
   urgency?: string;
   category?: string;
   estimatedPrice?: string;
+  quantity?: string;
   desiredDeliveryDate?: string;
   costCenter?: string;
   requesterPhone?: string;
@@ -137,13 +138,17 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
       <Section n={3} title="Preis und weitere Angaben">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="estimatedPrice">Geschätzter Preis (€) *</label>
+            <label className="label" htmlFor="estimatedPrice">Geschätzter Nettopreis pro Stück (€) *</label>
             <input id="estimatedPrice" name="estimatedPrice" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={belowMinimum} aria-describedby="price-hint" className="input" placeholder="z. B. 12.500,00" />
-            <p id="price-hint" className="hint">Eine grobe Schätzung genügt. Investitionen sind erst ab 1.000 € möglich.</p>
+            <p id="price-hint" className="hint">Netto (ohne MwSt.), eine grobe Schätzung genügt. Investitionen sind erst ab 1.000 € netto pro Stück möglich.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="quantity">Stückzahl *</label>
+            <input id="quantity" name="quantity" type="number" min={1} step={1} required defaultValue={defaults.quantity ?? "1"} className="input" />
           </div>
           {belowMinimum && (
             <div className="sm:col-span-2" role="alert">
-              <Alert tone="warning" title="Kein Investitionsantrag unter 1.000 €">{SERVITY_HINT}</Alert>
+              <Alert tone="warning" title="Kein Investitionsantrag unter 1.000 € netto pro Stück">{SERVITY_HINT}</Alert>
             </div>
           )}
           <div>
