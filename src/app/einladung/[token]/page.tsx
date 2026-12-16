@@ -19,7 +19,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
           <>
             <h1 className="mt-8 text-2xl font-bold text-ink-900">Einladung ungültig</h1>
             <div className="mt-4">
-              <Alert tone="warning">Dieser Einladungslink ist abgelaufen, wurde bereits verwendet oder ist nicht korrekt. Bitte wenden Sie sich an die Administration des InvestPortals für eine neue Einladung.</Alert>
+              <Alert tone="warning">Dieser Einladungslink ist abgelaufen, wurde bereits verwendet oder ist nicht korrekt. Bitte wende dich an die Administration des InvestPortals für eine neue Einladung.</Alert>
             </div>
             <p className="mt-6 text-sm text-ink-500">Bereits ein Passwort vergeben? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Zur Anmeldung</Link></p>
           </>
@@ -27,7 +27,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
           <>
             <h1 className="mt-8 text-2xl font-bold text-ink-900">Willkommen im InvestPortal</h1>
             <p className="mt-1 text-sm text-ink-500">
-              Sie wurden als <strong>{ROLE_LABELS[user.role]}</strong> eingeladen ({user.email}). Bitte prüfen Sie Ihre Angaben und vergeben Sie Ihr persönliches Passwort.
+              Du wurdest als <strong>{ROLE_LABELS[user.role]}</strong> eingeladen ({user.email}). Bitte prüfe deine Angaben und vergib dein persönliches Passwort.
             </p>
             <div className="mt-8">
               <AcceptInviteForm token={token} name={user.name} department={user.department} phone={user.phone} />

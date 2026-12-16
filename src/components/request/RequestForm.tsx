@@ -97,7 +97,7 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
               <>
                 <span className="label">(Fach-)Abteilung</span>
                 <div className="input bg-ink-50 text-ink-700">{applicant.department}</div>
-                <p className="hint">Aus Ihrem Benutzerkonto übernommen.</p>
+                <p className="hint">Aus deinem Benutzerkonto übernommen.</p>
               </>
             )}
           </div>

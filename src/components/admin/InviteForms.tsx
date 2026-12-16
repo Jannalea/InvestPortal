@@ -15,7 +15,7 @@ function InvitationReady({ mail }: { mail: InvitationMail }) {
   return (
     <div className="mt-4 space-y-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-sm">
       <p className="font-semibold text-ink-900">Einladung an {mail.to}</p>
-      <p className="text-ink-600">Die E-Mail öffnet sich in Outlook und wird von Ihnen selbst versendet. Der persönliche Link ist 14 Tage gültig.</p>
+      <p className="text-ink-600">Die E-Mail öffnet sich in Outlook und wird von dir selbst versendet. Der persönliche Link ist 14 Tage gültig.</p>
       <a href={toMailto(mail)} className={buttonClass("primary", "md", "w-full whitespace-normal! text-center")}><Mail className="h-4 w-4" />Im E-Mail-Programm öffnen</a>
       <details className="text-ink-600">
         <summary className="cursor-pointer font-medium text-brand-700">Vorschau der E-Mail</summary>

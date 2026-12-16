@@ -18,7 +18,7 @@ export default async function SignaturePage() {
   const has = Boolean(u.signatureKey);
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Meine Unterschrift" description="Ihre Unterschrift wird bei Ihrer Freigabe automatisch mit Datum in das Feld „d) Auftragsfreigabe Geschäftsführung – Unterschrift“ der Investitionsanforderung eingefügt." />
+      <PageHeader title="Meine Unterschrift" description="Deine Unterschrift wird bei deiner Freigabe automatisch mit Datum in das Feld „d) Auftragsfreigabe Geschäftsführung – Unterschrift“ der Investitionsanforderung eingefügt." />
       <div className="space-y-6">
         <Card>
           <CardHeader icon={<PenLine className="h-5 w-5" />} title="Hinterlegte Unterschrift" description={has ? `Zuletzt geändert am ${formatDateTime(u.signatureUpdatedAt)}` : "Noch keine Unterschrift hinterlegt."} />
@@ -29,7 +29,7 @@ export default async function SignaturePage() {
                 <img src={`/unterschrift/bild?v=${u.signatureUpdatedAt?.getTime() ?? 0}`} alt="Hinterlegte Unterschrift" className="max-h-28 max-w-full object-contain" />
               </div>
             ) : (
-              <Alert tone="info">Ohne hinterlegte Unterschrift steht im Unterschriftsfeld nur Ihr Name („gez. …“).</Alert>
+              <Alert tone="info">Ohne hinterlegte Unterschrift steht im Unterschriftsfeld nur dein Name („gez. …“).</Alert>
             )}
             <ActionForm action={uploadSignatureAction} encType="multipart/form-data" resetOnSuccess className="space-y-3 rounded-xl border border-dashed border-ink-300 bg-ink-50/50 p-4">
               <label className="label" htmlFor="signature">{has ? "Unterschrift ersetzen" : "Unterschrift hochladen"}</label>
@@ -43,7 +43,7 @@ export default async function SignaturePage() {
           </CardBody>
         </Card>
         <Alert tone="warning" title="Wichtig">
-          Das eingefügte Unterschriftsbild ist keine qualifizierte elektronische Signatur. Nur Sie selbst können Ihre Unterschrift hochladen, ansehen oder verwenden – sie wird ausschließlich bei Ihrer eigenen Freigabe eingesetzt. Jede Freigabe wird zusätzlich mit Name, Benutzerkennung, Zeitpunkt und Prüfsumme dokumentiert.
+          Das eingefügte Unterschriftsbild ist keine qualifizierte elektronische Signatur. Nur du selbst kannst deine Unterschrift hochladen, ansehen oder verwenden – sie wird ausschließlich bei deiner eigenen Freigabe eingesetzt. Jede Freigabe wird zusätzlich mit Name, Benutzerkennung, Zeitpunkt und Prüfsumme dokumentiert.
         </Alert>
       </div>
     </div>

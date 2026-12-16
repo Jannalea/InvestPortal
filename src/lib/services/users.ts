@@ -13,7 +13,7 @@ const OPEN_ASSIGNMENT_STATUSES: RequestStatus[] = ["EINGEREICHT", "IN_BEARBEITUN
  *   damit Verlauf und Freigabevermerke nachvollziehbar bleiben.
  */
 export async function deleteUser(adminId: string, userId: string): Promise<{ mode: "entfernt" | "anonymisiert"; name: string }> {
-  if (adminId === userId) throw new ServiceError("Sie können Ihr eigenes Konto nicht löschen.");
+  if (adminId === userId) throw new ServiceError("Du kannst dein eigenes Konto nicht löschen.");
   return prisma.$transaction(async (tx) => {
     const u = await tx.user.findUnique({
       where: { id: userId },

@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <h1 className="text-4xl leading-tight font-bold tracking-tight">{brand.appName}</h1>
             <p className="mt-2 text-xl text-brand-100">{brand.appTagline}</p>
             <ul className="mt-10 space-y-4 text-brand-50">
-              {["Jederzeit sehen, wo Ihre Investition steht", "Digitaler Workflow statt E-Mails und Excel-Listen", "Lückenlose Dokumentation jedes Bearbeitungsschritts"].map((t) => (
+              {["Jederzeit sehen, wo deine Investition steht", "Digitaler Workflow statt E-Mails und Excel-Listen", "Lückenlose Dokumentation jedes Bearbeitungsschritts"].map((t) => (
                 <li key={t} className="flex items-center gap-3">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15"><Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden /></span>
                   {t}
@@ -50,7 +50,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Logo />
           </div>
           <h2 className="text-2xl font-bold text-ink-900">Anmelden</h2>
-          <p className="mt-1 text-sm text-ink-500">Mit Ihrer dienstlichen E-Mail-Adresse.</p>
+          <p className="mt-1 text-sm text-ink-500">Mit deiner dienstlichen E-Mail-Adresse.</p>
           <div className="mt-8">
             <LoginForm next={next ?? ""} />
           </div>
@@ -62,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </Link>
             </p>
           ) : (
-            <p className="mt-6 text-sm text-ink-500">Noch kein Konto? Bitte wenden Sie sich an die Administration des InvestPortals.</p>
+            <p className="mt-6 text-sm text-ink-500">Noch kein Konto? Bitte wende dich an die Administration des InvestPortals.</p>
           )}
           {showTestAccounts && (
             <div className="mt-10 rounded-2xl border border-dashed border-ink-300 bg-white p-5 text-sm">

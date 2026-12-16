@@ -22,7 +22,7 @@ export function canHaveSignature(user: Pick<SessionUser, "role" | "isAdmin">): b
 export async function saveSignature(user: SessionUser, file: File) {
   if (!canHaveSignature(user)) throw new ServiceError("Nur die Klinikleitung kann eine Unterschrift hinterlegen.");
   const ext = SIGNATURE_MIME[file.type];
-  if (!ext) throw new ServiceError("Bitte laden Sie die Unterschrift als PNG- oder JPG-Bild hoch.");
+  if (!ext) throw new ServiceError("Bitte lade die Unterschrift als PNG- oder JPG-Bild hoch.");
   if (file.size === 0) throw new ServiceError("Die Datei ist leer.");
   if (file.size > SIGNATURE_MAX_BYTES) throw new ServiceError("Das Bild ist größer als 1 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());

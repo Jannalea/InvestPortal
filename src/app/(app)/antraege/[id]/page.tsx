@@ -41,9 +41,9 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const staffView = canViewInternal(actor, r);
   const isApplicant = r.applicantId === user.id;
   const banner = sp.eingereicht ? (
-    <Alert tone="success" title={`Vielen Dank! Ihr Antrag ${r.number} wurde eingereicht.`}>Die Technik / Medizintechnik / IT wurde informiert. Den Bearbeitungsstand sehen Sie jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
+    <Alert tone="success" title={`Vielen Dank! Dein Antrag ${r.number} wurde eingereicht.`}>Die Technik / Medizintechnik / IT wurde informiert. Den Bearbeitungsstand siehst du jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
   ) : sp.entwurf ? (
-    <Alert tone="info" title="Entwurf gespeichert.">Sie können den Entwurf jederzeit bearbeiten und einreichen.</Alert>
+    <Alert tone="info" title="Entwurf gespeichert.">Du kannst den Entwurf jederzeit bearbeiten und einreichen.</Alert>
   ) : null;
 
   // ------------------------------------------------------------------ Antragsteller-Sicht
@@ -52,7 +52,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       <div className="space-y-6">
         <Header r={r} simplified back="/antraege" />
         {banner}
-        {!isApplicant && <Alert tone="info" title="Antrag aus Ihrer Fachabteilung">Gestellt von {r.applicant.name}. Sie können den Bearbeitungsstand einsehen; Nachrichten und Dokumente ergänzt die antragstellende Person.</Alert>}
+        {!isApplicant && <Alert tone="info" title="Antrag aus deiner Fachabteilung">Gestellt von {r.applicant.name}. Du kannst den Bearbeitungsstand einsehen; Nachrichten und Dokumente ergänzt die antragstellende Person.</Alert>}
         <ApplicantOverview r={r} />
         <div className="grid gap-6 xl:grid-cols-5">
           <div className="space-y-6 xl:col-span-3">

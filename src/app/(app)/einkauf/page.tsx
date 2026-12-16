@@ -21,7 +21,7 @@ export default async function PurchasingPage() {
   const cols = ["number", "title", "category", "department", "status", "total", "updatedAt"] as const;
   return (
     <>
-      <PageHeader title="Bestellstatus" description={`Freigegebene Anträge werden per E-Mail aus Outlook an den Einkauf (${purchasingAddress()}) übermittelt. Öffnen Sie dazu den Antrag und klicken Sie auf „An Einkauf senden“.`} />
+      <PageHeader title="Bestellstatus" description={`Freigegebene Anträge werden per E-Mail aus Outlook an den Einkauf (${purchasingAddress()}) übermittelt. Öffne dazu den Antrag und klicke auf „An Einkauf senden“.`} />
       <div className="space-y-6">
         <Card>
           <CardHeader title="Freigegeben – an den Einkauf zu übermitteln" description="Die E-Mail an den Einkauf wurde noch nicht geöffnet." />

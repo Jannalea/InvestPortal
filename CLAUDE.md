@@ -21,6 +21,7 @@ Freigabe, Rückfrage, Bestellung aktualisieren den Status automatisch; **keine d
 
 - Gesamte Oberfläche **auf Deutsch**. Datum **TT.MM.JJJJ**, Beträge in **Euro** (Helfer in `src/lib/format.ts`). Zeitzone Europe/Berlin.
 - Code-Kommentare und Fehlermeldungen ebenfalls auf Deutsch.
+- **Ansprache: Du** (seit 16.12.2026, Wunsch der Nutzerin), „du/dein“ klein im Satz; Begrüßung nur mit Vornamen („Hallo Janna!“, `firstName()`). Ausnahme: der festgelegte Einkaufs-Mailtext („bitte beauftragen Sie …“) bleibt unverändert.
 - **Keine Zugangsdaten/Secrets ins Repo.** `.env` ist ignoriert; neue Variablen immer in `.env.example` dokumentieren.
 - Fehlende Informationen: nachvollziehbare Annahme treffen und in `docs/ARCHITEKTUR.md` (Abschnitt „Annahmen“) dokumentieren.
 - **Offizielles Asklepios-Logo** (freigegeben, Original-Vektordateien aus dem Design System) unter `public/brand/` (`asklepios-logo.svg` für helle, `asklepios-logo-negativ.svg` für Petrol-Flächen), eingebunden über `src/config/brand.ts`. **Nicht verändern, nicht umfärben, nicht nachbauen.**

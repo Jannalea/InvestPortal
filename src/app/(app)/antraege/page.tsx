@@ -46,7 +46,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Meine Investitionen" description={`Hallo ${firstName(user.name)}! Hier sehen Sie jederzeit, wo sich Ihre Investitionswünsche befinden.`} />
+      <PageHeader title="Meine Investitionen" description={`Hallo ${firstName(user.name)}! Hier siehst du jederzeit, wo sich deine Investitionswünsche befinden.`} />
 
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center">
       <LinkButton href="/antraege/neu" size="lg" className="w-full shrink-0 justify-start gap-4 rounded-2xl py-5 text-lg sm:w-auto sm:pr-10">
@@ -61,19 +61,19 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
 
       {questions.length > 0 && (
         <div className="mb-6">
-          <Alert tone="warning" title={`${questions.length === 1 ? "Eine Rückfrage wartet" : `${questions.length} Rückfragen warten`} auf Ihre Antwort`}>
-            <span className="inline-flex items-center gap-1.5"><MessageCircleQuestion className="h-4 w-4" />{questions.map((q) => q.number).join(", ")} – bitte öffnen Sie den Antrag und antworten Sie im Bereich „Nachrichten“.</span>
+          <Alert tone="warning" title={`${questions.length === 1 ? "Eine Rückfrage wartet" : `${questions.length} Rückfragen warten`} auf deine Antwort`}>
+            <span className="inline-flex items-center gap-1.5"><MessageCircleQuestion className="h-4 w-4" />{questions.map((q) => q.number).join(", ")} – bitte öffne den Antrag und antworte im Bereich „Nachrichten“.</span>
           </Alert>
         </div>
       )}
 
       <Card>
         <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4 sm:px-6">
-          <h2 className="font-semibold text-ink-900">Ihre Anträge</h2>
+          <h2 className="font-semibold text-ink-900">Deine Anträge</h2>
           <span className="text-sm text-ink-500">{requests.length} gesamt · {active} in Bearbeitung</span>
         </div>
         {requests.length === 0 ? (
-          <EmptyState icon={<Inbox className="h-7 w-7" />} title="Noch keine Investitionswünsche" description="Sobald Sie einen Investitionswunsch einreichen, können Sie hier den Bearbeitungsstand verfolgen." action={<LinkButton href="/antraege/neu">Neue Investition beantragen</LinkButton>} />
+          <EmptyState icon={<Inbox className="h-7 w-7" />} title="Noch keine Investitionswünsche" description="Sobald du einen Investitionswunsch einreichst, kannst du hier den Bearbeitungsstand verfolgen." action={<LinkButton href="/antraege/neu">Neue Investition beantragen</LinkButton>} />
         ) : (
           <RequestTable rows={requests} columns={["number", "title", "department", "submittedAt", "status", "updatedAt"]} />
         )}
@@ -82,13 +82,13 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
       <Card className="mt-6" id="alle">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 px-5 py-4 sm:px-6">
           <div>
-            <h2 className="font-semibold text-ink-900">{staff ? "Alle Anträge" : `Anträge aus Ihrer Fachabteilung${department ? ` (${department})` : ""}`}</h2>
-            <p className="text-sm text-ink-500">{staff ? "Gesamtübersicht aller eingereichten Investitionsanträge." : "Eingereichte Anträge Ihrer Kolleginnen und Kollegen – nur zur Information."}</p>
+            <h2 className="font-semibold text-ink-900">{staff ? "Alle Anträge" : `Anträge aus deiner Fachabteilung${department ? ` (${department})` : ""}`}</h2>
+            <p className="text-sm text-ink-500">{staff ? "Gesamtübersicht aller eingereichten Investitionsanträge." : "Eingereichte Anträge deiner Kolleginnen und Kollegen – nur zur Information."}</p>
           </div>
           <span className="text-sm text-ink-500">{overview.length} {filtered ? "gefunden" : "gesamt"}</span>
         </div>
         {!staff && !department ? (
-          <EmptyState icon={<Users className="h-7 w-7" />} title="Keine Fachabteilung hinterlegt" description="In Ihrem Benutzerkonto ist keine Fachabteilung eingetragen. Bitte wenden Sie sich an die Administration des InvestPortals." />
+          <EmptyState icon={<Users className="h-7 w-7" />} title="Keine Fachabteilung hinterlegt" description="In deinem Benutzerkonto ist keine Fachabteilung eingetragen. Bitte wende dich an die Administration des InvestPortals." />
         ) : (
           <>
             <form className="flex flex-col gap-2 border-b border-ink-100 px-5 py-4 sm:flex-row sm:flex-wrap sm:px-6" action="/antraege#alle">
@@ -102,7 +102,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
               {filtered && <a href="/antraege#alle" className="self-center px-2 text-sm font-medium text-ink-500 hover:text-ink-800">Zurücksetzen</a>}
             </form>
             {overview.length === 0 ? (
-              <EmptyState icon={<Users className="h-7 w-7" />} title="Keine Anträge gefunden" description={filtered ? "Für diese Filter liegen keine Anträge vor." : staff ? "Es liegen noch keine eingereichten Anträge vor." : "Aus Ihrer Fachabteilung liegen derzeit keine weiteren eingereichten Anträge vor."} />
+              <EmptyState icon={<Users className="h-7 w-7" />} title="Keine Anträge gefunden" description={filtered ? "Für diese Filter liegen keine Anträge vor." : staff ? "Es liegen noch keine eingereichten Anträge vor." : "Aus deiner Fachabteilung liegen derzeit keine weiteren eingereichten Anträge vor."} />
             ) : staff ? (
               <RequestTable rows={overview} columns={["number", "title", "category", "department", "assignee", "status", "total", "updatedAt"]} />
             ) : (

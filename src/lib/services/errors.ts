@@ -6,7 +6,7 @@ export class ServiceError extends Error {
 }
 
 export class NotFoundError extends ServiceError {
-  constructor(message = "Der Antrag wurde nicht gefunden oder Sie haben keinen Zugriff.") {
+  constructor(message = "Der Antrag wurde nicht gefunden oder du hast keinen Zugriff.") {
     super(message);
     this.name = "NotFoundError";
   }

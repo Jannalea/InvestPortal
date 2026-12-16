@@ -90,7 +90,7 @@ export function resolveTransition(
 ): RequestStatus {
   const def = ACTIONS[action];
   if (!roleAllowed(def.roles, role)) {
-    throw new WorkflowError(`Ihre Rolle ist für die Aktion „${def.label}“ nicht berechtigt.`);
+    throw new WorkflowError(`Deine Rolle ist für die Aktion „${def.label}“ nicht berechtigt.`);
   }
   if (!def.from.includes(status)) {
     throw new WorkflowError(`Die Aktion „${def.label}“ ist im aktuellen Status nicht zulässig.`);

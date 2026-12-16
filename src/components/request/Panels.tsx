@@ -51,7 +51,7 @@ export function TechnikActions({ r, user, technicians, issues }: { r: FullReques
         {isAssignee && editable && (
           <div className="space-y-2 border-t border-ink-100 pt-4">
             {can("ASK_QUESTION") && (
-              <ConfirmActionDialog trigger={<>Rückfrage an Antragsteller</>} triggerVariant="secondary" triggerClassName="w-full" title="Rückfrage stellen" description="Die Rückfrage wird dem Antragsteller angezeigt. Der Status wechselt auf „Rückfrage offen“, bis eine Antwort eingeht." confirmLabel="Rückfrage senden" action={A.askQuestionAction} hidden={hidden} reasonLabel="Ihre Rückfrage" reasonRequired reasonPlaceholder="z. B. Bitte ergänzen Sie die benötigten Abmessungen." />
+              <ConfirmActionDialog trigger={<>Rückfrage an Antragsteller</>} triggerVariant="secondary" triggerClassName="w-full" title="Rückfrage stellen" description="Die Rückfrage wird dem Antragsteller angezeigt. Der Status wechselt auf „Rückfrage offen“, bis eine Antwort eingeht." confirmLabel="Rückfrage senden" action={A.askQuestionAction} hidden={hidden} reasonLabel="Deine Rückfrage" reasonRequired reasonPlaceholder="z. B. Bitte ergänze die benötigten Abmessungen." />
             )}
             {can("START_OFFERS") && (
               <ActionForm action={A.startOffersAction}>
@@ -145,7 +145,7 @@ export function DecisionPanel({ r, user, hasSignature }: { r: FullRequest; user:
           <div className="mt-1 text-sm text-ink-600">Lieferant: {preferredSupplier(r) ?? "–"}</div>
         </div>
         {!hasSignature && (
-          <div className="mb-4"><Alert tone="info">Sie haben noch keine Unterschrift hinterlegt. <a href="/unterschrift" className="font-semibold underline">Jetzt hinterlegen</a></Alert></div>
+          <div className="mb-4"><Alert tone="info">Du hast noch keine Unterschrift hinterlegt. <a href="/unterschrift" className="font-semibold underline">Jetzt hinterlegen</a></Alert></div>
         )}
         <div className="grid gap-2">
           <ConfirmActionDialog
@@ -156,9 +156,9 @@ export function DecisionPanel({ r, user, hasSignature }: { r: FullRequest; user:
             title="Investitionsantrag freigeben"
             description={
               <div className="space-y-3">
-                <p>Sie geben den Antrag <strong>{r.number}</strong> „{r.title}“ über <strong>{formatEuro(totalOf(r))}</strong> verbindlich frei.</p>
+                <p>Du gibst den Antrag <strong>{r.number}</strong> „{r.title}“ über <strong>{formatEuro(totalOf(r))}</strong> verbindlich frei.</p>
                 <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-600">
-                  Dokumentiert werden: {user.name}{user.jobTitle ? ` (${user.jobTitle})` : ""}, Benutzerkennung {user.email}, Datum und Uhrzeit. In der Investitionsanforderung (Abschnitt d) werden das heutige Datum und {hasSignature ? "Ihre hinterlegte Unterschrift" : `„gez. ${user.name}“`} eingetragen. Das ist keine qualifizierte elektronische Signatur. Der freigegebene Datenstand wird mit einer Prüfsumme gegen nachträgliche Änderungen gesichert.
+                  Dokumentiert werden: {user.name}{user.jobTitle ? ` (${user.jobTitle})` : ""}, Benutzerkennung {user.email}, Datum und Uhrzeit. In der Investitionsanforderung (Abschnitt d) werden das heutige Datum und {hasSignature ? "deine hinterlegte Unterschrift" : `„gez. ${user.name}“`} eingetragen. Das ist keine qualifizierte elektronische Signatur. Der freigegebene Datenstand wird mit einer Prüfsumme gegen nachträgliche Änderungen gesichert.
                 </div>
               </div>
             }
@@ -208,7 +208,7 @@ export function HoldPanel({ r, user }: { r: FullRequest; user: SessionUser }) {
               <li>Der Antrag wird aus der aktiven Bearbeitung der Technik / Medizintechnik / IT genommen.</li>
               <li>Die Technik / Medizintechnik / IT erhält eine Benachrichtigung.</li>
               <li>Der Antragsteller sieht „Zurückgestellt“.</li>
-              <li>Sie können den Antrag jederzeit wieder aktivieren. Das ist keine Ablehnung.</li>
+              <li>Du kannst den Antrag jederzeit wieder aktivieren. Das ist keine Ablehnung.</li>
             </ul>
           }
           confirmLabel="Zurückstellen"
@@ -246,7 +246,7 @@ export function PurchasingPanel({ r, user, mail }: { r: FullRequest; user: Sessi
 
   return (
     <Card id="einkauf">
-      <CardHeader icon={<Truck className="h-5 w-5" />} title="Übermittlung an den Einkauf" description="„An Einkauf senden“ öffnet die E-Mail mit dem freigegebenen PDF in Outlook – Sie versenden sie selbst." />
+      <CardHeader icon={<Truck className="h-5 w-5" />} title="Übermittlung an den Einkauf" description="„An Einkauf senden“ öffnet die E-Mail mit dem freigegebenen PDF in Outlook – du versendest sie selbst." />
       <CardBody className="space-y-4">
         {sent ? (
           <div className="flex items-start gap-2 text-sm text-ink-700">
@@ -254,7 +254,7 @@ export function PurchasingPanel({ r, user, mail }: { r: FullRequest; user: Sessi
             <span>An Einkauf übermittelt{sentChange ? <> am {formatDateTime(sentChange.createdAt)} durch {sentChange.user?.name ?? "–"}</> : null}</span>
           </div>
         ) : (
-          <p className="text-sm text-ink-600">Der Antrag ist freigegeben. Öffnen Sie die vorbereitete E-Mail mit dem freigegebenen Antrag (PDF) als Anhang und senden Sie sie in Outlook ab.</p>
+          <p className="text-sm text-ink-600">Der Antrag ist freigegeben. Öffne die vorbereitete E-Mail mit dem freigegebenen Antrag (PDF) als Anhang und sende sie in Outlook ab.</p>
         )}
         <details className="rounded-xl border border-ink-200 bg-ink-50/60 p-3 text-sm">
           <summary className="cursor-pointer font-medium text-ink-800">E-Mail-Vorschau</summary>

@@ -44,7 +44,7 @@ export async function inviteUserAction(_p: InviteResult, fd: FormData): Promise<
   const department = departmentFromForm(fd.get("department"));
   const jobTitle = String(fd.get("jobTitle") ?? "").trim() || null;
   if (!isAllowedEmail(email, allowedEmailDomains())) return { ok: false, error: `Einladungen nur an dienstliche Adressen (${allowedEmailDomains().map((d) => "@" + d).join(", ")}).` };
-  if (!ROLES.includes(role)) return { ok: false, error: "Bitte wählen Sie eine Rolle." };
+  if (!ROLES.includes(role)) return { ok: false, error: "Bitte wähle eine Rolle." };
   if (department === false) return { ok: false, error: INVALID_DEPARTMENT };
 
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -72,14 +72,14 @@ export async function reinviteUserAction(_p: InviteResult, fd: FormData): Promis
 export async function acceptInvitationAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const token = String(fd.get("token") ?? "");
   const user = await findInvitation(token);
-  if (!user) return { ok: false, error: "Der Einladungslink ist ungültig oder abgelaufen. Bitte fordern Sie eine neue Einladung an." };
+  if (!user) return { ok: false, error: "Der Einladungslink ist ungültig oder abgelaufen. Bitte fordere eine neue Einladung an." };
   const name = String(fd.get("name") ?? "").trim();
   const department = departmentFromForm(fd.get("department"), user.department);
   const phone = String(fd.get("phone") ?? "").trim() || null;
   const password = String(fd.get("password") ?? "");
-  if (name.length < 3) return { ok: false, error: "Bitte geben Sie Ihren vollständigen Namen an." };
+  if (name.length < 3) return { ok: false, error: "Bitte gib deinen vollständigen Namen an." };
   if (department === false) return { ok: false, error: INVALID_DEPARTMENT };
-  if (!department) return { ok: false, error: "Bitte wählen Sie Ihre Fachabteilung aus." };
+  if (!department) return { ok: false, error: "Bitte wähle deine Fachabteilung aus." };
   const issue = passwordPolicyIssue(password);
   if (issue) return { ok: false, error: issue };
   if (password !== String(fd.get("password2") ?? "")) return { ok: false, error: "Die Passwörter stimmen nicht überein." };

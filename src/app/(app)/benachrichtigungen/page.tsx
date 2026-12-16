@@ -15,7 +15,7 @@ export default async function NotificationsPage() {
   const unread = items.filter((i) => !i.readAt).length;
   return (
     <>
-      <PageHeader title="Benachrichtigungen" description="Alle Hinweise zu Ihren Anträgen und Aufgaben." actions={unread > 0 ? <form action={markAllReadAction}><button className="rounded-xl border border-ink-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-ink-50">Alle als gelesen markieren</button></form> : null} />
+      <PageHeader title="Benachrichtigungen" description="Alle Hinweise zu deinen Anträgen und Aufgaben." actions={unread > 0 ? <form action={markAllReadAction}><button className="rounded-xl border border-ink-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-ink-50">Alle als gelesen markieren</button></form> : null} />
       <Card>
         {items.length === 0 ? <EmptyState icon={<Bell className="h-7 w-7" />} title="Keine Benachrichtigungen" /> : (
           <ul className="divide-y divide-ink-100">

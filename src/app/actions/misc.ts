@@ -37,7 +37,7 @@ export async function updateUserAction(_p: ActionResult, fd: FormData): Promise<
   const isAdmin = fd.get("isAdmin") === "on";
   const jobTitle = String(fd.get("jobTitle") ?? "").trim() || null;
   if (!ROLES.includes(role)) return { ok: false, error: "Ungültige Rolle." };
-  if (id === admin.id && (!active || !isAdmin)) return { ok: false, error: "Sie können sich nicht selbst deaktivieren oder die Administratorrechte entziehen." };
+  if (id === admin.id && (!active || !isAdmin)) return { ok: false, error: "Du kannst dich nicht selbst deaktivieren oder die Administratorrechte entziehen." };
   const before = await prisma.user.findUnique({ where: { id } });
   if (!before) return { ok: false, error: "Benutzer nicht gefunden." };
   const department = departmentFromForm(fd.get("department"), before.department);
@@ -70,7 +70,7 @@ export async function deleteUserAction(_p: ActionResult, fd: FormData): Promise<
 export async function uploadSignatureAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   const file = fd.get("signature");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Bitte wählen Sie ein Bild aus." };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Bitte wähle ein Bild aus." };
   try {
     await saveSignature(user, file);
   } catch (e) {
@@ -78,12 +78,12 @@ export async function uploadSignatureAction(_p: ActionResult, fd: FormData): Pro
     throw e;
   }
   revalidatePath("/unterschrift");
-  return { ok: true, message: "Ihre Unterschrift wurde hinterlegt." };
+  return { ok: true, message: "Deine Unterschrift wurde hinterlegt." };
 }
 
 export async function removeSignatureAction(_p: ActionResult, _fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   await removeSignature(user);
   revalidatePath("/unterschrift");
-  return { ok: true, message: "Ihre Unterschrift wurde entfernt." };
+  return { ok: true, message: "Deine Unterschrift wurde entfernt." };
 }

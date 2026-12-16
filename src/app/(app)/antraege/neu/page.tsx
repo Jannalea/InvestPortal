@@ -12,7 +12,7 @@ export default async function NewRequestPage() {
   const user = await requireUser();
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow="Meine Investitionen" title="Neue Investition beantragen" description="Beschreiben Sie kurz, was benötigt wird und warum. Alle weiteren Angaben ergänzt die Technik / Medizintechnik / IT." />
+      <PageHeader eyebrow="Meine Investitionen" title="Neue Investition beantragen" description="Beschreibe kurz, was benötigt wird und warum. Alle weiteren Angaben ergänzt die Technik / Medizintechnik / IT." />
       <div className="mb-6"><PortalNotice /></div>
       <RequestForm maxUploadMb={MAX_UPLOAD_MB} action={createRequestAction} applicant={user} chooseDepartment={hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")} />
     </div>

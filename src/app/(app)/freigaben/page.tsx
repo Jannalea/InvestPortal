@@ -20,7 +20,7 @@ export default async function ApprovalsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Klinikmanagement" title="Offene Freigaben" description="Alle Investitionsanträge, die auf Ihre Entscheidung warten. Für die Freigabe genügt eine berechtigte Person." />
+      <PageHeader eyebrow="Klinikmanagement" title="Offene Freigaben" description="Alle Investitionsanträge, die auf deine Entscheidung warten. Für die Freigabe genügt eine berechtigte Person." />
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <div className="card p-5"><div className="text-sm text-ink-500">Wartende Anträge</div><div className="mt-1 text-3xl font-bold text-brand-800">{rows.length}</div></div>
         <div className="card p-5"><div className="text-sm text-ink-500">Summe der offenen Anträge</div><div className="mt-1 text-3xl font-bold text-brand-800">{formatEuro(sum)}</div></div>

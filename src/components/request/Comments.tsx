@@ -10,7 +10,7 @@ export function Comments({ request, currentUserId, showInternal, canWrite, canWr
   const comments = request.comments.filter((c) => showInternal || !c.internal);
   return (
     <Card id="nachrichten">
-      <CardHeader icon={<MessagesSquare className="h-5 w-5" />} title="Nachrichten & Rückfragen" description={showInternal ? "Interne Kommentare sind für Antragsteller nicht sichtbar." : "Ihr direkter Draht zur Technik / Medizintechnik / IT."} />
+      <CardHeader icon={<MessagesSquare className="h-5 w-5" />} title="Nachrichten & Rückfragen" description={showInternal ? "Interne Kommentare sind für Antragsteller nicht sichtbar." : "Dein direkter Draht zur Technik / Medizintechnik / IT."} />
       <CardBody>
         {comments.length === 0 ? (
           <EmptyState title="Noch keine Nachrichten" description="Hier erscheinen Rückfragen und Antworten in chronologischer Reihenfolge." />
@@ -45,8 +45,8 @@ export function Comments({ request, currentUserId, showInternal, canWrite, canWr
         {canWrite && (
           <ActionForm action={addCommentAction} resetOnSuccess className="mt-6 border-t border-ink-100 pt-5">
             <input type="hidden" name="requestId" value={request.id} />
-            <label htmlFor="comment-body" className="label">{awaitingAnswer ? "Ihre Antwort auf die Rückfrage" : "Neue Nachricht"}</label>
-            <textarea id="comment-body" name="body" rows={3} required maxLength={5000} className={cn("input", awaitingAnswer && "border-warning-400 ring-4 ring-warning-100")} placeholder={awaitingAnswer ? "Bitte beantworten Sie hier die Rückfrage …" : "Nachricht schreiben …"} />
+            <label htmlFor="comment-body" className="label">{awaitingAnswer ? "Deine Antwort auf die Rückfrage" : "Neue Nachricht"}</label>
+            <textarea id="comment-body" name="body" rows={3} required maxLength={5000} className={cn("input", awaitingAnswer && "border-warning-400 ring-4 ring-warning-100")} placeholder={awaitingAnswer ? "Bitte beantworte hier die Rückfrage …" : "Nachricht schreiben …"} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               {canWriteInternal ? (
                 <label className="inline-flex items-center gap-2 text-sm text-ink-600">

@@ -71,7 +71,7 @@ async function transition(
     where: { id: req.id, status: req.status, version: req.version },
     data: { ...(opts.data as Prisma.InvestmentRequestUncheckedUpdateManyInput), status: to, version: { increment: 1 } },
   });
-  if (result.count !== 1) throw new ServiceError("Der Antrag wurde zwischenzeitlich von einer anderen Person geändert. Bitte laden Sie die Seite neu.");
+  if (result.count !== 1) throw new ServiceError("Der Antrag wurde zwischenzeitlich von einer anderen Person geändert. Bitte lade die Seite neu.");
 
   if (to !== req.status || action === "SET_DELIVERY_DATE") {
     await tx.statusChange.create({
@@ -177,7 +177,7 @@ export async function createRequest(user: SessionUser, input: ApplicantInput, up
 
 async function submitInTx(tx: Tx, req: RequestRow, user: SessionUser) {
   if (![req.title, req.department, req.justification].every((v) => v?.trim())) {
-    throw new ServiceError("Bitte füllen Sie vor dem Einreichen alle Pflichtfelder aus (Geräteart, Abteilung, Begründung, Dringlichkeit).");
+    throw new ServiceError("Bitte fülle vor dem Einreichen alle Pflichtfelder aus (Geräteart, Abteilung, Begründung, Dringlichkeit).");
   }
   // Unter 1.000 € ist keine Investition möglich – Bestellung über Servity
   const minIssue = minimumInvestmentIssue(toNumber(req.estimatedPrice));
@@ -209,10 +209,10 @@ export async function submitDraft(id: string, user: SessionUser) {
 // ---------------------------------------------------------------------------
 
 export async function uploadDocuments(id: string, user: SessionUser, uploads: UploadInput[]) {
-  if (uploads.length === 0) throw new ServiceError("Bitte wählen Sie mindestens eine Datei aus.");
+  if (uploads.length === 0) throw new ServiceError("Bitte wähle mindestens eine Datei aus.");
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
-    if (!canUploadDocument(actor(user), req)) throw new ServiceError("Sie dürfen zu diesem Antrag keine Dokumente hochladen.");
+    if (!canUploadDocument(actor(user), req)) throw new ServiceError("Du darfst zu diesem Antrag keine Dokumente hochladen.");
     const internal = user.id !== req.applicantId; // Dokumente der Technik / Medizintechnik / IT sind intern
     const docs = await persistUploads(tx, id, user, uploads, internal);
     await audit(tx, id, user.id, "DOKUMENT_HOCHGELADEN", { files: docs.map((d) => d.fileName) });
@@ -226,7 +226,7 @@ export async function deleteDocument(id: string, user: SessionUser, documentId: 
     const doc = await tx.document.findFirst({ where: { id: documentId, requestId: id }, include: { offer: { select: { id: true } }, approval: { select: { id: true } } } });
     if (!doc) throw new NotFoundError();
     if (!canDeleteDocument(actor(user), req, { uploadedById: doc.uploadedById, kind: doc.kind, linked: Boolean(doc.offer || doc.approval) })) {
-      throw new ServiceError(doc.offer ? "Dieses Dokument gehört zu einem Angebot und wird mit dem Angebot entfernt." : "Sie dürfen dieses Dokument nicht löschen.");
+      throw new ServiceError(doc.offer ? "Dieses Dokument gehört zu einem Angebot und wird mit dem Angebot entfernt." : "Du darfst dieses Dokument nicht löschen.");
     }
     await tx.document.delete({ where: { id: doc.id } });
     await audit(tx, id, user.id, "DOKUMENT_GELOESCHT", { file: doc.fileName, sha256: doc.sha256 });
@@ -238,11 +238,11 @@ export async function deleteDocument(id: string, user: SessionUser, documentId: 
 
 export async function addComment(id: string, user: SessionUser, body: string, internal: boolean) {
   const text = body.trim();
-  if (!text) throw new ServiceError("Bitte geben Sie eine Nachricht ein.");
+  if (!text) throw new ServiceError("Bitte gib eine Nachricht ein.");
   if (text.length > 5000) throw new ServiceError("Die Nachricht ist zu lang (max. 5.000 Zeichen).");
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
-    if (!canComment(actor(user), req, internal)) throw new ServiceError("Sie dürfen hier keine Nachricht verfassen.");
+    if (!canComment(actor(user), req, internal)) throw new ServiceError("Du darfst hier keine Nachricht verfassen.");
 
     // Antwort des Antragstellers auf offene Rückfrage → Status automatisch zurücksetzen
     if (req.status === "RUECKFRAGE_OFFEN" && user.id === req.applicantId && !internal) {
@@ -257,7 +257,7 @@ export async function addComment(id: string, user: SessionUser, body: string, in
     if (user.id === req.applicantId) {
       await notify(tx, [req.assigneeId], id, `Neue Nachricht zu ${req.number}`, text.slice(0, 200));
     } else if (!internal) {
-      await notify(tx, [req.applicantId], id, `Neue Nachricht zu Ihrem Antrag ${req.number}`, text.slice(0, 200), user.id);
+      await notify(tx, [req.applicantId], id, `Neue Nachricht zu deinem Antrag ${req.number}`, text.slice(0, 200), user.id);
     } else {
       await notify(tx, [req.assigneeId], id, `Interner Kommentar zu ${req.number}`, text.slice(0, 200), user.id);
     }
@@ -298,7 +298,7 @@ export async function assignTo(id: string, user: SessionUser, assigneeId: string
       await tx.investmentRequest.update({ where: { id }, data: { assigneeId, version: { increment: 1 } } });
     }
     await audit(tx, id, user.id, "BEARBEITER_GEAENDERT", { from: req.assigneeId, to: assigneeId });
-    await notify(tx, [assigneeId], id, `Antrag ${req.number} wurde Ihnen zugewiesen`, `${user.name} hat Ihnen „${req.title}“ zugewiesen.`, user.id);
+    await notify(tx, [assigneeId], id, `Antrag ${req.number} wurde dir zugewiesen`, `${user.name} hat dir „${req.title}“ zugewiesen.`, user.id);
   });
 }
 
@@ -308,7 +308,7 @@ export async function askQuestion(id: string, user: SessionUser, question: strin
     const before = req.status;
     await transition(tx, req, "ASK_QUESTION", user, { comment: question, data: { statusBeforeQuestion: before } });
     await tx.comment.create({ data: { requestId: id, authorId: user.id, body: question.trim(), isQuestion: true } });
-    await notify(tx, [req.applicantId], id, `Rückfrage zu Ihrem Antrag ${req.number}`, question.trim().slice(0, 200));
+    await notify(tx, [req.applicantId], id, `Rückfrage zu deinem Antrag ${req.number}`, question.trim().slice(0, 200));
   });
 }
 
@@ -396,7 +396,7 @@ export async function updateTechnikData(id: string, user: SessionUser, input: Te
     const req = await loadForUpdate(tx, id, user);
     if (!canEditTechnikData(actor(user), req)) throw new ServiceError("Nur der verantwortliche Bearbeiter kann die Antragsdaten in diesem Status ändern.");
     const { version, ...data } = input;
-    if (version !== req.version) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte laden Sie die Seite neu – Ihre Eingaben wurden nicht gespeichert.");
+    if (version !== req.version) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte lade die Seite neu – deine Eingaben wurden nicht gespeichert.");
 
     // Feldgenaue Änderungsprotokollierung
     const changes: { field: string; from: unknown; to: unknown }[] = [];
@@ -409,7 +409,7 @@ export async function updateTechnikData(id: string, user: SessionUser, input: Te
     if (changes.length === 0) return { changed: 0 };
 
     const res = await tx.investmentRequest.updateMany({ where: { id, version: req.version }, data: { ...data, costSplit: data.costSplit ? (splitToJson(data.costSplit) as unknown as Prisma.InputJsonValue) : Prisma.DbNull, version: { increment: 1 } } });
-    if (res.count !== 1) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte laden Sie die Seite neu.");
+    if (res.count !== 1) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte lade die Seite neu.");
     await audit(tx, id, user.id, "DATEN_GEAENDERT", { changes } as unknown as Prisma.InputJsonValue);
     return { changed: changes.length };
   });
@@ -422,7 +422,7 @@ async function requireEditable(tx: Tx, id: string, user: SessionUser) {
 }
 
 export async function addCostPosition(id: string, user: SessionUser, label: string, amount: number) {
-  if (!label.trim()) throw new ServiceError("Bitte geben Sie eine Bezeichnung an.");
+  if (!label.trim()) throw new ServiceError("Bitte gib eine Bezeichnung an.");
   return prisma.$transaction(async (tx) => {
     await requireEditable(tx, id, user);
     const count = await tx.costPosition.count({ where: { requestId: id } });
@@ -452,8 +452,8 @@ export interface OfferInput {
 }
 
 export async function addOffer(id: string, user: SessionUser, input: OfferInput) {
-  if (!input.supplier.trim()) throw new ServiceError("Bitte geben Sie den Lieferanten an.");
-  if (!(input.price > 0)) throw new ServiceError("Bitte geben Sie einen gültigen Angebotspreis an.");
+  if (!input.supplier.trim()) throw new ServiceError("Bitte gib den Lieferanten an.");
+  if (!(input.price > 0)) throw new ServiceError("Bitte gib einen gültigen Angebotspreis an.");
   return prisma.$transaction(async (tx) => {
     const req = await requireEditable(tx, id, user);
     let documentId: string | null = null;
@@ -529,7 +529,7 @@ export async function submitForApproval(id: string, user: SessionUser, comment: 
   if (issues.length) throw new ServiceError(`Der Antrag ist noch nicht vollständig: ${issues.join(" ")}`);
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
-    if (req.version !== full.version) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte prüfen Sie ihn erneut.");
+    if (req.version !== full.version) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte prüfe ihn erneut.");
     await transition(tx, req, "SUBMIT_FOR_APPROVAL", user, { comment: comment || "Zur Freigabe eingereicht" });
     await notify(tx, await roleUserIds(tx, "KLINIKMANAGEMENT"), id, `Freigabe erforderlich: ${req.number}`, `${req.title} – ${formatEuro(totalOf(full))}`);
     await audit(tx, id, user.id, "ZUR_FREIGABE_EINGEREICHT", { dataHash: snapshotHash(full) });
@@ -544,7 +544,7 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
   const full = await getRequestForUser(id, user);
   const denied = actionDeniedReason("APPROVE", actor(user), full);
   if (denied) throw new ServiceError(denied);
-  if (full.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfen Sie ihn erneut.");
+  if (full.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfe ihn erneut.");
 
   const decidedAt = new Date();
   const dataHash = snapshotHash(full);
@@ -560,7 +560,7 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
 
   await prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
-    if (req.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfen Sie ihn erneut.");
+    if (req.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfe ihn erneut.");
     const doc = await tx.document.create({
       data: { requestId: id, kind: "ANTRAG_FINAL", fileName: `Investitionsantrag_${full.number}_freigegeben.pdf`, mimeType: "application/pdf", size: stored.size, storageKey: stored.storageKey, sha256: stored.sha256, internal: false, uploadedById: user.id },
     });
@@ -569,14 +569,14 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
     });
     await transition(tx, req, "APPROVE", user, { comment: "Freigegeben", data: { lockedAt: decidedAt } });
     await audit(tx, id, user.id, "FREIGEGEBEN", { dataHash, pdfSha256: stored.sha256 });
-    await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wurde freigegeben`, "Die Bestellung wird nun durch den Einkauf vorbereitet.");
-    await notify(tx, [req.assigneeId], id, `Antrag ${req.number} freigegeben`, "Bitte übermitteln Sie den Antrag an den Einkauf.", user.id);
+    await notify(tx, [req.applicantId], id, `Dein Antrag ${req.number} wurde freigegeben`, "Die Bestellung wird nun durch den Einkauf vorbereitet.");
+    await notify(tx, [req.assigneeId], id, `Antrag ${req.number} freigegeben`, "Bitte übermittle den Antrag an den Einkauf.", user.id);
     await notify(tx, await roleUserIds(tx, "EINKAUF"), id, `Freigegebene Investition ${req.number}`, `${req.title} – ${formatEuro(totalOf(full))}`);
   });
 }
 
 export async function decide(id: string, user: SessionUser, decision: "RETURN_FOR_REVISION" | "REJECT", reason: string) {
-  if (!reason.trim()) throw new ServiceError("Bitte geben Sie eine Begründung an.");
+  if (!reason.trim()) throw new ServiceError("Bitte gib eine Begründung an.");
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     await transition(tx, req, decision, user, { comment: reason.trim() });
@@ -589,7 +589,7 @@ export async function decide(id: string, user: SessionUser, decision: "RETURN_FO
     } else {
       // Begründung als für den Antragsteller sichtbare Nachricht dokumentieren
       await tx.comment.create({ data: { requestId: id, authorId: user.id, body: `Der Antrag wurde abgelehnt. Begründung: ${reason.trim()}` } });
-      await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wurde abgelehnt`, reason.trim().slice(0, 300));
+      await notify(tx, [req.applicantId], id, `Dein Antrag ${req.number} wurde abgelehnt`, reason.trim().slice(0, 300));
       await notify(tx, [req.assigneeId], id, `Antrag ${req.number} abgelehnt`, reason.trim().slice(0, 300));
     }
   });
@@ -610,7 +610,7 @@ export async function deferRequest(id: string, user: SessionUser, reason: string
     await tx.comment.create({ data: { requestId: id, authorId: user.id, body: `Der Antrag wurde von der Klinikleitung vorerst zurückgestellt. Das ist keine Ablehnung – der Antrag bleibt dokumentiert und kann jederzeit wieder aufgenommen werden.${note ? `\nBegründung: ${note}` : ""}` } });
     const technik = req.assigneeId ? [req.assigneeId] : await technikUserIds(tx);
     await notify(tx, technik, id, `Antrag ${req.number} zurückgestellt`, `${user.name} hat „${req.title}“ zurückgestellt. Bitte nicht weiterbearbeiten.${note ? ` Begründung: ${note.slice(0, 200)}` : ""}`, user.id);
-    await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wurde zurückgestellt`, "Der Antrag wird vorerst nicht weiterbearbeitet. Das ist keine Ablehnung.", user.id);
+    await notify(tx, [req.applicantId], id, `Dein Antrag ${req.number} wurde zurückgestellt`, "Der Antrag wird vorerst nicht weiterbearbeitet. Das ist keine Ablehnung.", user.id);
   });
 }
 
@@ -623,7 +623,7 @@ export async function reactivateRequest(id: string, user: SessionUser, note: str
     await audit(tx, id, user.id, "WIEDER_AKTIVIERT", { to, note: text });
     const technik = req.assigneeId ? [req.assigneeId] : await technikUserIds(tx);
     await notify(tx, technik, id, `Antrag ${req.number} wieder aktiviert`, `${user.name} hat „${req.title}“ wieder aufgenommen (Status: ${STATUS_LABELS[to]}).`, user.id);
-    await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wird weiterbearbeitet`, "Die Klinikleitung hat den Antrag wieder aufgenommen.", user.id);
+    await notify(tx, [req.applicantId], id, `Dein Antrag ${req.number} wird weiterbearbeitet`, "Die Klinikleitung hat den Antrag wieder aufgenommen.", user.id);
   });
 }
 
@@ -694,7 +694,7 @@ export interface OrderInput {
 }
 
 export async function confirmOrder(id: string, user: SessionUser, input: OrderInput) {
-  if (!input.orderNumber.trim()) throw new ServiceError("Bitte geben Sie die Bestellnummer an.");
+  if (!input.orderNumber.trim()) throw new ServiceError("Bitte gib die Bestellnummer an.");
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     const byTechnik = user.role !== "EINKAUF";

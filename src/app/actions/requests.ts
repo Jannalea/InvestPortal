@@ -18,7 +18,7 @@ const parseQuantity = (v: FormDataEntryValue | null): number => {
   const s = String(v ?? "").trim();
   if (!s) return 1;
   const n = Number(s);
-  if (!Number.isInteger(n) || n < 1 || n > 100000) throw new ServiceError("Bitte geben Sie eine gültige Stückzahl an (ganze Zahl ab 1).");
+  if (!Number.isInteger(n) || n < 1 || n > 100000) throw new ServiceError("Bitte gib eine gültige Stückzahl an (ganze Zahl ab 1).");
   return n;
 };
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -37,7 +37,7 @@ async function run(fn: () => Promise<unknown>, successMessage?: string, path?: s
     if (e instanceof ServiceError) return { ok: false, error: e.message };
     if (e instanceof Error && /Ungültig/.test(e.message)) return { ok: false, error: e.message };
     console.error(e);
-    return { ok: false, error: "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut." };
+    return { ok: false, error: "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut." };
   }
   if (path) revalidatePath(path);
   revalidatePath("/", "layout");
@@ -59,7 +59,7 @@ function requestDepartment(fd: FormData, user: SessionUser, keep?: string | null
   const staff = hasRole(user, "TECHNIK", "KLINIKMANAGEMENT");
   if (!staff && user.department) return user.department;
   const d = departmentFromForm(fd.get("department"), keep);
-  if (d === false) throw new ServiceError("Bitte wählen Sie die (Fach-)Abteilung aus der Liste.");
+  if (d === false) throw new ServiceError("Bitte wähle die (Fach-)Abteilung aus der Liste.");
   return d ?? "";
 }
 
@@ -82,7 +82,7 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
     desiredDeliveryDate: parseDateInput(fd.get("desiredDeliveryDate")),
   };
   if (draft) {
-    if (!input.title) throw new ServiceError("Bitte geben Sie mindestens eine Bezeichnung an, um einen Entwurf zu speichern.");
+    if (!input.title) throw new ServiceError("Bitte gib mindestens eine Bezeichnung an, um einen Entwurf zu speichern.");
     return input;
   }
   const missing = [
@@ -92,7 +92,7 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
     !input.justification && "Begründung",
     !["NIEDRIG", "MITTEL", "HOCH", "KRITISCH"].includes(urgency) && "Dringlichkeit",
   ].filter(Boolean);
-  if (missing.length) throw new ServiceError(`Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`);
+  if (missing.length) throw new ServiceError(`Bitte fülle alle Pflichtfelder aus: ${missing.join(", ")}.`);
   if (input.title.length > 200) throw new ServiceError("Die Bezeichnung ist zu lang (max. 200 Zeichen).");
   const minIssue = minimumInvestmentIssue(input.estimatedPrice);
   if (minIssue) throw new ServiceError(minIssue);
@@ -132,7 +132,7 @@ export async function updateDraftAction(_prev: ActionResult, fd: FormData): Prom
 export async function submitDraftAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   const id = str(fd, "requestId");
-  return run(() => svc.submitDraft(id, user), "Ihr Antrag wurde eingereicht.", `/antraege/${id}`);
+  return run(() => svc.submitDraft(id, user), "Dein Antrag wurde eingereicht.", `/antraege/${id}`);
 }
 
 export async function uploadDocumentsAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -153,7 +153,7 @@ export async function addCommentAction(_prev: ActionResult, fd: FormData): Promi
 export async function takeOverAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   const id = str(fd, "requestId");
-  return run(() => svc.takeOver(id, user), "Sie sind jetzt verantwortlicher Bearbeiter.", `/antraege/${id}`);
+  return run(() => svc.takeOver(id, user), "Du bist jetzt verantwortlicher Bearbeiter.", `/antraege/${id}`);
 }
 
 export async function assignAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -188,7 +188,7 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
     const investmentType = oneOf(fd, "investmentType", INVESTMENT_TYPE_LABELS) as InvestmentType | null;
     const current = await svc.getRequestForUser(id, user);
     const cat = str(fd, "category");
-    if (!(cat in CATEGORY_LABELS)) throw new ServiceError("Bitte wählen Sie einen Fachbereich (Medizintechnik, Betriebstechnik oder IT).");
+    if (!(cat in CATEGORY_LABELS)) throw new ServiceError("Bitte wähle einen Fachbereich (Medizintechnik, Betriebstechnik oder IT).");
     // Kostenmatrix des Formulars: Zeilen × Finanzierungsarten; Zeilensummen und Finanzierungsarten werden abgeleitet
     const split = emptySplit();
     for (const { key } of COST_ROWS) split[key] = [0, 1, 2].map((c) => parseMoney(fd.get(`cost_${key}_${c}`))) as CostSplit[typeof key];
@@ -244,7 +244,7 @@ export async function addCostPositionAction(_prev: ActionResult, fd: FormData): 
   const id = str(fd, "requestId");
   return run(async () => {
     const amount = parseMoney(fd.get("amount"));
-    if (amount === null) throw new ServiceError("Bitte geben Sie einen Betrag an.");
+    if (amount === null) throw new ServiceError("Bitte gib einen Betrag an.");
     await svc.addCostPosition(id, user, str(fd, "label"), amount);
   }, "Kostenposition hinzugefügt.", `/antraege/${id}`);
 }

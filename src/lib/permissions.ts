@@ -134,8 +134,8 @@ export function canComment(actor: Actor, req: RequestRef, internal: boolean): bo
  */
 export function actionDeniedReason(action: WorkflowAction, actor: Actor, req: RequestRef): string | null {
   const def = ACTIONS[action];
-  if (!canViewRequest(actor, req)) return "Sie haben keinen Zugriff auf diesen Antrag.";
-  if (!def.roles.some((r) => hasRole(actor, r))) return `Ihre Rolle ist für „${def.label}“ nicht berechtigt.`;
+  if (!canViewRequest(actor, req)) return "Du hast keinen Zugriff auf diesen Antrag.";
+  if (!def.roles.some((r) => hasRole(actor, r))) return `Deine Rolle ist für „${def.label}“ nicht berechtigt.`;
   if (!def.from.includes(req.status)) return `„${def.label}“ ist im aktuellen Status nicht zulässig.`;
 
   switch (action) {
@@ -150,7 +150,7 @@ export function actionDeniedReason(action: WorkflowAction, actor: Actor, req: Re
       if (req.assigneeId !== actor.id) return "Nur der verantwortliche Bearbeiter kann diese Aktion ausführen.";
       break;
     case "TAKE_OVER":
-      if (req.assigneeId === actor.id) return "Sie sind bereits verantwortlicher Bearbeiter.";
+      if (req.assigneeId === actor.id) return "Du bist bereits verantwortlicher Bearbeiter.";
       break;
     // APPROVE / RETURN_FOR_REVISION / REJECT: nur Klinikmanagement (über die Rolle geprüft) –
     // das Klinikmanagement darf auch über eigene Anträge entscheiden.

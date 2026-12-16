@@ -21,4 +21,4 @@ export function departmentFromForm(v: FormDataEntryValue | null, keep?: string |
   return false;
 }
 
-export const INVALID_DEPARTMENT = "Bitte wählen Sie Ihre Fachabteilung aus der Liste.";
+export const INVALID_DEPARTMENT = "Bitte wähle deine Fachabteilung aus der Liste.";

@@ -10,11 +10,11 @@ export const REQUIRED_OFFER_COUNT = 3;
  */
 export const MIN_INVESTMENT = 1000;
 export const SERVITY_HINT =
-  "Investitionen sind erst ab 1.000 € netto pro Stück möglich. Bitte stellen Sie für Wirtschaftsgüter unter 1.000 € netto pro Stück einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
+  "Investitionen sind erst ab 1.000 € netto pro Stück möglich. Bitte stelle für Wirtschaftsgüter unter 1.000 € netto pro Stück einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
 
 /** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. */
 export function minimumInvestmentIssue(netUnitPrice: number | null | undefined): string | null {
-  if (netUnitPrice === null || netUnitPrice === undefined) return "Bitte geben Sie den geschätzten Nettopreis pro Stück an (Investitionen erst ab 1.000 € netto pro Stück).";
+  if (netUnitPrice === null || netUnitPrice === undefined) return "Bitte gib den geschätzten Nettopreis pro Stück an (Investitionen erst ab 1.000 € netto pro Stück).";
   return netUnitPrice < MIN_INVESTMENT ? SERVITY_HINT : null;
 }
 

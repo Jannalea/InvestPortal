@@ -82,15 +82,15 @@ export const SENT_TO_PURCHASING_STATUSES: readonly RequestStatus[] = ["AN_EINKAU
 export function toApplicantView(status: RequestStatus, statusBeforeHold?: RequestStatus | null): ApplicantView {
   switch (status) {
     case "ENTWURF":
-      return { stepIndex: -1, label: "Entwurf", tone: "neutral", nextStep: "Bitte vervollständigen Sie den Antrag und reichen Sie ihn ein.", rejected: false, actionRequired: true };
+      return { stepIndex: -1, label: "Entwurf", tone: "neutral", nextStep: "Bitte vervollständige den Antrag und reiche ihn ein.", rejected: false, actionRequired: true };
     case "EINGEREICHT":
-      return { stepIndex: 0, label: "Eingereicht", tone: "info", nextStep: "Technik / Medizintechnik / IT übernimmt Ihren Antrag in Kürze.", rejected: false, actionRequired: false };
+      return { stepIndex: 0, label: "Eingereicht", tone: "info", nextStep: "Technik / Medizintechnik / IT übernimmt deinen Antrag in Kürze.", rejected: false, actionRequired: false };
     case "IN_BEARBEITUNG":
     case "ANGEBOTSEINHOLUNG":
     case "UEBERARBEITUNG_ERFORDERLICH":
       return { stepIndex: 1, label: "In Bearbeitung", tone: "progress", nextStep: "Technik / Medizintechnik / IT prüft die Anforderung, holt Angebote ein und erstellt den Investitionsantrag.", rejected: false, actionRequired: false };
     case "RUECKFRAGE_OFFEN":
-      return { stepIndex: 1, label: "Rückfrage offen", tone: "warning", nextStep: "Technik / Medizintechnik / IT hat eine Rückfrage. Bitte beantworten Sie diese im Bereich „Nachrichten“.", rejected: false, actionRequired: true };
+      return { stepIndex: 1, label: "Rückfrage offen", tone: "warning", nextStep: "Technik / Medizintechnik / IT hat eine Rückfrage. Bitte beantworte diese im Bereich „Nachrichten“.", rejected: false, actionRequired: true };
     case "ZUR_FREIGABE":
       return { stepIndex: 2, label: "Zur Freigabe", tone: "primary", nextStep: "Die Klinikleitung prüft den Investitionsantrag und entscheidet über die Freigabe.", rejected: false, actionRequired: false };
     case "FREIGEGEBEN":
@@ -104,7 +104,7 @@ export function toApplicantView(status: RequestStatus, statusBeforeHold?: Reques
     case "ZURUECKGESTELLT":
       return { stepIndex: statusBeforeHold && statusBeforeHold !== "ZURUECKGESTELLT" ? Math.max(0, toApplicantView(statusBeforeHold).stepIndex) : 1, label: "Zurückgestellt", tone: "neutral", nextStep: "Die Klinikleitung hat den Antrag vorerst zurückgestellt. Das ist keine Ablehnung: Der Antrag bleibt dokumentiert und kann jederzeit wieder aufgenommen werden.", rejected: false, onHold: true, actionRequired: false };
     case "ABGELEHNT":
-      return { stepIndex: 2, label: "Abgelehnt", tone: "danger", nextStep: "Der Antrag wurde abgelehnt. Die Begründung finden Sie im Verlauf.", rejected: true, actionRequired: false };
+      return { stepIndex: 2, label: "Abgelehnt", tone: "danger", nextStep: "Der Antrag wurde abgelehnt. Die Begründung findest du im Verlauf.", rejected: true, actionRequired: false };
   }
 }
 
