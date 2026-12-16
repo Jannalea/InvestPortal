@@ -9,10 +9,10 @@ import { Alert } from "./Card";
 
 type Variant = Parameters<typeof buttonClass>[0];
 
-export function SubmitButton({ children, variant = "primary", size = "md", className, name, value, pendingText, formNoValidate, title }: { title?: string; children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; className?: string; name?: string; value?: string; pendingText?: string; formNoValidate?: boolean }) {
+export function SubmitButton({ children, variant = "primary", size = "md", className, name, value, pendingText, formNoValidate, title, disabled }: { disabled?: boolean; title?: string; children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; className?: string; name?: string; value?: string; pendingText?: string; formNoValidate?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={name} value={value} disabled={pending} formNoValidate={formNoValidate} title={title} className={buttonClass(variant, size, className)}>
+    <button type="submit" name={name} value={value} disabled={pending || disabled} formNoValidate={formNoValidate} title={title} className={buttonClass(variant, size, className)}>
       {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
       {pending && pendingText ? pendingText : children}
     </button>

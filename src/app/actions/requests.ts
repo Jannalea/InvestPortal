@@ -8,6 +8,7 @@ import { hasRole } from "@/lib/roles";
 import { departmentFromForm } from "@/lib/services/departments";
 import { ServiceError } from "@/lib/services/errors";
 import * as svc from "@/lib/services/requests";
+import { minimumInvestmentIssue } from "@/lib/rules";
 import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, parseDateInput, parseMoney } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
@@ -84,6 +85,8 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
   ].filter(Boolean);
   if (missing.length) throw new ServiceError(`Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`);
   if (input.title.length > 200) throw new ServiceError("Die Bezeichnung ist zu lang (max. 200 Zeichen).");
+  const minIssue = minimumInvestmentIssue(input.estimatedPrice);
+  if (minIssue) throw new ServiceError(minIssue);
   return input;
 }
 

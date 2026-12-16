@@ -8,7 +8,7 @@ import { actionDeniedReason, canDeleteDocument, canEditDraft, canEditTechnikData
 import { resolveTransition, ACTIONS, type WorkflowAction } from "@/lib/workflow/transitions";
 import { SENT_TO_PURCHASING_STATUSES, STATUS_LABELS } from "@/lib/workflow/status";
 import { effectiveRoles, hasRole } from "@/lib/roles";
-import { approvalReadinessIssues, formatRequestNumber } from "@/lib/rules";
+import { approvalReadinessIssues, formatRequestNumber, minimumInvestmentIssue } from "@/lib/rules";
 import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
 import type { PdfAttachment } from "@/lib/pdf/types";
@@ -177,6 +177,9 @@ async function submitInTx(tx: Tx, req: RequestRow, user: SessionUser) {
   if (![req.title, req.department, req.justification].every((v) => v?.trim())) {
     throw new ServiceError("Bitte füllen Sie vor dem Einreichen alle Pflichtfelder aus (Geräteart, Abteilung, Begründung, Dringlichkeit).");
   }
+  // Unter 1.000 € ist keine Investition möglich – Bestellung über Servity
+  const minIssue = minimumInvestmentIssue(toNumber(req.estimatedPrice));
+  if (minIssue) throw new ServiceError(minIssue);
   const now = new Date();
   await transition(tx, req, "SUBMIT", user, { data: { submittedAt: now, requestDate: now } });
   await notify(tx, await technikUserIds(tx), req.id, `Neuer Investitionswunsch ${req.number}`, `${req.title} (${req.department}) wurde eingereicht.`, user.id);

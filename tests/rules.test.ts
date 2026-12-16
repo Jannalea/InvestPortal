@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalReadinessIssues, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
+import { approvalReadinessIssues, minimumInvestmentIssue, SERVITY_HINT, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
 import { hashSnapshot, stableStringify } from "@/lib/hash";
 import { columnSums, deriveFromSplit, emptySplit, parseCostSplit, splitFromLegacy } from "@/lib/costs";
 import { parseAddressList, purchasingIdempotencyKey, routeRecipients } from "@/lib/mail/routing";
@@ -60,6 +60,15 @@ describe("Freigabereife nach Formular „Bedarfsmeldung / Investitionsanforderun
   });
   it("verlangt keine Beschreibung mehr (kein Feld des Formulars)", () => {
     expect(approvalReadinessIssues({ ...ready, description: "" })).toEqual([]);
+  });
+});
+
+describe("Mindestbetrag 1.000 €", () => {
+  it("blockiert Beträge unter 1.000 € mit Hinweis auf Servity", () => {
+    expect(minimumInvestmentIssue(999.99)).toContain("Servity");
+    expect(minimumInvestmentIssue(1000)).toBeNull();
+    expect(minimumInvestmentIssue(null)).toContain("geschätzten Preis");
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 800 })).toEqual([SERVITY_HINT]);
   });
 });
 

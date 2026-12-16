@@ -54,15 +54,21 @@ d("Workflow-Integration (Datenbank)", () => {
     return r.id;
   }
 
+  it("Anträge unter 1.000 € können nicht eingereicht werden (Hinweis auf Servity)", async () => {
+    await expect(svc.createRequest(users.app, { title: "Kleingerät", department: "X", description: "", justification: "j", urgency: "NIEDRIG", estimatedPrice: 450, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true)).rejects.toThrow(/Servity/);
+    const draft = await svc.createRequest(users.app, { title: "Kleingerät", department: "X", description: "", justification: "j", urgency: "NIEDRIG", estimatedPrice: 450, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], false);
+    await expect(svc.submitDraft(draft.id, users.app)).rejects.toThrow(/Servity/);
+  });
+
   it("Antragsteller sehen keine fremden Anträge", async () => {
-    const r = await svc.createRequest(users.app, { title: "Privat", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Privat", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await expect(svc.getRequestForUser(r.id, users.other)).rejects.toThrow(/nicht gefunden/);
     await expect(svc.getRequestForUser(r.id, users.ek)).rejects.toThrow(/nicht gefunden/);
     await expect(svc.getRequestForUser(r.id, users.tech)).resolves.toBeTruthy();
   });
 
   it("verhindert die Einreichung zur Freigabe ohne Empfehlung", async () => {
-    const r = await svc.createRequest(users.app, { title: "Unvollständig", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Unvollständig", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, users.tech);
     await expect(svc.submitForApproval(r.id, users.tech, null)).rejects.toThrow(/nicht vollständig/);
   });
@@ -105,7 +111,7 @@ d("Workflow-Integration (Datenbank)", () => {
 
   it("Dokumente können vor der Freigabe gelöscht werden – protokolliert", async () => {
     const file = new File([new Uint8Array([37, 80, 68, 70, 45])], "notiz.pdf", { type: "application/pdf" });
-    const r = await svc.createRequest(users.app, { title: "Liege", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Liege", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.uploadDocuments(r.id, users.app, [{ file, kind: "SONSTIGES" }]);
     const doc = await prisma.document.findFirstOrThrow({ where: { requestId: r.id } });
     await expect(svc.deleteDocument(r.id, users.other, doc.id)).rejects.toThrow();
@@ -125,7 +131,7 @@ d("Workflow-Integration (Datenbank)", () => {
 
     const tech = await prisma.user.create({ data: { email: `tech-${s}@asklepios.test`, name: "Technik Weg", role: "TECHNIK" } });
     const techUser = { id: tech.id, email: tech.email, name: tech.name, role: tech.role, isAdmin: false, department: null, phone: null, jobTitle: null };
-    const r = await svc.createRequest(users.app, { title: "Wagen", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Wagen", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, techUser);
     await expect(deleteUser(admin.id, tech.id)).rejects.toThrow(/zuweisen/);
     await svc.assignTo(r.id, techUser, users.tech.id);
@@ -137,7 +143,7 @@ d("Workflow-Integration (Datenbank)", () => {
   });
 
   it("Rückfrage und Antwort setzen den Status automatisch", async () => {
-    const r = await svc.createRequest(users.app, { title: "Schrank", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(users.app, { title: "Schrank", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await svc.takeOver(r.id, users.tech);
     await svc.askQuestion(r.id, users.tech, "Welche Breite?");
     expect((await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r.id } })).status).toBe("RUECKFRAGE_OFFEN");
@@ -177,7 +183,7 @@ d("Workflow-Integration (Datenbank)", () => {
   it("Kollegen derselben Fachabteilung sehen den Antrag, andere nicht", async () => {
     await prisma.user.updateMany({ where: { id: { in: [users.app.id, users.other.id] } }, data: { department: "Kardiologie" } });
     const app = { ...users.app, department: "Kardiologie" };
-    const r = await svc.createRequest(app, { title: "EKG", department: "Kardiologie", description: "x", justification: "y", urgency: "MITTEL", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    const r = await svc.createRequest(app, { title: "EKG", department: "Kardiologie", description: "x", justification: "y", urgency: "MITTEL", estimatedPrice: 2500, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
     await expect(svc.getRequestForUser(r.id, { ...users.other, department: "Kardiologie" })).resolves.toBeTruthy();
     await expect(svc.getRequestForUser(r.id, { ...users.other, department: "Zentral-OP" })).rejects.toThrow();
     await expect(svc.addComment(r.id, { ...users.other, department: "Kardiologie" }, "Hallo", false)).rejects.toThrow();

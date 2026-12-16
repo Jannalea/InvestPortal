@@ -1,10 +1,10 @@
 import { ClipboardList } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Alert, Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { updateTechnikDataAction } from "@/app/actions/requests";
 import { CATEGORY_KEYS, CATEGORY_LABELS, formatDate, formatEuro, toDateInput, toNumber, URGENCY_LABELS } from "@/lib/format";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
-import { sumMoney } from "@/lib/rules";
+import { MIN_INVESTMENT, SERVITY_HINT, sumMoney } from "@/lib/rules";
 import { COST_ROWS, FUNDING_COLUMNS, INTERNAL_COST_ROWS, columnSums, effectiveSplit, type CostSplit } from "@/lib/costs";
 import type { FullRequest } from "@/lib/services/queries";
 import { supplierAndManufacturer, totalOf } from "@/lib/services/snapshot";
@@ -198,10 +198,12 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               ))}
             </div>
             <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-              <span className="text-ink-500">Summen werden beim Speichern automatisch berechnet.</span>
+              <span className="text-ink-500">Summen werden beim Speichern automatisch berechnet. Investitionen erst ab 1.000 € – darunter Antrag im Servity.</span>
               <span><span className="text-ink-600">Gesamtsumme AEL-Konzern </span><span className="font-bold text-ink-900 tabular-nums">{formatEuro(sumMoney([total, internalSum(r)]))}</span></span>
             </p>
           </Group>
+
+          {total > 0 && total < MIN_INVESTMENT && <Alert tone="warning" title="Unter 1.000 €: kein Investitionsantrag">{SERVITY_HINT}</Alert>}
 
           <Group title="Freigabe der Geräteauswahl">
             <div className="grid gap-4 sm:grid-cols-2">

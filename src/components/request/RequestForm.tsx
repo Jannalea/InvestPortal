@@ -4,6 +4,15 @@ import { Building2, Camera, FileText, Monitor, Paperclip, Stethoscope } from "lu
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import type { ActionResult } from "@/lib/action-result";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
+import { useState } from "react";
+import { parseMoney } from "@/lib/format";
+import { MIN_INVESTMENT, SERVITY_HINT } from "@/lib/rules";
+import { Alert } from "@/components/ui/Card";
+
+/** Geschätzter Preis aus der Eingabe; null bei leerer oder ungültiger Eingabe */
+function priceOf(v: string): number | null {
+  try { return parseMoney(v); } catch { return null; }
+}
 
 export interface RequestFormDefaults {
   requestId?: string;
@@ -55,6 +64,9 @@ function FileField({ name, label, icon, accept, hint }: { name: string; label: s
 }
 
 export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15, chooseDepartment = false }: { action: (p: ActionResult, f: FormData) => Promise<ActionResult>; defaults?: RequestFormDefaults; applicant: { name: string; email: string; department: string | null; phone?: string | null }; maxUploadMb?: number; chooseDepartment?: boolean }) {
+  const [price, setPrice] = useState(defaults.estimatedPrice ?? "");
+  const amount = priceOf(price);
+  const belowMinimum = amount !== null && amount < MIN_INVESTMENT;
   return (
     <ActionForm action={action} className="space-y-6">
       {defaults.requestId && <input type="hidden" name="requestId" value={defaults.requestId} />}
@@ -122,13 +134,18 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
         </fieldset>
       </Section>
 
-      <Section n={3} title="Optionale Angaben">
+      <Section n={3} title="Preis und weitere Angaben">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="estimatedPrice">Geschätzter Preis (€)</label>
-            <input id="estimatedPrice" name="estimatedPrice" inputMode="decimal" defaultValue={defaults.estimatedPrice} className="input" placeholder="z. B. 12.500,00" />
-            <p className="hint">Eine grobe Schätzung genügt.</p>
+            <label className="label" htmlFor="estimatedPrice">Geschätzter Preis (€) *</label>
+            <input id="estimatedPrice" name="estimatedPrice" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={belowMinimum} aria-describedby="price-hint" className="input" placeholder="z. B. 12.500,00" />
+            <p id="price-hint" className="hint">Eine grobe Schätzung genügt. Investitionen sind erst ab 1.000 € möglich.</p>
           </div>
+          {belowMinimum && (
+            <div className="sm:col-span-2" role="alert">
+              <Alert tone="warning" title="Kein Investitionsantrag unter 1.000 €">{SERVITY_HINT}</Alert>
+            </div>
+          )}
           <div>
             <label className="label" htmlFor="desiredDeliveryDate">Gewünschter Liefertermin</label>
             <input id="desiredDeliveryDate" name="desiredDeliveryDate" type="date" defaultValue={defaults.desiredDeliveryDate} className="input" />
@@ -148,7 +165,7 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <SubmitButton variant="secondary" name="intent" value="draft" formNoValidate>Als Entwurf speichern</SubmitButton>
-          <SubmitButton size="lg" name="intent" value="submit" pendingText="Wird eingereicht …">Antrag einreichen</SubmitButton>
+          <SubmitButton size="lg" name="intent" value="submit" pendingText="Wird eingereicht …" disabled={belowMinimum}>Antrag einreichen</SubmitButton>
         </div>
       </div>
     </ActionForm>
