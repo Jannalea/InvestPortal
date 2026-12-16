@@ -36,7 +36,7 @@ const HEAD: Record<Column, string> = {
   total: "Investitionssumme",
 };
 
-export function RequestTable({ rows, columns, simplifiedStatus = false, submittedLabel }: { rows: RequestRow[]; columns: Column[]; simplifiedStatus?: boolean; submittedLabel?: string }) {
+export function RequestTable({ rows, columns, simplifiedStatus = true, submittedLabel }: { rows: RequestRow[]; columns: Column[]; simplifiedStatus?: boolean; submittedLabel?: string }) {
   const status = (s: RequestStatus) => (simplifiedStatus ? <ApplicantStatusBadge status={s} /> : <StatusBadge status={s} />);
   const cell = (r: RequestRow, c: Column) => {
     switch (c) {

@@ -69,7 +69,7 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 - `src/lib/mail/` – `mailer.ts` (Protokoll `EmailLog`, Idempotenz, Retry), `routing.ts` (Testmodus), `transports.ts` (file/smtp/graph-Stub).
 - `src/lib/auth/` – JWT-Cookie-Sitzung, bcrypt, Login-Drosselung, `providers.ts` (Domain-Whitelist, Selbstregistrierung). **Keine Entra ID** – jeder registriert sich selbst mit Passwort.
 - `src/app/actions/` – Server Actions (parsen FormData, rufen Services, geben `ActionResult` zurück).
-- `src/app/(app)/` – Seiten: `antraege` (Meine Investitionen, neu, Detail `[id]`, `[id]/pdf`, `[id]/bearbeiten`), `technik`, `freigaben`, `uebersicht` (Dashboard), `einkauf`, `alle`, `benachrichtigungen`, `email-protokoll`, `admin/benutzer`, `dokumente/[id]` (Download mit Rechteprüfung).
+- `src/app/(app)/` – Seiten: `antraege` (Meine Investitionen + Alle/Fachabteilung, neu, Detail `[id]`, `[id]/pdf`, `[id]/einkauf-mail`, `[id]/bearbeiten`), `technik`, `freigaben`, `uebersicht` (Dashboard), `einkauf` (Bestellstatus), `alle` (Umleitung), `benachrichtigungen`, `admin/benutzer`, `dokumente/[id]` (Download mit Rechteprüfung).
 - `src/components/request/` – Bausteine der Detailansicht (Fortschritt, Daten/Formular, Kosten, Angebote, Nachrichten, Dokumente, Verlauf, Panels für Technik/Entscheidung/Einkauf).
 - `prisma/schema.prisma` – Modelle `User`, `InvestmentRequest`, `CostPosition`, `Offer`, `Document`, `StatusChange`, `Comment`, `Approval`, `Notification`, `EmailLog`, `AuditLog`, `RequestCounter`.
 - `src/lib/storage.ts` – Dateiablage `STORAGE_DRIVER` filesystem | database (Tabelle `StoredBlob`, Standard auf Vercel). Auf Vercel außerdem: Mail-Transport `log`, Uploads 4 MB. Selbstregistrierung überall an.
@@ -81,11 +81,16 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 1. *Antragsteller* (jeder mit `@asklepios.com`, online fest): eigene Anträge anlegen/sehen, Status verfolgen, Dokumente hochladen, Rückfragen beantworten, Verlauf sehen. Sieht zusätzlich **die eingereichten Anträge seiner Fachabteilung** (`User.department`, vereinfachte Ansicht, nur lesend). **Keine internen Inhalte.**
 2. *Technik / Medizintechnik / IT* (so überall beschriftet; ist zugleich Antragsteller): Anträge sehen, übernehmen, anderen zuweisen, Daten bearbeiten, Angebote, Kosten, Rückfragen, PDF, zur Freigabe einreichen. Jeder Antrag hat **einen verantwortlichen Bearbeiter**; nur dieser bearbeitet.
 3. *Klinikmanagement* (Geschäftsführende Direktion oder Klinikmanagement): alles sehen, freigeben, zurückgeben, ablehnen, Dashboard. **Eine einzige berechtigte Person genügt** – keine zweite Unterschrift, **keine Betragsgrenzen**.
-4. *Einkauf* (optional): freigegebene Anträge sehen, Bestellung bestätigen, Bestellnummer, Bestelldatum, Liefertermin, Lieferung bestätigen. Nutzt der Einkauf das Portal nicht, erfasst die **Technik stellvertretend** (wird gekennzeichnet).
+4. *Einkauf*: **nicht im Portal** (Stand 16.12.2026). Der Prozess endet bei **„An Einkauf übermittelt“**: Nach Freigabe öffnen KM oder Technik per Button die E-Mail an `Investitionen.AEV@Asklepios.com` (`EINKAUF_EMAIL`) als Outlook-Entwurf (`.eml` mit PDF, Route `antraege/[id]/einkauf-mail`), Text „Hallo Zusammen, bitte beauftragen Sie den angehängten Investitionsantrag.“, Betreff mit Antragsnummer. **Das Portal versendet nichts.** Erstes Öffnen setzt den Status (`markSentToPurchasing`), erneutes Öffnen ändert nichts. Rolle EINKAUF nur noch für Altkonten.
 - **Administratoren** (`User.isAdmin`, derzeit nur Janna Böhe) haben die Rechte **aller** Rollen (`src/lib/roles.ts`: `hasRole`, `effectiveRoles`) und verwalten Benutzer/Rollen. Selbstregistrierte Konten sind immer Antragsteller; nur Administratoren ändern Rollen.
-- **Einladungen** (`src/app/actions/invite.ts`, `src/lib/invite/`): Admin gibt E-Mail + Rolle ein → Konto ohne Passwort, Token (nur SHA-256 gespeichert, 14 Tage, einmalig) → E-Mail als `.eml` (Outlook-Entwurf, `X-Unsent`), `mailto:` oder Link kopieren → `/einladung/[token]` vergibt Passwort. Token nie ins `EmailLog` schreiben.
+- **Einladungen** (`src/app/actions/invite.ts`, `src/lib/invite/`): Admin gibt E-Mail + Rolle ein → Konto ohne Passwort, Token (nur SHA-256 gespeichert, 14 Tage, einmalig) → nur Button „Im E-Mail-Programm öffnen“ (`mailto:`), **kein automatischer Versand** → `/einladung/[token]` vergibt Passwort. Token nie ins `EmailLog` schreiben.
+- **Benutzer löschen** (Admin, `src/lib/services/users.ts`): ohne Bezug physisch, sonst anonymisiert + `deletedAt` (Name bleibt). Nicht sich selbst; offene Zuständigkeiten vorher umverteilen.
+- **Dokumente löschen** (`deleteDocument`, `canDeleteDocument`): vor „Zur Freigabe“; eigene Uploads bzw. Bearbeiter alle; nie ANTRAG_FINAL/Angebotsdokumente; Audit `DOKUMENT_GELOESCHT`.
+- **Fachabteilungen**: feste Liste `src/config/departments.ts` (Dropdown `DepartmentInput`), Server prüft (`departmentFromForm`).
+- **Übersicht**: „Alle Anträge“ steht unter den eigenen Anträgen auf `/antraege` (#alle) – Staff alles, sonst eigene Fachabteilung; Filter Suche/Status-Gruppe/Fachbereich. Kein Menüpunkt „Alle Anträge“, kein „E-Mail-Protokoll“.
+- **Statusanzeige** überall vereinfacht (`toApplicantView`, `STATUS_GROUPS` in `status.ts`).
 - **Zurückstellen** (`DEFER`/`REACTIVATE`, Status `ZURUECKGESTELLT`, Feld `statusBeforeHold`): nur Klinikmanagement, Begründung optional, **keine Ablehnung**; Technik + Antragsteller werden benachrichtigt; Wieder aktivieren → Status vor dem Zurückstellen.
-- **Fachbereich** je Antrag: Medizintechnik, Betriebstechnik oder IT (Pflichtauswahl beim Anlegen, Technik kann ändern). Listen `/technik`, `/alle` und Dashboard filtern danach (`?fachbereich=`).
+- **Fachbereich** je Antrag: Medizintechnik, Betriebstechnik oder IT (Pflichtauswahl beim Anlegen, Technik kann ändern). Listen `/technik`, „Alle Anträge“ auf `/antraege` und Dashboard filtern danach (`?fachbereich=`).
 - Arbeitsbereich in der Navigation nur für Klinikmanagement (Offene Freigaben) und Technik (zu bearbeitende Anträge); „Neue Investition“ nur als Button auf der Startseite.
 
 **Antragsformular (Antragsteller)** – bewusst einfach. Pflicht: Bezeichnung, Abteilung/Station, Beschreibung, Begründung, Dringlichkeit. Optional: geschätzter Preis, Wunschliefertermin, Foto, Angebot, Dokumente. Name/E-Mail aus dem Konto. **Keine PSP-Elemente/Finanzierung für Antragsteller.**
@@ -96,9 +101,9 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 **Freigabe:** Bestätigungsdialog → Name, Benutzerkennung, Datum/Uhrzeit speichern, Status „Freigegeben“, finale PDF, Schutz gegen unbemerkte Änderungen (Sperre + SHA-256-Hash), nächster Schritt angestoßen. PDF-Vermerk „Digital freigegeben durch: Name / Funktion / Datum Uhrzeit“ – **keine qualifizierte elektronische Signatur, keine wiederverwendbare Unterschriftsgrafik**; Architektur für spätere Signaturlösung vorbereitet. Rückgabe/Ablehnung: **Begründung Pflicht**; Rückgabe → Technik benachrichtigt, Status „Überarbeitung erforderlich“; Ablehnung → Antragsteller informiert.
 
-**Einkauf/E-Mail:** Nach Freigabe E-Mail an Einkauf vorbereiten (Nr., Gegenstand, Abteilung, Summe, Lieferant, PDF). Zentraler E-Mail-Service, **Testmodus nur an Testempfänger**, Versand protokolliert, Fehlschläge sichtbar, **erneuter Versand darf keine Doppelbestellung auslösen**. Outlook-Anbindung vorbereiten. **„An Einkauf übermittelt“ ≠ „Bestellt“.**
+**Einkauf/E-Mail:** Nach Freigabe wird die E-Mail an den Einkauf als Outlook-Entwurf geöffnet und **von der Person selbst versendet** (siehe Rolle 4). Erneutes Öffnen ändert keinen Status (keine Doppelbestellung durch das Portal). Der zentrale E-Mail-Service (`src/lib/mail/`, Testmodus nur an Testempfänger) bleibt für spätere Benachrichtigungen bestehen.
 
-**Status:** Entwurf, Eingereicht, In Bearbeitung, Rückfrage offen, Angebotseinholung, Zur Freigabe, Überarbeitung erforderlich, Freigegeben, Abgelehnt, Zurückgestellt, An Einkauf übermittelt, Bestellt, Lieferung ausstehend, Geliefert, Abgeschlossen. Antragsteller sehen eine vereinfachte Darstellung (Eingereicht → In Bearbeitung durch die Technik → Freigabe durch die Klinikleitung → Bestellung durch den Einkauf → Lieferung durch die Firma). Jede Änderung mit altem/neuem Status, Zeitpunkt, Benutzer, Kommentar. Unzulässige Wechsel verhindern.
+**Status (intern):** Entwurf, Eingereicht, In Bearbeitung, Rückfrage offen, Angebotseinholung, Zur Freigabe, Überarbeitung erforderlich, Freigegeben, Abgelehnt, Zurückgestellt, An Einkauf übermittelt, Bestellt, Lieferung ausstehend, Geliefert, Abgeschlossen. Antragsteller sehen eine vereinfachte Darstellung (Eingereicht → In Bearbeitung durch die Technik → Freigabe durch die Klinikleitung → Bestellung durch den Einkauf → Lieferung durch die Firma). Jede Änderung mit altem/neuem Status, Zeitpunkt, Benutzer, Kommentar. Unzulässige Wechsel verhindern.
 
 **Kommunikation:** chronologischer Nachrichtenbereich je Antrag (Verfasser, Datum, Uhrzeit, Nachricht); **interne Kommentare** nur für Fachpersonal.
 
@@ -106,7 +111,7 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 Umgesetzt und geprüft:
 - Alle oben genannten Funktionen inkl. Dashboard, E-Mail-Protokoll, Benachrichtigungen (in der App), Benutzerverwaltung, Registrierung (nur Domain-Whitelist, Rolle Antragsteller).
-- 65 Tests grün (57 Geschäftsregeln + 8 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
+- 73 Tests grün (Geschäftsregeln + Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
 - E2E-Durchlauf mit Playwright über alle Rollen erfolgreich (Antrag → Übernahme → 3 Angebote → Freigabe → Einkauf → Bestellung), Screenshots Desktop/Mobil geprüft.
 - CI-Workflow `.github/workflows/ci.yml` (Typecheck, Tests, Build mit Postgres-Service).
 

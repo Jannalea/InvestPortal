@@ -11,7 +11,8 @@ import { canPerformAction, canEditTechnikData } from "@/lib/permissions";
 import { formatDate, formatDateTime, formatEuro, toDateInput } from "@/lib/format";
 import { totalOf, preferredSupplier } from "@/lib/services/snapshot";
 import { hasRole } from "@/lib/roles";
-import { STATUS_LABELS } from "@/lib/workflow/status";
+import { SENT_TO_PURCHASING_STATUSES, STATUS_LABELS } from "@/lib/workflow/status";
+import { PurchasingMailButton } from "./PurchasingMailButton";
 
 const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role, isAdmin: u.isAdmin, department: u.department });
 
@@ -205,102 +206,33 @@ export function IntegrityBanner({ status }: { status: { approved: boolean; intac
 }
 
 /** Übermittlung an den Einkauf, Bestellung und Lieferung */
-export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user: SessionUser; emailDraft: { to: string; subject: string; body: string } | null }) {
-  const a = actorOf(user);
-  const can = (x: Parameters<typeof canPerformAction>[0]) => canPerformAction(x, a, r);
-  const hidden = { requestId: r.id };
-  const purchasingMails = r.emails.filter((e) => e.kind.startsWith("EINKAUF"));
-  const failed = purchasingMails.find((e) => e.kind === "EINKAUF_UEBERMITTLUNG" && e.status === "FEHLGESCHLAGEN");
-  const sent = purchasingMails.some((e) => e.kind === "EINKAUF_UEBERMITTLUNG" && e.status === "GESENDET");
-  const afterSend = ["AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
-  const canCopy = afterSend && hasRole(user, "TECHNIK", "KLINIKMANAGEMENT");
-  const showOrderInfo = ["BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
-
-  if (!can("SEND_TO_PURCHASING") && !can("CONFIRM_ORDER") && !can("SET_DELIVERY_DATE") && !can("CONFIRM_DELIVERY") && !showOrderInfo && purchasingMails.length === 0) return null;
+export function PurchasingPanel({ r, user, mail }: { r: FullRequest; user: SessionUser; mail: { to: string; subject: string; body: string } }) {
+  const sent = SENT_TO_PURCHASING_STATUSES.includes(r.status);
+  if (r.status !== "FREIGEGEBEN" && !sent) return null;
+  const canMail = hasRole(user, "TECHNIK", "KLINIKMANAGEMENT");
+  const sentChange = [...r.statusChanges].reverse().find((c) => c.toStatus === "AN_EINKAUF_UEBERMITTELT");
 
   return (
     <Card id="einkauf">
-      <CardHeader icon={<Truck className="h-5 w-5" />} title="Einkauf & Bestellung" description="„An Einkauf übermittelt“ ist noch keine Bestellung." />
-      <CardBody className="space-y-5">
-        {can("SEND_TO_PURCHASING") && emailDraft && (
-          <div className="space-y-3">
-            {failed && <Alert tone="danger" title="Letzter Versand fehlgeschlagen">{failed.error} ({formatDateTime(failed.updatedAt)}, {failed.attempts} Versuch(e))</Alert>}
-            <details className="rounded-xl border border-ink-200 bg-ink-50/60 p-3 text-sm">
-              <summary className="cursor-pointer font-medium text-ink-800">E-Mail-Vorschau an {emailDraft.to}</summary>
-              <div className="mt-2 text-xs text-ink-500">Betreff: {emailDraft.subject}</div>
-              <pre className="mt-2 max-h-64 overflow-auto font-sans text-xs whitespace-pre-wrap text-ink-700">{emailDraft.body}</pre>
-              <div className="mt-2 text-xs text-ink-500">Anhang: freigegebener Investitionsantrag (PDF)</div>
-            </details>
-            <ConfirmActionDialog trigger={<><Mail className="h-4 w-4" />{failed ? "Versand erneut versuchen" : "An Einkauf übermitteln"}</>} triggerClassName="w-full" title="An den Einkauf übermitteln" description="Die E-Mail mit dem freigegebenen Antrag (PDF) wird über den zentralen E-Mail-Service versendet. Der Status wechselt auf „An Einkauf übermittelt“ – dies ist noch keine Bestellung." confirmLabel="Jetzt senden" action={A.sendToPurchasingAction} hidden={{ ...hidden, mode: "initial" }} />
+      <CardHeader icon={<Truck className="h-5 w-5" />} title="Übermittlung an den Einkauf" description="Die E-Mail wird in Outlook geöffnet und von Ihnen selbst versendet." />
+      <CardBody className="space-y-4">
+        {sent ? (
+          <div className="flex items-start gap-2 text-sm text-ink-700">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-600" />
+            <span>An Einkauf übermittelt{sentChange ? <> am {formatDateTime(sentChange.createdAt)} durch {sentChange.user?.name ?? "–"}</> : null}</span>
           </div>
+        ) : (
+          <p className="text-sm text-ink-600">Der Antrag ist freigegeben. Öffnen Sie die vorbereitete E-Mail mit dem freigegebenen Antrag (PDF) als Anhang und senden Sie sie in Outlook ab.</p>
         )}
-
-        {sent && !can("SEND_TO_PURCHASING") && (
-          <div className="flex items-center gap-2 text-sm text-ink-700"><CheckCircle2 className="h-4 w-4 text-success-600" />An den Einkauf übermittelt</div>
-        )}
-
-        {can("CONFIRM_ORDER") && (
-          <ActionForm action={A.confirmOrderAction} className="space-y-3 rounded-xl border border-ink-200 p-4">
-            <input type="hidden" name="requestId" value={r.id} />
-            <div className="text-sm font-semibold text-ink-800">Bestellung bestätigen</div>
-            {user.role !== "EINKAUF" && <p className="text-xs text-ink-500">Stellvertretende Erfassung durch die Technik / Medizintechnik / IT – wird als solche dokumentiert.</p>}
-            <div><label className="label" htmlFor="orderNumber">Bestellnummer *</label><input id="orderNumber" name="orderNumber" required className="input" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="label" htmlFor="orderDate">Bestelldatum</label><input id="orderDate" name="orderDate" type="date" defaultValue={toDateInput(new Date())} className="input" /></div>
-              <div><label className="label" htmlFor="edd">Liefertermin (vorauss.)</label><input id="edd" name="expectedDeliveryDate" type="date" className="input" /></div>
-            </div>
-            <SubmitButton className="w-full"><PackageCheck className="h-4 w-4" />Bestellung bestätigen</SubmitButton>
-          </ActionForm>
-        )}
-
-        {showOrderInfo && (
-          <dl className="grid grid-cols-2 gap-3 rounded-xl bg-ink-50 p-4 text-sm">
-            <div><dt className="text-xs text-ink-500">Bestellnummer</dt><dd className="font-semibold">{r.orderNumber}</dd></div>
-            <div><dt className="text-xs text-ink-500">Bestelldatum</dt><dd className="font-semibold">{formatDate(r.orderDate)}</dd></div>
-            <div><dt className="text-xs text-ink-500">Liefertermin</dt><dd className="font-semibold">{formatDate(r.expectedDeliveryDate)}</dd></div>
-            <div><dt className="text-xs text-ink-500">Geliefert am</dt><dd className="font-semibold">{formatDate(r.deliveredAt)}</dd></div>
-            {r.orderRecordedByTechnik && <div className="col-span-2 text-xs text-ink-500">Bestellung stellvertretend durch die Technik / Medizintechnik / IT erfasst.</div>}
-          </dl>
-        )}
-
-        {can("SET_DELIVERY_DATE") && (
-          <ActionForm action={A.setDeliveryDateAction} className="flex items-end gap-2">
-            <input type="hidden" name="requestId" value={r.id} />
-            <div className="flex-1"><label className="label" htmlFor="sdd">Voraussichtlicher Liefertermin</label><input id="sdd" name="expectedDeliveryDate" type="date" required defaultValue={toDateInput(r.expectedDeliveryDate)} className="input" /></div>
-            <SubmitButton variant="secondary">Speichern</SubmitButton>
-          </ActionForm>
-        )}
-
-        {can("CONFIRM_DELIVERY") && (
-          <ActionForm action={A.confirmDeliveryAction} className="flex items-end gap-2">
-            <input type="hidden" name="requestId" value={r.id} />
-            <div className="flex-1"><label className="label" htmlFor="dlv">Lieferdatum</label><input id="dlv" name="deliveredAt" type="date" defaultValue={toDateInput(new Date())} className="input" /></div>
-            <SubmitButton variant="success">Lieferung bestätigen</SubmitButton>
-          </ActionForm>
-        )}
-
-        {purchasingMails.length > 0 && (
-          <div className="border-t border-ink-100 pt-4">
-            <div className="mb-2 text-sm font-semibold text-ink-800">Versandprotokoll</div>
-            <ul className="space-y-2">
-              {purchasingMails.map((m) => (
-                <li key={m.id} className="flex items-start justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium text-ink-800">{m.isDuplicateCopy ? "Kopie (keine neue Bestellung)" : "Übermittlung an Einkauf"}</div>
-                    <div className="text-ink-500">{formatDateTime(m.sentAt ?? m.updatedAt)} · an {m.actualTo || "–"}{m.testMode ? " · Testmodus" : ""}</div>
-                    {m.error && <div className="text-danger-700">{m.error}</div>}
-                  </div>
-                  <Badge tone={m.status === "GESENDET" ? "success" : m.status === "FEHLGESCHLAGEN" ? "danger" : "warning"}>{m.status === "GESENDET" ? "gesendet" : m.status === "FEHLGESCHLAGEN" ? "fehlgeschlagen" : "ausstehend"}</Badge>
-                </li>
-              ))}
-            </ul>
-            {canCopy && (
-              <div className="mt-3">
-                <ConfirmActionDialog trigger={<><AlertTriangle className="h-4 w-4" />Kopie erneut senden</>} triggerVariant="ghost" triggerSize="sm" title="Kopie an den Einkauf senden" description="Es wird eine als „KOPIE – KEINE NEUE BESTELLUNG“ gekennzeichnete E-Mail versendet. Der Status ändert sich nicht." confirmLabel="Kopie senden" action={A.sendToPurchasingAction} hidden={{ ...hidden, mode: "copy" }} />
-              </div>
-            )}
-          </div>
-        )}
+        <details className="rounded-xl border border-ink-200 bg-ink-50/60 p-3 text-sm">
+          <summary className="cursor-pointer font-medium text-ink-800">E-Mail-Vorschau</summary>
+          <div className="mt-2 text-xs text-ink-500">An: {mail.to}</div>
+          <div className="mt-1 text-xs text-ink-500">Betreff: {mail.subject}</div>
+          <pre className="mt-2 font-sans text-xs whitespace-pre-wrap text-ink-700">{mail.body}</pre>
+          <div className="mt-2 text-xs text-ink-500">Anhang: freigegebener Investitionsantrag (PDF)</div>
+        </details>
+        {canMail && <PurchasingMailButton requestId={r.id} alreadySent={sent} />}
+        {canMail && !sent && <p className="text-xs text-ink-500">Mit dem Öffnen wechselt der Status auf „An Einkauf übermittelt“. Das Portal versendet selbst keine E-Mail.</p>}
       </CardBody>
     </Card>
   );

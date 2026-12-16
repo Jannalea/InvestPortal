@@ -1,4 +1,4 @@
-import { CalendarClock, CircleDot, FileText, MessageCircleQuestion, Package, Send } from "lucide-react";
+import { CircleCheckBig, CircleDot, FileText, MessageCircleQuestion, Send, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { Card, CardBody, Alert } from "@/components/ui/Card";
 import { ApplicantStatusBadge } from "@/components/ui/StatusBadge";
@@ -27,7 +27,8 @@ function Fact({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
 export function ApplicantOverview({ r }: { r: FullRequest }) {
   const view = toApplicantView(r.status, r.statusBeforeHold);
   const openQuestion = [...r.comments].reverse().find((c) => c.isQuestion && !c.answeredAt);
-  const ordered = ["BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
+  const approvedAt = [...r.approvals].reverse().find((a) => a.decision === "FREIGEGEBEN")?.decidedAt ?? null;
+  const sentAt = r.statusChanges.find((c) => c.toStatus === "AN_EINKAUF_UEBERMITTELT")?.createdAt ?? null;
   const estimated = toNumber(r.estimatedPrice);
 
   return (
@@ -68,8 +69,8 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Fact icon={<CircleDot className="h-5 w-5" />} label="Status" value={<ApplicantStatusBadge status={r.status} />} />
         <Fact icon={<Send className="h-5 w-5" />} label="Eingereicht am" value={formatDate(r.submittedAt)} sub={r.submittedAt ? formatDateTime(r.submittedAt) : "noch nicht eingereicht"} />
-        <Fact icon={<Package className="h-5 w-5" />} label="Bestellt?" value={ordered ? "Ja" : "Noch nicht"} sub={ordered && r.orderDate ? `am ${formatDate(r.orderDate)}` : undefined} />
-        <Fact icon={<CalendarClock className="h-5 w-5" />} label="Liefertermin" value={r.deliveredAt ? `Geliefert ${formatDate(r.deliveredAt)}` : r.expectedDeliveryDate ? formatDate(r.expectedDeliveryDate) : "Noch offen"} sub={r.expectedDeliveryDate && !r.deliveredAt ? "voraussichtlich" : undefined} />
+        <Fact icon={<CircleCheckBig className="h-5 w-5" />} label="Freigegeben" value={approvedAt ? formatDate(approvedAt) : "Noch nicht"} />
+        <Fact icon={<ShoppingCart className="h-5 w-5" />} label="An Einkauf übermittelt" value={sentAt ? formatDate(sentAt) : "Noch nicht"} sub={sentAt ? "Beauftragung durch den Einkauf" : undefined} />
       </div>
 
       <div className={view.rejected ? "rounded-2xl border border-danger-200 bg-danger-50 p-5" : view.onHold ? "rounded-2xl border border-ink-200 bg-ink-50 p-5" : "rounded-2xl border border-brand-200 bg-brand-50/70 p-5"}>

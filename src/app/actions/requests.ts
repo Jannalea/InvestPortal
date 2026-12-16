@@ -272,37 +272,16 @@ export async function reactivateAction(_prev: ActionResult, fd: FormData): Promi
   return run(() => svc.reactivateRequest(id, user, opt(fd, "reason")), "Der Antrag wurde wieder aktiviert.", `/antraege/${id}`);
 }
 
+export async function deleteDocumentAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.deleteDocument(id, user, str(fd, "documentId")), "Das Dokument wurde gelöscht.", `/antraege/${id}`);
+}
+
 // --- Einkauf -----------------------------------------------------------------
 
 export async function sendToPurchasingAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   const id = str(fd, "requestId");
-  const mode = fd.get("mode") === "copy" ? "copy" : "initial";
-  return run(() => svc.sendToPurchasing(id, user, mode), mode === "copy" ? "Kopie wurde versendet (keine neue Bestellung)." : "Der Antrag wurde an den Einkauf übermittelt.", `/antraege/${id}`);
-}
-
-export async function confirmOrderAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  const id = str(fd, "requestId");
-  return run(
-    () => svc.confirmOrder(id, user, { orderNumber: str(fd, "orderNumber"), orderDate: parseDateInput(fd.get("orderDate")), expectedDeliveryDate: parseDateInput(fd.get("expectedDeliveryDate")) }),
-    "Bestellung bestätigt.",
-    `/antraege/${id}`,
-  );
-}
-
-export async function setDeliveryDateAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  const id = str(fd, "requestId");
-  return run(async () => {
-    const date = parseDateInput(fd.get("expectedDeliveryDate"));
-    if (!date) throw new ServiceError("Bitte geben Sie einen Liefertermin an.");
-    await svc.setDeliveryDate(id, user, date);
-  }, "Liefertermin gespeichert.", `/antraege/${id}`);
-}
-
-export async function confirmDeliveryAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  const id = str(fd, "requestId");
-  return run(() => svc.confirmDelivery(id, user, parseDateInput(fd.get("deliveredAt"))), "Lieferung bestätigt.", `/antraege/${id}`);
+  return run(() => svc.markSentToPurchasing(id, user), "Status „An Einkauf übermittelt“ gesetzt. Bitte die geöffnete E-Mail in Outlook prüfen und selbst versenden.", `/antraege/${id}`);
 }

@@ -3,32 +3,33 @@ import { requireRole } from "@/lib/auth/session";
 import { listRequests } from "@/lib/services/lists";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/ui/Card";
 import { RequestTable } from "@/components/request/RequestTable";
+import { SENT_TO_PURCHASING_STATUSES } from "@/lib/workflow/status";
+import { purchasingAddress } from "@/lib/services/requests";
 
-export const metadata = { title: "Einkauf" };
+export const metadata = { title: "Bestellstatus" };
 
+/**
+ * Bestellstatus: Der Prozess im Portal endet mit „An Einkauf übermittelt“.
+ * Die Beauftragung erfolgt durch den Einkauf außerhalb des Portals.
+ */
 export default async function PurchasingPage() {
-  const user = await requireRole("EINKAUF", "TECHNIK", "KLINIKMANAGEMENT");
-  const [toOrder, ordered, done] = await Promise.all([
-    listRequests({ status: { in: ["FREIGEGEBEN", "AN_EINKAUF_UEBERMITTELT"] } }, { updatedAt: "asc" }),
-    listRequests({ status: { in: ["BESTELLT", "LIEFERUNG_AUSSTEHEND"] } }),
-    listRequests({ status: { in: ["GELIEFERT", "ABGESCHLOSSEN"] } }),
+  await requireRole("TECHNIK", "KLINIKMANAGEMENT");
+  const [approved, sent] = await Promise.all([
+    listRequests({ status: "FREIGEGEBEN" }, { updatedAt: "asc" }),
+    listRequests({ status: { in: [...SENT_TO_PURCHASING_STATUSES] } }),
   ]);
-  const cols = ["number", "title", "department", "status", "total", "updatedAt"] as const;
+  const cols = ["number", "title", "category", "department", "status", "total", "updatedAt"] as const;
   return (
     <>
-      <PageHeader eyebrow={user.role === "EINKAUF" ? "Einkauf" : "Bestellstatus"} title={user.role === "EINKAUF" ? "Freigegebene Investitionen" : "Bestellstatus"} description={user.role === "EINKAUF" ? "Bestellungen bestätigen, Bestellnummern und Liefertermine erfassen, Lieferungen bestätigen." : "Solange der Einkauf das Portal nicht nutzt, kann die Technik / Medizintechnik / IT den Bestellstatus stellvertretend und nachvollziehbar erfassen."} />
+      <PageHeader title="Bestellstatus" description={`Freigegebene Anträge werden per E-Mail aus Outlook an den Einkauf (${purchasingAddress()}) übermittelt. Öffnen Sie dazu den Antrag und klicken Sie auf „E-Mail an Einkauf in Outlook öffnen“.`} />
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Bestellung ausstehend" description="Freigegeben bzw. an den Einkauf übermittelt – noch nicht bestellt." />
-          {toOrder.length ? <RequestTable rows={toOrder} columns={[...cols]} /> : <EmptyState icon={<ShoppingCart className="h-7 w-7" />} title="Keine offenen Bestellungen" />}
+          <CardHeader title="Freigegeben – an den Einkauf zu übermitteln" description="Die E-Mail an den Einkauf wurde noch nicht geöffnet." />
+          {approved.length ? <RequestTable rows={approved} columns={[...cols]} /> : <EmptyState icon={<ShoppingCart className="h-7 w-7" />} title="Keine offenen Übermittlungen" />}
         </Card>
         <Card>
-          <CardHeader title="Bestellt – Lieferung ausstehend" />
-          {ordered.length ? <RequestTable rows={ordered} columns={[...cols]} /> : <EmptyState title="Keine laufenden Bestellungen" />}
-        </Card>
-        <Card>
-          <CardHeader title="Geliefert / abgeschlossen" />
-          {done.length ? <RequestTable rows={done} columns={[...cols]} /> : <EmptyState title="Noch keine Lieferungen" />}
+          <CardHeader title="An Einkauf übermittelt" description="Die Beauftragung erfolgt durch den Einkauf." />
+          {sent.length ? <RequestTable rows={sent} columns={[...cols]} /> : <EmptyState title="Noch keine Anträge übermittelt" />}
         </Card>
       </div>
     </>

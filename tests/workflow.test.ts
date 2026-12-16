@@ -72,8 +72,8 @@ describe("Statusübergänge", () => {
 
 describe("Sicht des Antragstellers", () => {
   it("fasst interne Zwischenstatus zusammen", () => {
-    expect(toApplicantView("ANGEBOTSEINHOLUNG").label).toBe("In Bearbeitung durch die Technik / Medizintechnik / IT");
-    expect(toApplicantView("UEBERARBEITUNG_ERFORDERLICH").label).toBe("In Bearbeitung durch die Technik / Medizintechnik / IT");
+    expect(toApplicantView("ANGEBOTSEINHOLUNG").label).toBe("In Bearbeitung");
+    expect(toApplicantView("UEBERARBEITUNG_ERFORDERLICH").label).toBe("In Bearbeitung");
     expect(toApplicantView("ANGEBOTSEINHOLUNG").stepIndex).toBe(1);
   });
 
@@ -129,5 +129,14 @@ describe("Zurückstellen durch das Klinikmanagement", () => {
   it("zurückgestellte Anträge sind für die Technik nicht bearbeitbar", () => {
     expect(isDataEditable("ZURUECKGESTELLT")).toBe(false);
     expect(availableActions("TECHNIK", "ZURUECKGESTELLT")).toEqual([]);
+  });
+});
+
+describe("Schlanke Statusdarstellung", () => {
+  it("endet bei „An Einkauf übermittelt“", () => {
+    expect(toApplicantView("FREIGEGEBEN").label).toBe("Freigegeben");
+    for (const s of ["AN_EINKAUF_UEBERMITTELT", "BESTELLT", "GELIEFERT", "ABGESCHLOSSEN"] as RequestStatus[]) {
+      expect(toApplicantView(s)).toMatchObject({ label: "An Einkauf übermittelt", stepIndex: 5 });
+    }
   });
 });

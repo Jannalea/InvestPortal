@@ -1,13 +1,15 @@
-import { Download, FileText, Image as ImageIcon, Lock, Paperclip, ShieldCheck } from "lucide-react";
+import { Download, FileText, Image as ImageIcon, Lock, Paperclip, ShieldCheck, Trash2 } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { uploadDocumentsAction } from "@/app/actions/requests";
+import { deleteDocumentAction, uploadDocumentsAction } from "@/app/actions/requests";
+import { ConfirmActionDialog } from "@/components/ui/Dialog";
+import { canDeleteDocument, type Actor } from "@/lib/permissions";
 import { DOCUMENT_KIND_LABELS, formatDateTime } from "@/lib/format";
 import type { FullRequest } from "@/lib/services/queries";
 
 const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-export function Documents({ request, showInternal, canUpload }: { request: FullRequest; showInternal: boolean; canUpload: boolean }) {
+export function Documents({ request, showInternal, canUpload, actor }: { request: FullRequest; showInternal: boolean; canUpload: boolean; actor: Actor }) {
   const docs = request.documents.filter((d) => showInternal || !d.internal).sort((a, b) => (a.kind === "ANTRAG_FINAL" ? -1 : b.kind === "ANTRAG_FINAL" ? 1 : 0));
   return (
     <Card id="dokumente">
@@ -32,6 +34,20 @@ export function Documents({ request, showInternal, canUpload }: { request: FullR
                 <a href={`/dokumente/${d.id}?download=1`} className="rounded-lg p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={`${d.fileName} herunterladen`}>
                   <Download className="h-4 w-4" />
                 </a>
+                {canDeleteDocument(actor, request, { uploadedById: d.uploadedById, kind: d.kind, linked: Boolean(d.offer || d.approval) }) && (
+                  <ConfirmActionDialog
+                    trigger={<Trash2 className="h-4 w-4" aria-label={`${d.fileName} löschen`} />}
+                    triggerVariant="ghost"
+                    triggerSize="sm"
+                    triggerClassName="px-2! text-ink-400 hover:text-danger-700"
+                    title="Dokument löschen"
+                    description={<>Soll „{d.fileName}“ wirklich gelöscht werden? Die Löschung wird im Verlauf dokumentiert.</>}
+                    confirmLabel="Löschen"
+                    confirmVariant="danger"
+                    action={deleteDocumentAction}
+                    hidden={{ requestId: request.id, documentId: d.id }}
+                  />
+                )}
               </li>
             ))}
           </ul>

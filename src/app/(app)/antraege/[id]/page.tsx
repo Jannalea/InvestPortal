@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, FileSearch } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { getRequestForUser, integrityStatus, purchasingEmailDraft, readinessIssues } from "@/lib/services/requests";
+import { getRequestForUser, integrityStatus, purchasingMail, readinessIssues } from "@/lib/services/requests";
 import { NotFoundError } from "@/lib/services/errors";
 import { canEditTechnikData, canUploadDocument, canViewInternal, isStaffActor } from "@/lib/permissions";
 import { Alert } from "@/components/ui/Card";
@@ -57,7 +57,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
         <div className="grid gap-6 xl:grid-cols-5">
           <div className="space-y-6 xl:col-span-3">
             <Comments request={r} currentUserId={user.id} showInternal={false} canWrite={isApplicant && r.status !== "ENTWURF" && r.status !== "ABGELEHNT" && r.status !== "ABGESCHLOSSEN"} canWriteInternal={false} awaitingAnswer={r.status === "RUECKFRAGE_OFFEN"} />
-            <Documents request={r} showInternal={false} canUpload={canUploadDocument(actor, r)} />
+            <Documents request={r} showInternal={false} canUpload={canUploadDocument(actor, r)} actor={actor} />
           </div>
           <div className="xl:col-span-2"><ApplicantHistory request={r} /></div>
         </div>
@@ -75,7 +75,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
   return (
     <div className="space-y-6">
-      <Header r={r} back={hasRole(user, "KLINIKMANAGEMENT") ? "/freigaben" : user.role === "EINKAUF" ? "/einkauf" : "/technik"} />
+      <Header r={r} back={hasRole(user, "KLINIKMANAGEMENT") ? "/freigaben" : hasRole(user, "TECHNIK") ? "/technik" : "/antraege"} />
       {banner}
       <IntegrityBanner status={integrity} />
       {r.status === "UEBERARBEITUNG_ERFORDERLICH" && lastDecision?.decision === "ZURUECKGEGEBEN" && (
@@ -112,7 +112,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           <DecisionPanel r={r} user={user} />
           <HoldPanel r={r} user={user} />
           <TechnikActions r={r} user={user} technicians={technicians} issues={issues} />
-          <PurchasingPanel r={r} user={user} emailDraft={r.status === "FREIGEGEBEN" ? purchasingEmailDraft(r) : null} />
+          <PurchasingPanel r={r} user={user} mail={purchasingMail(r)} />
           <Card>
             <CardBody className="space-y-3 text-sm">
               <div className="flex justify-between gap-2"><span className="text-ink-500">Antragsteller</span><span className="text-right font-medium">{r.applicant.name}</span></div>
@@ -126,7 +126,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               )}
             </CardBody>
           </Card>
-          <Documents request={r} showInternal canUpload={canUploadDocument(actor, r)} />
+          <Documents request={r} showInternal canUpload={canUploadDocument(actor, r)} actor={actor} />
         </aside>
       </div>
     </div>

@@ -1,42 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Copy, Download, Mail, Check, Send } from "lucide-react";
+import { useActionState } from "react";
+import { Mail, Send } from "lucide-react";
 import { inviteUserAction, reinviteUserAction, type InviteResult } from "@/app/actions/invite";
 import { SubmitButton } from "@/components/ui/forms";
 import { Alert } from "@/components/ui/Card";
 import { buttonClass } from "@/components/ui/Button";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
-import { toEml, toMailto, type InvitationMail } from "@/lib/invite/mail";
-import { ROLE_LABELS } from "@/lib/format";
+import { toMailto, type InvitationMail } from "@/lib/invite/mail";
+import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/format";
 
-/** Ergebnis einer Einladung: E-Mail herunterladen (Outlook), im Mailprogramm öffnen oder Link kopieren. */
+/** Ergebnis einer Einladung: E-Mail im E-Mail-Programm (Outlook) öffnen – versendet wird selbst. */
 function InvitationReady({ mail }: { mail: InvitationMail }) {
-  const [copied, setCopied] = useState(false);
-  const download = () => {
-    const blob = new Blob([toEml(mail)], { type: "message/rfc822" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Einladung-InvestPortal-${mail.to.replace(/[^a-z0-9.@_-]/gi, "_")}.eml`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  const copy = async () => {
-    await navigator.clipboard.writeText(mail.link);
-    setCopied(true);
-  };
   return (
     <div className="mt-4 space-y-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-sm">
-      <p className="font-semibold text-ink-900">Einladungs-E-Mail an {mail.to} versenden</p>
-      <p className="text-ink-600">Der persönliche Link ist 14 Tage gültig und wird nur jetzt angezeigt. Er wird nirgends gespeichert.</p>
-      <div className="grid gap-2">
-        <button type="button" onClick={download} className={buttonClass("primary", "md", "w-full whitespace-normal! text-center")}><Download className="h-4 w-4" />E-Mail für Outlook herunterladen</button>
-        <a href={toMailto(mail)} className={buttonClass("secondary", "md", "w-full whitespace-normal! text-center")}><Mail className="h-4 w-4" />Im E-Mail-Programm öffnen</a>
-        <button type="button" onClick={copy} className={buttonClass("secondary", "md", "w-full whitespace-normal! text-center")}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? "Link kopiert" : "Nur Link kopieren"}</button>
-      </div>
+      <p className="font-semibold text-ink-900">Einladung an {mail.to}</p>
+      <p className="text-ink-600">Die E-Mail öffnet sich in Outlook und wird von Ihnen selbst versendet. Der persönliche Link ist 14 Tage gültig.</p>
+      <a href={toMailto(mail)} className={buttonClass("primary", "md", "w-full whitespace-normal! text-center")}><Mail className="h-4 w-4" />Im E-Mail-Programm öffnen</a>
       <details className="text-ink-600">
         <summary className="cursor-pointer font-medium text-brand-700">Vorschau der E-Mail</summary>
         <div className="mt-2 rounded-lg bg-white p-3">
@@ -54,7 +34,7 @@ function Feedback({ state }: { state: InviteResult }) {
   return <div className="mb-4"><Alert tone="success">{state.message}</Alert></div>;
 }
 
-export function InviteForm({ departments }: { departments: string[] }) {
+export function InviteForm() {
   const [state, action] = useActionState(inviteUserAction, null);
   return (
     <div>
@@ -64,11 +44,11 @@ export function InviteForm({ departments }: { departments: string[] }) {
         <div>
           <label className="label" htmlFor="inv-role">Rolle *</label>
           <select id="inv-role" name="role" defaultValue="ANTRAGSTELLER" className="input">
-            {Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {ASSIGNABLE_ROLES.map((v) => <option key={v} value={v}>{ROLE_LABELS[v]}</option>)}
           </select>
         </div>
         <div><label className="label" htmlFor="inv-name">Name</label><input id="inv-name" name="name" className="input" placeholder="wird sonst aus der E-Mail-Adresse abgeleitet" /></div>
-        <DepartmentInput id="inv-department" suggestions={departments} required={false} />
+        <DepartmentInput id="inv-department" required={false} hint={false} />
         <div><label className="label" htmlFor="inv-job">Funktion</label><input id="inv-job" name="jobTitle" className="input" placeholder="z. B. Geschäftsführende Direktion" /></div>
         <SubmitButton className="w-full"><Send className="h-4 w-4" />Einladung erstellen</SubmitButton>
       </form>

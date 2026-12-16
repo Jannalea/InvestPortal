@@ -103,6 +103,24 @@ export function canUploadDocument(actor: Actor, req: RequestRef): boolean {
   return isOwner(actor, req) && APPLICANT_UPLOAD_STATUSES.includes(req.status);
 }
 
+export interface DocumentRef {
+  uploadedById: string;
+  kind: string;
+  /** Dokument gehört zu einem Angebot oder zur Freigabe */
+  linked: boolean;
+}
+
+/**
+ * Darf ein hochgeladenes Dokument gelöscht werden?
+ * Nur solange Uploads erlaubt sind (vor „Zur Freigabe“), nie die freigegebene PDF und nie Angebotsdokumente
+ * (diese hängen am Angebot). Antragsteller löschen eigene Uploads, der verantwortliche Bearbeiter alle.
+ */
+export function canDeleteDocument(actor: Actor, req: RequestRef, doc: DocumentRef): boolean {
+  if (doc.kind === "ANTRAG_FINAL" || doc.linked) return false;
+  if (!canUploadDocument(actor, req)) return false;
+  return doc.uploadedById === actor.id || canEditTechnikData(actor, req);
+}
+
 export function canComment(actor: Actor, req: RequestRef, internal: boolean): boolean {
   if (!canViewRequest(actor, req)) return false;
   if (internal) return isStaffActor(actor);

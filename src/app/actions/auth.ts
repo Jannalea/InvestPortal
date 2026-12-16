@@ -10,7 +10,7 @@ import { isAllowedEmail } from "@/lib/rules";
 import type { ActionResult } from "@/lib/action-result";
 import type { Role } from "@/generated/prisma/enums";
 import { homePathFor } from "@/lib/auth/home";
-import { cleanDepartment } from "@/lib/services/departments";
+import { departmentFromForm, INVALID_DEPARTMENT } from "@/lib/services/departments";
 
 function safeNext(next: FormDataEntryValue | null, role: Role): string {
   const s = String(next ?? "");
@@ -44,14 +44,15 @@ export async function loginAction(_prev: ActionResult, formData: FormData): Prom
 export async function registerAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const department = cleanDepartment(formData.get("department"));
+  const department = departmentFromForm(formData.get("department"));
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const password = String(formData.get("password") ?? "");
   const password2 = String(formData.get("password2") ?? "");
 
   if (!registrationEnabled()) return { ok: false, error: "Die Selbstregistrierung ist deaktiviert. Bitte wenden Sie sich an den Administrator." };
   if (name.length < 3) return { ok: false, error: "Bitte geben Sie Ihren vollständigen Namen an." };
-  if (!department) return { ok: false, error: "Bitte geben Sie Ihre Fachabteilung an." };
+  if (department === false) return { ok: false, error: INVALID_DEPARTMENT };
+  if (!department) return { ok: false, error: "Bitte wählen Sie Ihre Fachabteilung aus." };
   if (!isAllowedEmail(email, allowedEmailDomains())) return { ok: false, error: `Registrierung nur mit berechtigter dienstlicher E-Mail-Adresse (${allowedEmailDomains().map((d) => "@" + d).join(", ")}).` };
   const pwIssue = passwordPolicyIssue(password);
   if (pwIssue) return { ok: false, error: pwIssue };

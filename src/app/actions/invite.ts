@@ -9,7 +9,7 @@ import { hashPassword, passwordPolicyIssue } from "@/lib/auth/password";
 import { allowedEmailDomains } from "@/lib/auth/providers";
 import { homePathFor } from "@/lib/auth/home";
 import { isAllowedEmail } from "@/lib/rules";
-import { cleanDepartment } from "@/lib/services/departments";
+import { departmentFromForm, INVALID_DEPARTMENT } from "@/lib/services/departments";
 import { createInviteToken } from "@/lib/invite/token";
 import { findInvitation } from "@/lib/invite/lookup";
 import { buildInvitationMail, nameFromEmail, type InvitationMail } from "@/lib/invite/mail";
@@ -41,10 +41,11 @@ export async function inviteUserAction(_p: InviteResult, fd: FormData): Promise<
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const role = String(fd.get("role")) as Role;
   const name = String(fd.get("name") ?? "").trim() || nameFromEmail(email);
-  const department = cleanDepartment(fd.get("department"));
+  const department = departmentFromForm(fd.get("department"));
   const jobTitle = String(fd.get("jobTitle") ?? "").trim() || null;
   if (!isAllowedEmail(email, allowedEmailDomains())) return { ok: false, error: `Einladungen nur an dienstliche Adressen (${allowedEmailDomains().map((d) => "@" + d).join(", ")}).` };
   if (!ROLES.includes(role)) return { ok: false, error: "Bitte wählen Sie eine Rolle." };
+  if (department === false) return { ok: false, error: INVALID_DEPARTMENT };
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing?.passwordHash) return { ok: false, error: "Für diese E-Mail-Adresse existiert bereits ein aktives Konto. Rolle bitte in der Liste ändern." };
@@ -73,11 +74,12 @@ export async function acceptInvitationAction(_p: ActionResult, fd: FormData): Pr
   const user = await findInvitation(token);
   if (!user) return { ok: false, error: "Der Einladungslink ist ungültig oder abgelaufen. Bitte fordern Sie eine neue Einladung an." };
   const name = String(fd.get("name") ?? "").trim();
-  const department = cleanDepartment(fd.get("department"));
+  const department = departmentFromForm(fd.get("department"), user.department);
   const phone = String(fd.get("phone") ?? "").trim() || null;
   const password = String(fd.get("password") ?? "");
   if (name.length < 3) return { ok: false, error: "Bitte geben Sie Ihren vollständigen Namen an." };
-  if (!department) return { ok: false, error: "Bitte geben Sie Ihre Fachabteilung an." };
+  if (department === false) return { ok: false, error: INVALID_DEPARTMENT };
+  if (!department) return { ok: false, error: "Bitte wählen Sie Ihre Fachabteilung aus." };
   const issue = passwordPolicyIssue(password);
   if (issue) return { ok: false, error: issue };
   if (password !== String(fd.get("password2") ?? "")) return { ok: false, error: "Die Passwörter stimmen nicht überein." };

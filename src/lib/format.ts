@@ -57,4 +57,6 @@ export const CATEGORY_KEYS = Object.keys(CATEGORY_LABELS) as (keyof typeof CATEG
 export const URGENCY_LABELS = { NIEDRIG: "Niedrig", MITTEL: "Mittel", HOCH: "Hoch", KRITISCH: "Kritisch" } as const;
 export const INVESTMENT_TYPE_LABELS = { ERSATZBESCHAFFUNG: "Ersatzbeschaffung", NEUANSCHAFFUNG: "Neuanschaffung", ERWEITERUNG: "Erweiterung" } as const;
 export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik / Medizintechnik / IT", KLINIKMANAGEMENT: "Klinikmanagement", EINKAUF: "Einkauf" } as const;
+/** Rollen, die vergeben werden können – der Einkauf ist (noch) nicht im Portal. */
+export const ASSIGNABLE_ROLES = ["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT"] as const;
 export const DOCUMENT_KIND_LABELS = { FOTO: "Foto", ANGEBOT: "Angebot", SONSTIGES: "Dokument", ANTRAG_FINAL: "Freigegebener Investitionsantrag" } as const;

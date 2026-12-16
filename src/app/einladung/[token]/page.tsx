@@ -3,7 +3,6 @@ import { Logo } from "@/components/layout/Logo";
 import { Alert } from "@/components/ui/Card";
 import { ROLE_LABELS } from "@/lib/format";
 import { findInvitation } from "@/lib/invite/lookup";
-import { departmentSuggestions } from "@/lib/services/departments";
 import { AcceptInviteForm } from "./AcceptInviteForm";
 
 export const metadata = { title: "Einladung annehmen", robots: { index: false } };
@@ -31,7 +30,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
               Sie wurden als <strong>{ROLE_LABELS[user.role]}</strong> eingeladen ({user.email}). Bitte prüfen Sie Ihre Angaben und vergeben Sie Ihr persönliches Passwort.
             </p>
             <div className="mt-8">
-              <AcceptInviteForm token={token} name={user.name} department={user.department} phone={user.phone} departments={await departmentSuggestions()} />
+              <AcceptInviteForm token={token} name={user.name} department={user.department} phone={user.phone} />
             </div>
           </>
         )}

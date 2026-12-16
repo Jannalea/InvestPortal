@@ -80,27 +80,57 @@ d("Workflow-Integration (Datenbank)", () => {
     await expect(svc.addCostPosition(id, users.tech, "Nachtrag", 10)).rejects.toThrow(/verantwortliche Bearbeiter/);
   });
 
-  it("Übermittlung an den Einkauf ist keine Bestellung und kann nicht doppelt ausgelöst werden", async () => {
+  it("Übermittlung an den Einkauf setzt den Status einmalig und versendet nichts", async () => {
     const id = await readyForApproval();
     const v = (await prisma.investmentRequest.findUniqueOrThrow({ where: { id } })).version;
+    await expect(svc.markSentToPurchasing(id, users.tech)).rejects.toThrow(); // erst nach Freigabe
     await svc.approve(id, users.km, v);
-    await svc.sendToPurchasing(id, users.tech, "initial");
-    let r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
+    expect(await svc.markSentToPurchasing(id, users.tech)).toEqual({ changed: true });
+    expect(await svc.markSentToPurchasing(id, users.km)).toEqual({ changed: false }); // erneutes Öffnen
+    const r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
     expect(r.status).toBe("AN_EINKAUF_UEBERMITTELT");
-    await expect(svc.sendToPurchasing(id, users.tech, "initial")).rejects.toThrow();
-    await svc.sendToPurchasing(id, users.tech, "copy");
-    r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
-    expect(r.status).toBe("AN_EINKAUF_UEBERMITTELT");
-    const mails = await prisma.emailLog.findMany({ where: { requestId: id } });
-    expect(mails).toHaveLength(2);
-    expect(mails.every((m) => m.actualTo === "test@asklepios.test")).toBe(true);
-    expect(mails.filter((m) => m.isDuplicateCopy)).toHaveLength(1);
-
-    await svc.confirmOrder(id, users.ek, { orderNumber: "4500000001", orderDate: null, expectedDeliveryDate: null });
-    r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
-    expect(r.status).toBe("BESTELLT");
+    expect(await prisma.emailLog.count({ where: { requestId: id } })).toBe(0);
+    const { eml, fileName } = await svc.purchasingEml(id, users.km);
+    expect(fileName).toContain(r.number);
+    expect(eml).toContain(`To: ${svc.purchasingAddress()}`);
+    expect(eml).toContain("X-Unsent: 1");
+    expect(eml).toContain("application/pdf");
+    await expect(svc.purchasingEml(id, users.app)).rejects.toThrow();
     const history = await prisma.statusChange.findMany({ where: { requestId: id }, orderBy: { createdAt: "asc" } });
-    expect(history.map((h) => h.toStatus)).toEqual(["ENTWURF", "EINGEREICHT", "IN_BEARBEITUNG", "ANGEBOTSEINHOLUNG", "ZUR_FREIGABE", "FREIGEGEBEN", "AN_EINKAUF_UEBERMITTELT", "BESTELLT"]);
+    expect(history.map((h) => h.toStatus)).toEqual(["ENTWURF", "EINGEREICHT", "IN_BEARBEITUNG", "ANGEBOTSEINHOLUNG", "ZUR_FREIGABE", "FREIGEGEBEN", "AN_EINKAUF_UEBERMITTELT"]);
+  });
+
+  it("Dokumente können vor der Freigabe gelöscht werden – protokolliert", async () => {
+    const file = new File([new Uint8Array([37, 80, 68, 70, 45])], "notiz.pdf", { type: "application/pdf" });
+    const r = await svc.createRequest(users.app, { title: "Liege", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    await svc.uploadDocuments(r.id, users.app, [{ file, kind: "SONSTIGES" }]);
+    const doc = await prisma.document.findFirstOrThrow({ where: { requestId: r.id } });
+    await expect(svc.deleteDocument(r.id, users.other, doc.id)).rejects.toThrow();
+    await svc.deleteDocument(r.id, users.app, doc.id);
+    expect(await prisma.document.count({ where: { requestId: r.id } })).toBe(0);
+    expect(await prisma.auditLog.count({ where: { requestId: r.id, action: "DOKUMENT_GELOESCHT" } })).toBe(1);
+  });
+
+  it("Benutzer löschen: ohne Bezug entfernt, mit Bezug anonymisiert, offene Zuständigkeit blockiert", async () => {
+    const { deleteUser } = await import("@/lib/services/users");
+    const s = randomUUID().slice(0, 8);
+    const admin = await prisma.user.create({ data: { email: `adm-${s}@asklepios.test`, name: "Admin", role: "KLINIKMANAGEMENT", isAdmin: true } });
+    const fresh = await prisma.user.create({ data: { email: `neu-${s}@asklepios.test`, name: "Neu", role: "ANTRAGSTELLER" } });
+    await expect(deleteUser(admin.id, admin.id)).rejects.toThrow(/eigenes Konto/);
+    expect(await deleteUser(admin.id, fresh.id)).toMatchObject({ mode: "entfernt" });
+    expect(await prisma.user.findUnique({ where: { id: fresh.id } })).toBeNull();
+
+    const tech = await prisma.user.create({ data: { email: `tech-${s}@asklepios.test`, name: "Technik Weg", role: "TECHNIK" } });
+    const techUser = { id: tech.id, email: tech.email, name: tech.name, role: tech.role, isAdmin: false, department: null, phone: null, jobTitle: null };
+    const r = await svc.createRequest(users.app, { title: "Wagen", department: "X", description: "d", justification: "j", urgency: "NIEDRIG", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    await svc.takeOver(r.id, techUser);
+    await expect(deleteUser(admin.id, tech.id)).rejects.toThrow(/zuweisen/);
+    await svc.assignTo(r.id, techUser, users.tech.id);
+    expect(await deleteUser(admin.id, tech.id)).toMatchObject({ mode: "anonymisiert" });
+    const gone = await prisma.user.findUniqueOrThrow({ where: { id: tech.id } });
+    expect(gone).toMatchObject({ name: "Technik Weg", active: false, passwordHash: null });
+    expect(gone.email).toMatch(/@geloescht\.invalid$/);
+    expect(gone.deletedAt).toBeTruthy();
   });
 
   it("Rückfrage und Antwort setzen den Status automatisch", async () => {

@@ -3,7 +3,6 @@ import { Logo } from "@/components/layout/Logo";
 import { redirect } from "next/navigation";
 import { allowedEmailDomains, registrationEnabled } from "@/lib/auth/providers";
 import { RegisterForm } from "./RegisterForm";
-import { departmentSuggestions } from "@/lib/services/departments";
 
 export const metadata = { title: "Registrierung" };
 export const dynamic = "force-dynamic";
@@ -19,7 +18,7 @@ export default async function RegisterPage() {
           Jede Mitarbeiterin und jeder Mitarbeiter mit dienstlicher E-Mail-Adresse ({allowedEmailDomains().map((d) => "@" + d).join(", ")}) kann konkrete Investitions- und Beschaffungsanforderungen einreichen. Neue Konten erhalten die Rolle Antragsteller.
         </p>
         <div className="mt-8">
-          <RegisterForm departments={await departmentSuggestions()} />
+          <RegisterForm />
         </div>
         <p className="mt-6 text-sm text-ink-500">
           Bereits registriert? <Link href="/login" className="font-semibold text-brand-700 hover:underline">Zur Anmeldung</Link>

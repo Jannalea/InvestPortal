@@ -1,7 +1,6 @@
 /**
  * Einladungs-E-Mail (reine Funktionen, auch im Browser nutzbar).
- * Die E-Mail wird als .eml-Datei zum Download angeboten; Outlook öffnet sie
- * dank "X-Unsent: 1" als versandfertigen Entwurf.
+ * Sie wird per mailto im E-Mail-Programm (Outlook) geöffnet und dort selbst versendet.
  */
 import { formatDate, ROLE_LABELS } from "@/lib/format";
 import type { Role } from "@/generated/prisma/enums";
@@ -38,32 +37,7 @@ export function buildInvitationMail(input: { to: string; name: string; role: Rol
   return { to: input.to, subject, body, link: input.link };
 }
 
-function utf8Base64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
-/** RFC-5322-Nachricht als Entwurf (Outlook: X-Unsent). Betreff und Text UTF-8/Base64-kodiert. */
-export function toEml(mail: InvitationMail): string {
-  const encodedBody = utf8Base64(mail.body).replace(/.{1,76}/g, "$&\r\n");
-  return [
-    `To: ${mail.to}`,
-    `Subject: =?UTF-8?B?${utf8Base64(mail.subject)}?=`,
-    "X-Unsent: 1",
-    "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    encodedBody,
-  ].join("\r\n");
-}
-
-/** mailto-Link (öffnet das Standard-Mailprogramm, z. B. Outlook). */
-export function toMailto(mail: InvitationMail): string {
-  return `mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
-}
+export { toMailto } from "@/lib/mail/eml";
 
 /** Vorschlag für den Anzeigenamen aus der E-Mail-Adresse (vorname.nachname@ → Vorname Nachname). */
 export function nameFromEmail(email: string): string {

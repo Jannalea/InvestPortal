@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { sha256 } from "./hash";
@@ -77,6 +77,13 @@ export async function readStoredFile(key: string): Promise<Buffer> {
     // Fallback: Datei aus der Zeit vor der Umstellung im Dateisystem
   }
   return readFile(full);
+}
+
+/** Datei aus der Ablage entfernen (fehlende Dateien werden ignoriert). */
+export async function deleteStoredFile(key: string): Promise<void> {
+  const full = resolveKey(key);
+  await prisma.storedBlob.deleteMany({ where: { key } });
+  await rm(full, { force: true });
 }
 
 export function validateUpload(file: File): string | null {

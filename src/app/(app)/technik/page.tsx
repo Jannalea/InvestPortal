@@ -20,7 +20,7 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
 
   const views: Record<string, { label: string; where: Prisma.InvestmentRequestWhereInput; description: string }> = {
     neu: { label: "Neue Anträge", where: { status: "EINGEREICHT" }, description: "Eingegangen und noch nicht übernommen." },
-    meine: { label: "Meine Anträge", where: { assigneeId: user.id, status: { in: [...OPEN_TECHNIK_STATUSES, "ZUR_FREIGABE", "FREIGEGEBEN", "AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT"] } }, description: "Ihnen zugewiesene, noch nicht abgeschlossene Anträge." },
+    meine: { label: "Meine Anträge", where: { assigneeId: user.id, status: { in: [...OPEN_TECHNIK_STATUSES, "ZUR_FREIGABE", "FREIGEGEBEN"] } }, description: "Ihnen zugewiesene, noch nicht an den Einkauf übermittelte Anträge." },
     bearbeitung: { label: "In Bearbeitung", where: { status: { in: ["IN_BEARBEITUNG", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH"] } }, description: "Alle Anträge in technischer Bearbeitung." },
     rueckfragen: { label: "Offene Rückfragen", where: { status: "RUECKFRAGE_OFFEN" }, description: "Warten auf Antwort des Antragstellers." },
     freigabe: { label: "Zur Freigabe bereit", where: { status: "ZUR_FREIGABE" }, description: "Liegen dem Klinikmanagement zur Entscheidung vor." },

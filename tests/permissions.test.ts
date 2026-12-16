@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionDeniedReason, canEditTechnikData, canViewInternal, canViewRequest, canUploadDocument, canComment, type Actor, type RequestRef } from "@/lib/permissions";
+import { actionDeniedReason, canDeleteDocument, canEditTechnikData, canViewInternal, canViewRequest, canUploadDocument, canComment, type Actor, type RequestRef } from "@/lib/permissions";
 import { effectiveRoles, hasRole } from "@/lib/roles";
 
 const applicant: Actor = { id: "u-app", role: "ANTRAGSTELLER" };
@@ -152,5 +152,23 @@ describe("Technik ist auch Antragsteller", () => {
     const submitted = { ...own, status: "EINGEREICHT" as const };
     expect(actionDeniedReason("TAKE_OVER", tech, submitted)).toBeNull();
     expect(canEditTechnikData(tech, { ...submitted, assigneeId: tech.id, status: "IN_BEARBEITUNG" })).toBe(true);
+  });
+});
+
+describe("Dokumente löschen", () => {
+  const doc = (over: Partial<{ uploadedById: string; kind: string; linked: boolean }> = {}) => ({ uploadedById: "u-app", kind: "SONSTIGES", linked: false, ...over });
+  it("Antragsteller löschen eigene Uploads, solange Uploads erlaubt sind", () => {
+    expect(canDeleteDocument(applicant, req(), doc())).toBe(true);
+    expect(canDeleteDocument(applicant, req(), doc({ uploadedById: "u-tech" }))).toBe(false);
+    expect(canDeleteDocument(applicant, req({ status: "ZUR_FREIGABE" }), doc())).toBe(false);
+  });
+  it("der verantwortliche Bearbeiter löscht alle Uploads, andere nicht", () => {
+    expect(canDeleteDocument(tech, req(), doc())).toBe(true);
+    expect(canDeleteDocument(tech2, req(), doc())).toBe(false);
+    expect(canDeleteDocument(km, req(), doc())).toBe(false);
+  });
+  it("freigegebene PDF und Angebotsdokumente sind nie löschbar", () => {
+    expect(canDeleteDocument(tech, req(), doc({ kind: "ANTRAG_FINAL" }))).toBe(false);
+    expect(canDeleteDocument(tech, req(), doc({ linked: true }))).toBe(false);
   });
 });

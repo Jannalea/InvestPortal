@@ -7,8 +7,6 @@ export function homePathFor(role: Role): string {
       return "/technik";
     case "KLINIKMANAGEMENT":
       return "/freigaben";
-    case "EINKAUF":
-      return "/einkauf";
     default:
       return "/antraege";
   }

@@ -18,7 +18,7 @@ Ergebnis: eine feste Adresse wie `https://investportal.vercel.app`.
 | `src/lib/storage.ts` | auf Vercel werden Uploads und PDFs **in der Datenbank** gespeichert (Dateisystem ist dort nur lesbar) |
 
 Automatisch auf Vercel: keine Testkonten, Selbstregistrierung eingeschaltet (Rolle Antragsteller; weitere Rollen vergibt der Administrator),
-E-Mails im Testmodus nur im **E-Mail-Protokoll** (kein Versand), Uploads max. 4 MB je Datei.
+Das Portal versendet keine E-Mails: Einladungen und die Übermittlung an den Einkauf werden im eigenen E-Mail-Programm (Outlook) geöffnet und selbst versendet. Uploads max. 4 MB je Datei.
 
 ## Schritt für Schritt
 
@@ -56,7 +56,7 @@ Mit **Visit** (oder unter *Domains*) öffnest du das InvestPortal.
 
 ### 6. Anmelden und Konten anlegen
 Mit `ADMIN_EMAIL` / `ADMIN_PASSWORD` anmelden → Menü **Benutzerverwaltung** → Konten für Technik,
-Klinikmanagement, Einkauf und Antragsteller anlegen.
+Klinikmanagement und Antragsteller einladen.
 
 ## Später
 
@@ -65,6 +65,6 @@ Klinikmanagement, Einkauf und Antragsteller anlegen.
 - **Demodaten** (Testkonten `@asklepios.test` mit Beispielanträgen): vor dem allerersten erfolgreichen Deployment
   `SEED_DEMO_DATA=true` und `SEED_PASSWORD=<Passwort>` setzen. Hinweis: Online sind nur `@asklepios.com`-Adressen zugelassen, die Demo-Konten (`@asklepios.test`) können sich dort also nicht anmelden.
   Nur für Vorführungen.
-- **Echter E-Mail-Versand** an den Einkauf: `MAIL_TRANSPORT=smtp` + `SMTP_*` bzw. künftig Outlook/Graph,
-  `MAIL_MODE=live` erst nach Freigabe. Bis dahin steht jede E-Mail im E-Mail-Protokoll.
+- **Automatischer E-Mail-Versand** (derzeit bewusst nicht genutzt): `MAIL_TRANSPORT=smtp` + `SMTP_*` bzw. künftig Outlook/Graph,
+  `MAIL_MODE=live` erst nach Freigabe.
 - **Fehlersuche:** Deployments → Eintrag → *Build Logs* (Build) bzw. Reiter *Logs* (Laufzeit).

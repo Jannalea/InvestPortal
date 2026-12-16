@@ -2,25 +2,26 @@ import { requireAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { Card, CardBody, CardHeader, PageHeader, Alert } from "@/components/ui/Card";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { updateUserAction } from "@/app/actions/misc";
+import { deleteUserAction, updateUserAction } from "@/app/actions/misc";
+import { ConfirmActionDialog } from "@/components/ui/Dialog";
+import { DepartmentInput } from "@/components/ui/DepartmentInput";
+import { Trash2 } from "lucide-react";
 import { InviteForm, ReinviteForm } from "@/components/admin/InviteForms";
-import { departmentSuggestions } from "@/lib/services/departments";
-import { ROLE_LABELS, formatDate } from "@/lib/format";
+import { ASSIGNABLE_ROLES, ROLE_LABELS, formatDate } from "@/lib/format";
 
 export const metadata = { title: "Benutzerverwaltung" };
 
-const roleOptions = Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>);
+const roleOptions = ASSIGNABLE_ROLES.map((v) => <option key={v} value={v}>{ROLE_LABELS[v]}</option>);
 
 export default async function UsersPage() {
   const me = await requireAdmin();
-  const [users, departments] = await Promise.all([prisma.user.findMany({ orderBy: [{ createdAt: "desc" }] }), departmentSuggestions()]);
+  const users = await prisma.user.findMany({ where: { deletedAt: null }, orderBy: [{ createdAt: "desc" }] });
   const now = new Date();
   const pendingCount = users.filter((u) => !u.passwordHash).length;
   return (
     <>
       <PageHeader title="Benutzer- und Rollenverwaltung" description="Alle registrierten Benutzer – neueste zuerst. Wer sich selbst registriert, erhält die Rolle Antragsteller; weitere Rollen und Administratorrechte werden hier vergeben." />
-      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik / Medizintechnik / IT (inkl. Betriebstechnik) · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung) · Einkauf. Administratoren haben zusätzlich alle Rechte aller Rollen.</Alert></div>
-      <datalist id="admin-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
+      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik / Medizintechnik / IT (inkl. Betriebstechnik) · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung). Administratoren haben zusätzlich alle Rechte aller Rollen.</Alert></div>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title={`Registrierte Benutzer (${users.length})`} description={`${users.filter((u) => u.active && u.passwordHash).length} aktiv · ${pendingCount} Einladung(en) offen · ${users.filter((u) => u.isAdmin).length} Administrator(en) · Zum Bearbeiten auf einen Eintrag klicken.`} />
@@ -43,7 +44,7 @@ export default async function UsersPage() {
                   <ActionForm action={updateUserAction} className="mt-4 grid gap-3 rounded-xl bg-ink-50 p-4 sm:grid-cols-2">
                     <input type="hidden" name="userId" value={u.id} />
                     <div><label className="label">Rolle</label><select name="role" defaultValue={u.role} className="input">{roleOptions}</select></div>
-                    <div><label className="label">Fachabteilung</label><input name="department" defaultValue={u.department ?? ""} list="admin-departments" className="input" /></div>
+                    <DepartmentInput id={`dep-${u.id}`} defaultValue={u.department} required={false} hint={false} />
                     <div><label className="label">Funktion (für Freigabevermerk)</label><input name="jobTitle" defaultValue={u.jobTitle ?? ""} className="input" placeholder="z. B. Geschäftsführende Direktion" /></div>
                     <div><label className="label">Neues Passwort (optional)</label><input name="newPassword" type="password" autoComplete="new-password" className="input" /></div>
                     <div className="flex items-end gap-4 text-sm">
@@ -54,6 +55,22 @@ export default async function UsersPage() {
                     <div className="sm:col-span-2"><SubmitButton size="sm">Speichern</SubmitButton></div>
                   </ActionForm>
                   {!u.passwordHash && <div className="mt-3"><ReinviteForm userId={u.id} /></div>}
+                  {u.id !== me.id && (
+                    <div className="mt-3 flex justify-end">
+                      <ConfirmActionDialog
+                        trigger={<><Trash2 className="h-4 w-4" />Benutzer löschen</>}
+                        triggerVariant="ghost"
+                        triggerSize="sm"
+                        triggerClassName="text-danger-700"
+                        title="Benutzer löschen"
+                        description={<>Soll <strong>{u.name}</strong> ({u.email}) gelöscht werden? Die Person kann sich danach nicht mehr anmelden. Hat sie bereits an Anträgen mitgewirkt, bleibt ihr Name im Verlauf sichtbar; E-Mail-Adresse und Passwort werden entfernt.</>}
+                        confirmLabel="Endgültig löschen"
+                        confirmVariant="danger"
+                        action={deleteUserAction}
+                        hidden={{ userId: u.id }}
+                      />
+                    </div>
+                  )}
                 </details>
               </li>
             ))}
@@ -62,7 +79,7 @@ export default async function UsersPage() {
         <Card>
           <CardHeader title="Kollegin / Kollegen einladen" description="E-Mail-Adresse und Rolle angeben – die eingeladene Person vergibt ihr Passwort selbst." />
           <CardBody>
-            <InviteForm departments={departments} />
+            <InviteForm />
           </CardBody>
         </Card>
       </div>

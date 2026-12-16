@@ -94,6 +94,8 @@ model User {
   invitedAt       DateTime?
   invitedById     String?
   externalId   String?  @unique
+  /// Vom Administrator gelöscht: Konto ist anonymisiert und gesperrt, der Name bleibt zur Dokumentation erhalten
+  deletedAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

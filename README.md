@@ -32,7 +32,7 @@ Weitere Dokumentation: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md) (Architektur
 | **Antragsteller** | „Meine Investitionen“ mit Statusübersicht · einfaches Antragsformular (5 Pflichtfelder, Foto/Angebot/Dokumente optional) · Entwürfe · visuelle Fortschrittsanzeige in 5 Schritten · „Nächster Schritt“ · Rückfragen beantworten · Dokumente nachreichen · vereinfachter Verlauf |
 | **Technik / Medizintechnik / IT** | Arbeitsbereich mit Ansichten *Neu, Meine, In Bearbeitung, Offene Rückfragen, Zur Freigabe bereit, Alle* · Übernehmen / Zuweisen · alle Antragsdaten (Allgemein, Investition, Finanzierung, Kosten, Technik) · beliebig viele Angebote mit Dokument · 3-Angebote-Regel mit Begründungspflicht · manuelle Auswahl des bevorzugten Angebots · fachliche Empfehlung · PDF-Vorschau · Einreichung zur Freigabe mit Vollständigkeitsprüfung · stellvertretende Erfassung des Bestellstatus |
 | **Klinikmanagement** | „Offene Freigaben“ · vollständige Antragsansicht mit Angeboten, Kosten, Empfehlung und eingebetteter PDF-Vorschau · **Freigeben / Zur Überarbeitung zurückgeben / Ablehnen** mit Bestätigungsdialog (Begründungspflicht bei Rückgabe/Ablehnung) · eine berechtigte Person genügt · Investitionsdashboard · Gesamtliste mit Filter |
-| **Einkauf** (optional) | Freigegebene Anträge · Bestellung bestätigen (Bestellnummer, Bestelldatum) · Liefertermin · Lieferung bestätigen |
+| **Einkauf** | Nicht im Portal: Nach der Freigabe öffnen Klinikmanagement oder Technik / Medizintechnik / IT die E-Mail an den Einkauf (Investitionen.AEV@Asklepios.com) in Outlook und versenden sie selbst. Der Prozess endet bei „An Einkauf übermittelt“. |
 | **Freigabe** | Freigabevermerk (Name, Funktion, Benutzerkennung, Datum/Uhrzeit, SHA-256-Prüfsumme) auf finaler PDF · Sperre gegen nachträgliche Änderungen · Integritätsprüfung bei jedem Aufruf |
 | **E-Mail** | Zentraler E-Mail-Service mit Testmodus (nur Testempfänger) · Protokoll aller Versuche · fehlgeschlagene Versuche bleiben sichtbar und können wiederholt werden · Schutz gegen Doppelversand · „Kopie – keine neue Bestellung“ |
 | **Kommunikation** | Chronologischer Nachrichtenbereich je Antrag · interne Kommentare (für Antragsteller unsichtbar) · In-App-Benachrichtigungen |
@@ -219,14 +219,14 @@ docs/ARCHITEKTUR.md      Architektur, Sicherheit, Annahmen
 ```
 Entwurf → Eingereicht → In Bearbeitung ⇄ Rückfrage offen
                             ↓
-                     Angebotseinholung → Zur Freigabe → Freigegeben → An Einkauf übermittelt → Bestellt
+                     Angebotseinholung → Zur Freigabe → Freigegeben → An Einkauf übermittelt (Ende im Portal)
                             ↑                 │   │                                              ↓
               Überarbeitung erforderlich ←────┘   └→ Abgelehnt                       Lieferung ausstehend
                                                                                               ↓
                                                                                Geliefert → Abgeschlossen
 ```
 
-- Statuswechsel sind **ausschließlich über fachliche Aktionen** möglich (z. B. „Freigeben“, „Bestellung bestätigen“).
+- Statuswechsel sind **ausschließlich über fachliche Aktionen** möglich (z. B. „Freigeben“, „E-Mail an Einkauf öffnen“).
   Die Workflow-Engine (`src/lib/workflow/transitions.ts`) prüft Rolle, Ausgangsstatus und Begründungspflicht;
   `src/lib/permissions.ts` prüft zusätzlich die Zuständigkeit (z. B. nur der verantwortliche Bearbeiter).
 - Jeder Wechsel wird mit altem/neuem Status, Zeitpunkt, Benutzer und Kommentar gespeichert. Datenänderungen werden feldgenau protokolliert.
@@ -242,7 +242,7 @@ Alle Einstellungen erfolgen über Umgebungsvariablen (siehe `.env.example`). Wic
 | `ALLOWED_EMAIL_DOMAINS` | Erlaubte E-Mail-Domains für Anmeldung/Registrierung |
 | `MAIL_MODE` | `test` (Standard): E-Mails nur an `MAIL_TEST_RECIPIENTS`; `live`: echte Empfänger |
 | `MAIL_TRANSPORT` | `file` (Standard, `.eml` in `storage/outbox`), `smtp` oder `graph` (vorbereitet) |
-| `EINKAUF_EMAIL` | Zieladresse des Einkaufs |
+| `EINKAUF_EMAIL` | Zieladresse des Einkaufs (Standard: Investitionen.AEV@Asklepios.com) |
 | `STORAGE_DIR` | Ablage für Uploads, PDFs und E-Mail-Ausgang |
 | `PDF_TEMPLATE` | Gewählte PDF-Vorlage |
 

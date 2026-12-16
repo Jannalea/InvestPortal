@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
 import { acceptInvitationAction } from "@/app/actions/invite";
 
-export function AcceptInviteForm({ token, name, department, phone, departments }: { token: string; name: string; department: string | null; phone: string | null; departments: string[] }) {
+export function AcceptInviteForm({ token, name, department, phone }: { token: string; name: string; department: string | null; phone: string | null }) {
   return (
     <ActionForm action={acceptInvitationAction} className="grid gap-5 sm:grid-cols-2">
       <input type="hidden" name="token" value={token} />
@@ -12,7 +12,7 @@ export function AcceptInviteForm({ token, name, department, phone, departments }
         <label className="label" htmlFor="name">Vor- und Nachname *</label>
         <input id="name" name="name" required defaultValue={name} className="input" autoComplete="name" />
       </div>
-      <DepartmentInput suggestions={departments} defaultValue={department} />
+      <DepartmentInput defaultValue={department} />
       <div>
         <label className="label" htmlFor="phone">Telefon (Durchwahl)</label>
         <input id="phone" name="phone" defaultValue={phone ?? ""} className="input" />

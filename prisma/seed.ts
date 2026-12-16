@@ -185,8 +185,7 @@ async function main() {
   await age(r6.id, 6);
   const r6full = await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r6.id } });
   await svc.approve(r6.id, krause, r6full.version);
-  await svc.sendToPurchasing(r6.id, berg, "initial");
-  await svc.confirmOrder(r6.id, einkauf, { orderNumber: "4500123456", orderDate: new Date(), expectedDeliveryDate: new Date(Date.now() + 21 * DAY) });
+  await svc.markSentToPurchasing(r6.id, berg);
 
   // 7) Geliefert und abgeschlossen
   const r7 = await create(schulz, "Defibrillator mit AED-Modus", "Kardiologie, Station 4B", "Defibrillator mit AED- und manuellem Modus, inkl. Wandhalterung.", "Gerät hat Laufzeitende laut Herstellervorgabe erreicht.", "KRITISCH", 18000);
@@ -207,11 +206,7 @@ async function main() {
   await age(r7.id, 2);
   const r7full = await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r7.id } });
   await svc.approve(r7.id, boehe, r7full.version);
-  await svc.sendToPurchasing(r7.id, wagner, "initial");
-  await svc.confirmOrder(r7.id, wagner, { orderNumber: "4500119876", orderDate: new Date(), expectedDeliveryDate: null });
-  await svc.setDeliveryDate(r7.id, wagner, new Date(Date.now() + 14 * DAY));
-  await svc.confirmDelivery(r7.id, wagner, new Date());
-  await svc.simpleTechnikAction(r7.id, wagner, "CLOSE");
+  await svc.markSentToPurchasing(r7.id, boehe);
 
   // 8) Abgelehnt
   const r8 = await create(yilmaz, "Kaffeevollautomat Aufenthaltsraum OP", "Zentral-OP", "Kaffeevollautomat für den Aufenthaltsraum des OP-Personals.", "Verbesserung der Pausensituation im Schichtdienst.", "NIEDRIG", 3500);

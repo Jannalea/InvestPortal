@@ -3,16 +3,15 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { InvestmentType, RequestStatus, Urgency } from "@/generated/prisma/enums";
 import type { SessionUser } from "@/lib/auth/session";
-import { actionDeniedReason, canEditDraft, canEditTechnikData, canUploadDocument, canViewRequest, canComment, type Actor } from "@/lib/permissions";
+import { actionDeniedReason, canDeleteDocument, canEditDraft, canEditTechnikData, canUploadDocument, canViewRequest, canComment, type Actor } from "@/lib/permissions";
 import { resolveTransition, ACTIONS, type WorkflowAction } from "@/lib/workflow/transitions";
-import { STATUS_LABELS } from "@/lib/workflow/status";
+import { SENT_TO_PURCHASING_STATUSES, STATUS_LABELS } from "@/lib/workflow/status";
 import { effectiveRoles, hasRole } from "@/lib/roles";
 import { approvalReadinessIssues, formatRequestNumber } from "@/lib/rules";
 import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
-import { storeFile, validateUpload, ALLOWED_MIME_TYPES } from "@/lib/storage";
-import { sendEmail } from "@/lib/mail/mailer";
-import { purchasingIdempotencyKey } from "@/lib/mail/routing";
+import { storeFile, validateUpload, readStoredFile, deleteStoredFile, ALLOWED_MIME_TYPES } from "@/lib/storage";
+import { toEml } from "@/lib/mail/eml";
 import { requestInclude, type FullRequest } from "./queries";
 import { snapshotHash, toPdfData, totalOf, preferredSupplier } from "./snapshot";
 import { NotFoundError, ServiceError } from "./errors";
@@ -208,6 +207,22 @@ export async function uploadDocuments(id: string, user: SessionUser, uploads: Up
     await audit(tx, id, user.id, "DOKUMENT_HOCHGELADEN", { files: docs.map((d) => d.fileName) });
     if (user.id === req.applicantId) await notify(tx, [req.assigneeId], id, `Neues Dokument zu ${req.number}`, `${user.name} hat ${docs.length} Dokument(e) hochgeladen.`);
   });
+}
+
+export async function deleteDocument(id: string, user: SessionUser, documentId: string) {
+  const storageKey = await prisma.$transaction(async (tx) => {
+    const req = await loadForUpdate(tx, id, user);
+    const doc = await tx.document.findFirst({ where: { id: documentId, requestId: id }, include: { offer: { select: { id: true } }, approval: { select: { id: true } } } });
+    if (!doc) throw new NotFoundError();
+    if (!canDeleteDocument(actor(user), req, { uploadedById: doc.uploadedById, kind: doc.kind, linked: Boolean(doc.offer || doc.approval) })) {
+      throw new ServiceError(doc.offer ? "Dieses Dokument gehört zu einem Angebot und wird mit dem Angebot entfernt." : "Sie dürfen dieses Dokument nicht löschen.");
+    }
+    await tx.document.delete({ where: { id: doc.id } });
+    await audit(tx, id, user.id, "DOKUMENT_GELOESCHT", { file: doc.fileName, sha256: doc.sha256 });
+    return doc.storageKey;
+  });
+  // Datei erst nach erfolgreicher Transaktion entfernen
+  await deleteStoredFile(storageKey).catch((e) => console.error("Datei konnte nicht entfernt werden", e));
 }
 
 export async function addComment(id: string, user: SessionUser, body: string, internal: boolean) {
@@ -576,85 +591,53 @@ export function integrityStatus(r: FullRequest): { approved: boolean; intact: bo
 // Einkauf
 // ---------------------------------------------------------------------------
 
-export function purchasingEmailDraft(r: FullRequest) {
-  const total = totalOf(r);
-  const supplier = preferredSupplier(r) ?? "–";
-  const subject = `Freigegebene Investition ${r.number}: ${r.title}`;
-  const body = [
-    "Guten Tag,",
-    "",
-    "der folgende Investitionsantrag wurde freigegeben und wird zur Bestellung übermittelt:",
-    "",
-    `Antragsnummer:      ${r.number}`,
-    `Investitionsgegenstand: ${r.title}`,
-    `Abteilung:          ${r.department}`,
-    `Kostenstelle:       ${r.costCenter ?? "–"}`,
-    `Investitionssumme:  ${formatEuro(total)}`,
-    `Lieferant:          ${supplier}`,
-    `PSP-Element:        ${r.pspElement ?? "–"}`,
-    "",
-    "Der freigegebene Investitionsantrag ist als PDF angehängt.",
-    "Hinweis: Diese Übermittlung ist noch keine Bestellung. Bitte bestätigen Sie die Bestellung im InvestPortal.",
-    "",
-    `Link: ${process.env.APP_BASE_URL ?? "http://localhost:3000"}/antraege/${r.id}`,
-    "",
-    "Mit freundlichen Grüßen",
-    "InvestPortal – Asklepios Klinik Barmbek",
-  ].join("\n");
-  return { to: process.env.EINKAUF_EMAIL ?? "einkauf@asklepios.test", subject, body };
+/** Empfänger der Beauftragung (Einkauf). Über EINKAUF_EMAIL änderbar. */
+export function purchasingAddress(): string {
+  return process.env.EINKAUF_EMAIL || "Investitionen.AEV@Asklepios.com";
 }
 
-export async function sendToPurchasing(id: string, user: SessionUser, mode: "initial" | "copy") {
-  const full = await getRequestForUser(id, user);
-  const approval = [...full.approvals].reverse().find((a) => a.decision === "FREIGEGEBEN");
-  if (!approval?.pdfDocumentId) throw new ServiceError("Es liegt keine Freigabe mit finalem PDF vor.");
-  const draft = purchasingEmailDraft(full);
-  const key = purchasingIdempotencyKey(full.id, approval.id);
+/**
+ * E-Mail an den Einkauf. Wird in Outlook geöffnet und von der Person selbst versendet –
+ * das Portal versendet nichts. Der Betreff enthält die eindeutige Antragsnummer und das Investitionsgut.
+ */
+export function purchasingMail(r: Pick<FullRequest, "number" | "title" | "department">) {
+  return {
+    to: purchasingAddress(),
+    subject: `Investitionsantrag ${r.number} – ${r.title} (${r.department})`,
+    body: "Hallo Zusammen,\n\nbitte beauftragen Sie den angehängten Investitionsantrag.\n",
+  };
+}
 
-  if (mode === "initial") {
-    const denied = actionDeniedReason("SEND_TO_PURCHASING", actor(user), full);
-    if (denied) throw new ServiceError(denied);
-    const existing = full.emails.find((e) => e.idempotencyKey === key);
-    if (existing?.status === "GESENDET") throw new ServiceError("Der Antrag wurde bereits an den Einkauf übermittelt.");
-    if (existing?.status === "AUSSTEHEND" && Date.now() - existing.updatedAt.getTime() < 60_000) throw new ServiceError("Der Versand läuft bereits. Bitte warten Sie einen Moment.");
+/** Darf die E-Mail an den Einkauf öffnen (Klinikleitung oder Technik / Medizintechnik / IT, nach Freigabe). */
+export function canPreparePurchasingMail(user: SessionUser, r: Pick<FullRequest, "status">): boolean {
+  return hasRole(user, "TECHNIK", "KLINIKMANAGEMENT") && (r.status === "FREIGEGEBEN" || SENT_TO_PURCHASING_STATUSES.includes(r.status));
+}
 
-    let result;
-    try {
-      result = await sendEmail({ kind: "EINKAUF_UEBERMITTLUNG", requestId: id, to: [draft.to], subject: draft.subject, body: draft.body, idempotencyKey: key, attachmentDocumentId: approval.pdfDocumentId, createdById: user.id });
-    } catch (e) {
-      if ((e as { code?: string }).code === "P2002") throw new ServiceError("Der Versand wurde parallel bereits ausgelöst.");
-      throw e;
-    }
-    if (result.log.status !== "GESENDET") {
-      await prisma.auditLog.create({ data: { requestId: id, userId: user.id, action: "EINKAUF_UEBERMITTLUNG_FEHLGESCHLAGEN", details: { error: result.log.error } } });
-      throw new ServiceError(`Der E-Mail-Versand ist fehlgeschlagen: ${result.log.error}. Der Status wurde nicht geändert. Sie können den Versand erneut versuchen.`);
-    }
-    await prisma.$transaction(async (tx) => {
-      const req = await loadForUpdate(tx, id, user);
-      if (req.status !== "FREIGEGEBEN") return; // bereits durch parallelen Vorgang gesetzt
-      await transition(tx, req, "SEND_TO_PURCHASING", user, { comment: `E-Mail an Einkauf (${result.log.actualTo})` });
-      await audit(tx, id, user.id, "AN_EINKAUF_UEBERMITTELT", { emailLogId: result.log.id, testMode: result.log.testMode });
-    });
-    return;
-  }
+/** .eml-Datei mit freigegebenem PDF als Anhang – öffnet in Outlook als versandfertiger Entwurf. */
+export async function purchasingEml(id: string, user: SessionUser): Promise<{ eml: string; fileName: string }> {
+  const r = await getRequestForUser(id, user);
+  if (!canPreparePurchasingMail(user, r)) throw new ServiceError("Die E-Mail an den Einkauf ist erst nach der Freigabe verfügbar.");
+  const approval = [...r.approvals].reverse().find((a) => a.decision === "FREIGEGEBEN");
+  const pdf = approval?.pdfDocumentId ? r.documents.find((d) => d.id === approval.pdfDocumentId) : null;
+  if (!pdf) throw new ServiceError("Es liegt kein freigegebener Investitionsantrag (PDF) vor.");
+  const bytes = await readStoredFile(pdf.storageKey);
+  const eml = toEml({ ...purchasingMail(r), attachments: [{ fileName: pdf.fileName, mimeType: "application/pdf", bytes: new Uint8Array(bytes) }] });
+  return { eml, fileName: `${r.number} an Einkauf.eml` };
+}
 
-  // Kopie erneut senden – löst ausdrücklich KEINE neue Bestellung und keinen Statuswechsel aus
-  const after: RequestStatus[] = ["AN_EINKAUF_UEBERMITTELT", "BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"];
-  if (!after.includes(full.status) || !hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")) throw new ServiceError("Eine Kopie kann erst nach der Übermittlung versendet werden.");
-  const copies = full.emails.filter((e) => e.isDuplicateCopy).length;
-  const result = await sendEmail({
-    kind: "EINKAUF_KOPIE",
-    requestId: id,
-    to: [draft.to],
-    subject: `KOPIE – KEINE NEUE BESTELLUNG: ${draft.subject}`,
-    body: `*** Dies ist eine erneute Zusendung zur Information. Bitte KEINE weitere Bestellung auslösen. ***\n\n${draft.body}`,
-    idempotencyKey: `einkauf-kopie:${id}:${approval.id}:${copies + 1}`,
-    attachmentDocumentId: approval.pdfDocumentId,
-    createdById: user.id,
-    isDuplicateCopy: true,
+/**
+ * Status „An Einkauf übermittelt“ setzen. Wird beim Öffnen der E-Mail an den Einkauf ausgelöst;
+ * der Versand selbst erfolgt durch die Person in Outlook. Mehrfaches Öffnen ändert nichts mehr.
+ */
+export async function markSentToPurchasing(id: string, user: SessionUser) {
+  return prisma.$transaction(async (tx) => {
+    const req = await loadForUpdate(tx, id, user);
+    if (SENT_TO_PURCHASING_STATUSES.includes(req.status)) return { changed: false };
+    await transition(tx, req, "SEND_TO_PURCHASING", user, { comment: `E-Mail an ${purchasingAddress()} in Outlook geöffnet – Versand durch ${user.name}` });
+    await audit(tx, id, user.id, "AN_EINKAUF_UEBERMITTELT", { to: purchasingAddress() });
+    await notify(tx, [req.applicantId, req.assigneeId], id, `Antrag ${req.number} an Einkauf übermittelt`, "Der freigegebene Antrag wurde an den Einkauf zur Beauftragung übermittelt.", user.id);
+    return { changed: true };
   });
-  await prisma.auditLog.create({ data: { requestId: id, userId: user.id, action: "EINKAUF_KOPIE_GESENDET", details: { emailLogId: result.log.id, status: result.log.status } } });
-  if (result.log.status !== "GESENDET") throw new ServiceError(`Versand der Kopie fehlgeschlagen: ${result.log.error}`);
 }
 
 export interface OrderInput {

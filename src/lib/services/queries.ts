@@ -8,7 +8,7 @@ export const requestInclude = {
   assignee: userBrief,
   costPositions: { orderBy: { sortOrder: "asc" } },
   offers: { orderBy: { createdAt: "asc" }, include: { document: true } },
-  documents: { orderBy: { createdAt: "asc" }, include: { uploadedBy: userBrief } },
+  documents: { orderBy: { createdAt: "asc" }, include: { uploadedBy: userBrief, offer: { select: { id: true } }, approval: { select: { id: true } } } },
   comments: { orderBy: { createdAt: "asc" }, include: { author: userBrief } },
   statusChanges: { orderBy: { createdAt: "asc" }, include: { user: userBrief } },
   approvals: { orderBy: { decidedAt: "asc" } },
