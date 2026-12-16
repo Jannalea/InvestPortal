@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, FilePlus2, Gauge, Inbox, LayoutList, LogOut, Mail, Menu, ShoppingCart, Users, Wrench, X } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, FilePlus2, Gauge, Inbox, LayoutList, LogOut, Mail, Menu, PenLine, ShoppingCart, Users, Wrench, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
 import { brand } from "@/config/brand";
 
-const ICONS = { inbox: Inbox, plus: FilePlus2, wrench: Wrench, check: CheckCircle2, gauge: Gauge, cart: ShoppingCart, bell: Bell, mail: Mail, users: Users, list: LayoutList, clipboard: ClipboardList };
+const ICONS = { inbox: Inbox, plus: FilePlus2, wrench: Wrench, check: CheckCircle2, gauge: Gauge, cart: ShoppingCart, bell: Bell, mail: Mail, users: Users, list: LayoutList, clipboard: ClipboardList, pen: PenLine };
 export type IconName = keyof typeof ICONS;
 
 export interface NavItem {

@@ -1,8 +1,8 @@
 /**
  * Fachabteilungen und Bereiche der Asklepios Klinik Barmbek (Auswahlliste bei Registrierung,
  * Einladung und in der Benutzerverwaltung). Zentral hier pflegen.
- * Die Gruppen „Funktionsbereiche“ sowie „Verwaltung, Dienste und Sonstige“ sind eine Annahme
- * (siehe docs/ARCHITEKTUR.md, Annahmen).
+ * Gruppen nur wie vorgegeben (Fachabteilungen, Normalstationen, Intensiv- und Überwachungsbereiche);
+ * alle übrigen Bereiche stehen einzeln.
  */
 export const DEPARTMENT_GROUPS: readonly { label: string; items: readonly string[] }[] = [
   {
@@ -24,26 +24,19 @@ export const DEPARTMENT_GROUPS: readonly { label: string; items: readonly string
     label: "Intensiv- und Überwachungsbereiche",
     items: ["Intensivstation A", "Intensivstation B Akut", "Intensivstation B Weaning", "IMC", "Stroke Unit"],
   },
-  {
-    label: "Funktionsbereiche",
-    items: [
-      "Zentral-OP", "Eingriffsräume", "Zentrale Sterilgutversorgung (ZSVA)", "ZNA", "Herzkatheterlabor", "Dialyse", "Endoskopie",
-      "Sonographiezentrum", "Schlaflabor", "Sprechstundenbereich Augenheilkunde", "Chirurgischer Sprechstundenbereich",
-      "Orthopädischer Sprechstundenbereich", "Urologischer Sprechstundenbereich", "Viszeralmedizinischer Sprechstundenbereich",
-      "Prämedikation", "Therapie",
-    ],
-  },
-  {
-    label: "Verwaltung, Dienste und Sonstige",
-    items: [
-      "Sozialdienst", "Krankenhausapotheke", "Geschäftsführende Direktion", "Pflegedirektion", "Controlling", "Patientenaufnahme",
-      "Patientenabrechnung", "Betriebstechnik", "Medizintechnik", "IT", "Logistik", "Patiententransport", "Reinigung",
-      "Krankenhaushygiene", "Zentralarchiv", "Betriebsrat", "Sonstige",
-    ],
-  },
 ];
 
-export const DEPARTMENTS: readonly string[] = DEPARTMENT_GROUPS.flatMap((g) => g.items);
+/** Einzelne Bereiche ohne Gruppe – Reihenfolge wie vorgegeben. */
+export const DEPARTMENTS_UNGROUPED: readonly string[] = [
+  "Zentral-OP", "Eingriffsräume", "Zentrale Sterilgutversorgung (ZSVA)", "ZNA", "Herzkatheterlabor", "Dialyse", "Endoskopie",
+  "Sonographiezentrum", "Schlaflabor", "Sprechstundenbereich Augenheilkunde", "Chirurgischer Sprechstundenbereich",
+  "Orthopädischer Sprechstundenbereich", "Urologischer Sprechstundenbereich", "Viszeralmedizinischer Sprechstundenbereich",
+  "Prämedikation", "Therapie", "Sozialdienst", "Krankenhausapotheke", "Geschäftsführende Direktion", "Pflegedirektion",
+  "Controlling", "Patientenaufnahme", "Patientenabrechnung", "Betriebstechnik", "Medizintechnik", "IT", "Logistik",
+  "Patiententransport", "Reinigung", "Krankenhaushygiene", "Zentralarchiv", "Betriebsrat", "Sonstige",
+];
+
+export const DEPARTMENTS: readonly string[] = [...DEPARTMENT_GROUPS.flatMap((g) => g.items), ...DEPARTMENTS_UNGROUPED];
 
 const byKey = new Map(DEPARTMENTS.map((d) => [d.toLowerCase(), d]));
 

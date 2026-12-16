@@ -49,6 +49,28 @@ enum Urgency {
   KRITISCH
 }
 
+/// AGH-Formular b) 1. Prüfende Abteilung bzw. Gesellschaft
+enum PruefAbteilung {
+  PFLEGEDIENSTLEITUNG
+  TECHNIK
+  MEDIZINTECHNIK
+  SONSTIGE
+}
+
+/// AGH-Formular b) 4. Serviceleistung durch (nach Ende der Gewährleistung)
+enum Serviceleistung {
+  TECHNIK
+  MEDIZINTECHNIK
+  LIEFERANT
+}
+
+/// AGH-Formular b) 5. Anlieferstelle
+enum AnlieferstelleArt {
+  TECHNIK
+  MEDIZINTECHNIK
+  SONSTIGE
+}
+
 enum InvestmentType {
   ERSATZBESCHAFFUNG
   NEUANSCHAFFUNG
@@ -94,6 +116,10 @@ model User {
   invitedAt       DateTime?
   invitedById     String?
   externalId   String?  @unique
+  /// Hinterlegte Unterschrift (Bild) – nur für die eigene Freigabe im AGH-Formular
+  signatureKey       String?
+  signatureMimeType  String?
+  signatureUpdatedAt DateTime?
   /// Vom Administrator gelöscht: Konto ist anonymisiert und gesperrt, der Name bleibt zur Dokumentation erhalten
   deletedAt    DateTime?
   createdAt    DateTime @default(now())
@@ -155,6 +181,20 @@ model InvestmentRequest {
   investmentType InvestmentType?
   location       String?
   deliveryPoint  String?
+
+  // --- AGH-Formular b) Inhaltliche Prüfung ---
+  checkingDepartment      PruefAbteilung?
+  checkingDepartmentOther String?
+  investPlanSum           Decimal?           @db.Decimal(14, 2)
+  /// Antrags-ID (Sharepoint) – bei Investitionen ab 100 T€
+  sharepointId            String?
+  serviceBy               Serviceleistung?
+  deliveryPointType       AnlieferstelleArt?
+
+  // --- AGH-Formular c) Finanzielle Prüfung ---
+  ledgerAccount     String?
+  roiCalculated     Boolean?
+  controllingEditor String?
 
   // --- Finanzierung ---
   fundingOwn        Boolean @default(false)
@@ -314,6 +354,8 @@ model Approval {
   dataHash     String?
   /// "FREIGABEVERMERK" im Prototyp; später z. B. "QES"
   signatureMethod String         @default("FREIGABEVERMERK")
+  /// SHA-256 des bei der Freigabe eingefügten Unterschriftsbildes (falls vorhanden)
+  signatureImageSha256 String?
   pdfDocumentId String?          @unique
   pdfDocument   Document?        @relation(fields: [pdfDocumentId], references: [id])
 

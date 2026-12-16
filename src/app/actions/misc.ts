@@ -7,6 +7,7 @@ import { hashPassword, passwordPolicyIssue } from "@/lib/auth/password";
 import type { ActionResult } from "@/lib/action-result";
 import type { Role } from "@/generated/prisma/enums";
 import { deleteUser } from "@/lib/services/users";
+import { removeSignature, saveSignature } from "@/lib/services/signature";
 import { ServiceError } from "@/lib/services/errors";
 import { departmentFromForm, INVALID_DEPARTMENT } from "@/lib/services/departments";
 
@@ -54,4 +55,25 @@ export async function deleteUserAction(_p: ActionResult, fd: FormData): Promise<
     if (e instanceof ServiceError) return { ok: false, error: e.message };
     throw e;
   }
+}
+
+export async function uploadSignatureAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const file = fd.get("signature");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Bitte wählen Sie ein Bild aus." };
+  try {
+    await saveSignature(user, file);
+  } catch (e) {
+    if (e instanceof ServiceError) return { ok: false, error: e.message };
+    throw e;
+  }
+  revalidatePath("/unterschrift");
+  return { ok: true, message: "Ihre Unterschrift wurde hinterlegt." };
+}
+
+export async function removeSignatureAction(_p: ActionResult, _fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  await removeSignature(user);
+  revalidatePath("/unterschrift");
+  return { ok: true, message: "Ihre Unterschrift wurde entfernt." };
 }

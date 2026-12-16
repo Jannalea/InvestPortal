@@ -30,13 +30,13 @@ async function main() {
   };
 
   await mk("admin@asklepios.test", "Test-Administrator", "ANTRAGSTELLER", { isAdmin: true, department: "IT" });
-  const schulz = await mk("m.schulz@asklepios.test", "Maria Schulz", "ANTRAGSTELLER", { department: "Kardiologie, Station 4B", phone: "040 1818-82 4410" });
+  const schulz = await mk("m.schulz@asklepios.test", "Maria Schulz", "ANTRAGSTELLER", { department: "Kardiologie", phone: "040 1818-82 4410" });
   const yilmaz = await mk("k.yilmaz@asklepios.test", "Kemal Yilmaz", "ANTRAGSTELLER", { department: "Zentral-OP", phone: "040 1818-82 3120" });
   const berg = await mk("t.berg@asklepios.test", "Thomas Berg", "TECHNIK", { department: "Medizintechnik", phone: "040 1818-82 2050", jobTitle: "Medizintechnik" });
-  const wagner = await mk("s.wagner@asklepios.test", "Sabine Wagner", "TECHNIK", { department: "Technik", phone: "040 1818-82 2051", jobTitle: "Technik" });
+  const wagner = await mk("s.wagner@asklepios.test", "Sabine Wagner", "TECHNIK", { department: "Betriebstechnik", phone: "040 1818-82 2051", jobTitle: "Technik" });
   const boehe = await mk("j.boehe@asklepios.test", "Janna Böhe", "KLINIKMANAGEMENT", { jobTitle: "Klinikmanagement", isAdmin: true });
   const krause = await mk("d.krause@asklepios.test", "Dr. Daniel Krause", "KLINIKMANAGEMENT", { jobTitle: "Geschäftsführende Direktion" });
-  const einkauf = await mk("einkauf@asklepios.test", "Einkauf Barmbek", "EINKAUF", { department: "Einkauf" });
+  const einkauf = await mk("einkauf@asklepios.test", "Einkauf Barmbek", "EINKAUF", { department: "Sonstige" });
 
   /** Verschiebt alle bisherigen Ereignisse eines Antrags in die Vergangenheit (für realistische Zeitachsen). */
   const age = async (requestId: string, days: number) => {
@@ -97,6 +97,16 @@ async function main() {
       manufacturer: null,
       fewerOffersReason: null,
       recommendation: null,
+      // AGH-Formular b) und c)
+      checkingDepartment: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
+      checkingDepartmentOther: null,
+      investPlanSum: null,
+      sharepointId: null,
+      serviceBy: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
+      deliveryPointType: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
+      ledgerAccount: "0700000",
+      roiCalculated: false,
+      controllingEditor: null,
       ...data,
     });
   };
@@ -106,7 +116,7 @@ async function main() {
   const categoryFor = (title: string): svc.ApplicantInput["category"] => (/Medikamentenschrank|Kaffee|Patientenstuhl/.test(title) ? "BETRIEBSTECHNIK" : "MEDIZINTECHNIK");
 
   // 1) Neu eingereicht
-  const r1 = await create(schulz, "Mobiles Ultraschallgerät", "Kardiologie, Station 4B", "Kompaktes, mobiles Ultraschallgerät mit Cardio-Sonde für bettseitige Untersuchungen auf Station.", "Das bisherige Gerät wird mit der Funktionsdiagnostik geteilt; Wartezeiten für Patientinnen und Patienten verlängern sich dadurch erheblich.", "HOCH", 35000);
+  const r1 = await create(schulz, "Mobiles Ultraschallgerät", "Kardiologie", "Kompaktes, mobiles Ultraschallgerät mit Cardio-Sonde für bettseitige Untersuchungen auf Station.", "Das bisherige Gerät wird mit der Funktionsdiagnostik geteilt; Wartezeiten für Patientinnen und Patienten verlängern sich dadurch erheblich.", "HOCH", 35000);
   await age(r1.id, 2);
 
   // 2) In Bearbeitung mit einem Angebot
@@ -118,7 +128,7 @@ async function main() {
   await age(r2.id, 1);
 
   // 3) Rückfrage offen
-  const r3 = await create(schulz, "Medikamentenschrank Station 4B", "Kardiologie, Station 4B", "Abschließbarer Medikamentenschrank mit Kühlfach.", "Der vorhandene Schrank bietet zu wenig Platz; BtM-Fach entspricht nicht mehr den Vorgaben.", "MITTEL", 4500);
+  const r3 = await create(schulz, "Medikamentenschrank Station 4B", "Kardiologie", "Abschließbarer Medikamentenschrank mit Kühlfach.", "Der vorhandene Schrank bietet zu wenig Platz; BtM-Fach entspricht nicht mehr den Vorgaben.", "MITTEL", 4500);
   await age(r3.id, 12);
   await svc.takeOver(r3.id, wagner);
   await age(r3.id, 4);
@@ -126,7 +136,7 @@ async function main() {
   await age(r3.id, 3);
 
   // 4) Zur Freigabe
-  const r4 = await create(yilmaz, "Endoskopieturm Gastroenterologie", "Gastroenterologie / Endoskopie", "Vollständiger Endoskopieturm inkl. Videoprozessor, Lichtquelle, Monitor und Insufflator.", "Ersatz des Bestandsgeräts (Baujahr 2012) nach wiederholten Ausfällen; Untersuchungen mussten mehrfach abgesagt werden.", "KRITISCH", 120000);
+  const r4 = await create(yilmaz, "Endoskopieturm Gastroenterologie", "Endoskopie", "Vollständiger Endoskopieturm inkl. Videoprozessor, Lichtquelle, Monitor und Insufflator.", "Ersatz des Bestandsgeräts (Baujahr 2012) nach wiederholten Ausfällen; Untersuchungen mussten mehrfach abgesagt werden.", "KRITISCH", 120000);
   await age(r4.id, 30);
   await svc.takeOver(r4.id, berg);
   await age(r4.id, 6);
@@ -145,7 +155,7 @@ async function main() {
   await age(r4.id, 1);
 
   // 5) Freigegeben (noch nicht an Einkauf übermittelt)
-  const r5 = await create(schulz, "12-Kanal-EKG-Gerät", "Kardiologie, Station 4B", "Tragbares 12-Kanal-EKG mit Auswertungssoftware.", "Bestandsgerät defekt, Reparatur unwirtschaftlich (Kostenvoranschlag 2.800 €).", "HOCH", 6000);
+  const r5 = await create(schulz, "12-Kanal-EKG-Gerät", "Kardiologie", "Tragbares 12-Kanal-EKG mit Auswertungssoftware.", "Bestandsgerät defekt, Reparatur unwirtschaftlich (Kostenvoranschlag 2.800 €).", "HOCH", 6000);
   await age(r5.id, 25);
   await svc.takeOver(r5.id, wagner);
   await age(r5.id, 4);
@@ -165,7 +175,7 @@ async function main() {
   await svc.approve(r5.id, boehe, r5full.version);
 
   // 6) Bestellt, Lieferung ausstehend
-  const r6 = await create(yilmaz, "Patientenmonitore Aufwachraum (4 Stück)", "Anästhesie / Aufwachraum", "Vier Patientenmonitore inkl. Zentrale für den Aufwachraum.", "Erweiterung des Aufwachraums um vier Bettplätze.", "MITTEL", 48000);
+  const r6 = await create(yilmaz, "Patientenmonitore Aufwachraum (4 Stück)", "Anästhesie", "Vier Patientenmonitore inkl. Zentrale für den Aufwachraum.", "Erweiterung des Aufwachraums um vier Bettplätze.", "MITTEL", 48000);
   await age(r6.id, 60);
   await svc.takeOver(r6.id, berg);
   await age(r6.id, 7);
@@ -188,7 +198,7 @@ async function main() {
   await svc.markSentToPurchasing(r6.id, berg);
 
   // 7) Geliefert und abgeschlossen
-  const r7 = await create(schulz, "Defibrillator mit AED-Modus", "Kardiologie, Station 4B", "Defibrillator mit AED- und manuellem Modus, inkl. Wandhalterung.", "Gerät hat Laufzeitende laut Herstellervorgabe erreicht.", "KRITISCH", 18000);
+  const r7 = await create(schulz, "Defibrillator mit AED-Modus", "Kardiologie", "Defibrillator mit AED- und manuellem Modus, inkl. Wandhalterung.", "Gerät hat Laufzeitende laut Herstellervorgabe erreicht.", "KRITISCH", 18000);
   await age(r7.id, 90);
   await svc.takeOver(r7.id, wagner);
   await age(r7.id, 3);
@@ -223,7 +233,7 @@ async function main() {
   await svc.decide(r8.id, krause, "REJECT", "Keine Investition im Sinne des Investitionsplans. Bitte über das Sachkostenbudget der Abteilung beschaffen.");
 
   // 9) Entwurf
-  await create(schulz, "Elektrischer Patientenstuhl", "Kardiologie, Station 4B", "", "", "NIEDRIG", null, false);
+  await create(schulz, "Elektrischer Patientenstuhl", "Kardiologie", "", "", "NIEDRIG", null, false);
 
   await prisma.notification.updateMany({ where: { createdAt: { lt: new Date(Date.now() - 3 * DAY) } }, data: { readAt: new Date() } });
 

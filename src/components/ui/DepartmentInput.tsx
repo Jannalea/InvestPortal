@@ -1,4 +1,4 @@
-import { DEPARTMENT_GROUPS, canonicalDepartment } from "@/config/departments";
+import { DEPARTMENT_GROUPS, DEPARTMENTS_UNGROUPED, canonicalDepartment } from "@/config/departments";
 
 /**
  * Auswahl „Fachabteilung“ aus der festen Liste (src/config/departments.ts).
@@ -19,6 +19,7 @@ export function DepartmentInput({ defaultValue, id = "department", required = tr
             {g.items.map((d) => <option key={d} value={d}>{d}</option>)}
           </optgroup>
         ))}
+        {DEPARTMENTS_UNGROUPED.map((d) => <option key={d} value={d}>{d}</option>)}
       </select>
       {hint && <p className="hint">Kolleginnen und Kollegen derselben Fachabteilung sehen gegenseitig ihre eingereichten Anträge.</p>}
     </div>

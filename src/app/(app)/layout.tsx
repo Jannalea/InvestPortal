@@ -33,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (work.items.length) groups.push(work);
 
   const more: NavGroup = { title: "Allgemein", items: [{ href: "/benachrichtigungen", label: "Benachrichtigungen", icon: "bell", badge: unread }] };
+  if (isKm) more.items.push({ href: "/unterschrift", label: "Meine Unterschrift", icon: "pen" });
   if (user.isAdmin) more.items.push({ href: "/admin/benutzer", label: "Benutzerverwaltung", icon: "users" });
   groups.push(more);
 

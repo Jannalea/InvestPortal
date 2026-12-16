@@ -72,6 +72,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const integrity = integrityStatus(r);
   const showPdfPreview = hasRole(user, "TECHNIK", "KLINIKMANAGEMENT") && !integrity.approved;
   const lastDecision = [...r.approvals].reverse()[0];
+  const hasSignature = hasRole(user, "KLINIKMANAGEMENT") ? Boolean((await prisma.user.findUnique({ where: { id: user.id }, select: { signatureKey: true } }))?.signatureKey) : false;
 
   return (
     <div className="space-y-6">
@@ -109,7 +110,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           <StaffHistory request={r} />
         </div>
         <aside className="space-y-6">
-          <DecisionPanel r={r} user={user} />
+          <DecisionPanel r={r} user={user} hasSignature={hasSignature} />
           <HoldPanel r={r} user={user} />
           <TechnikActions r={r} user={user} technicians={technicians} issues={issues} />
           <PurchasingPanel r={r} user={user} mail={purchasingMail(r)} />

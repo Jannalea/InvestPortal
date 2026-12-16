@@ -12,10 +12,11 @@ import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
 import { storeFile, validateUpload, readStoredFile, deleteStoredFile, ALLOWED_MIME_TYPES } from "@/lib/storage";
 import { toEml } from "@/lib/mail/eml";
+import { loadSignature } from "./signature";
 import { requestInclude, type FullRequest } from "./queries";
 import { snapshotHash, toPdfData, totalOf, preferredSupplier } from "./snapshot";
 import { NotFoundError, ServiceError } from "./errors";
-import type { DocumentKind, Fachbereich } from "@/generated/prisma/enums";
+import type { AnlieferstelleArt, DocumentKind, Fachbereich, PruefAbteilung, Serviceleistung } from "@/generated/prisma/enums";
 
 type Tx = Prisma.TransactionClient;
 
@@ -119,6 +120,9 @@ export interface ApplicantInput {
   category: Fachbereich;
   estimatedPrice: number | null;
   desiredDeliveryDate: Date | null;
+  /** Formularfelder aus Abschnitt a) – optional für Antragsteller */
+  costCenter?: string | null;
+  requesterPhone?: string | null;
 }
 
 export interface UploadInput {
@@ -155,7 +159,7 @@ export async function createRequest(user: SessionUser, input: ApplicantInput, up
         applicantId: user.id,
         ...input,
         requesterName: user.name,
-        requesterPhone: user.phone,
+        requesterPhone: input.requesterPhone ?? user.phone,
       },
       include: { applicant: { select: { department: true } } },
     });
@@ -340,6 +344,15 @@ export interface TechnikDataInput {
   coordinationNote: string | null;
   manufacturer: string | null;
   fewerOffersReason: string | null;
+  checkingDepartment: PruefAbteilung | null;
+  checkingDepartmentOther: string | null;
+  investPlanSum: number | null;
+  sharepointId: string | null;
+  serviceBy: Serviceleistung | null;
+  deliveryPointType: AnlieferstelleArt | null;
+  ledgerAccount: string | null;
+  roiCalculated: boolean | null;
+  controllingEditor: string | null;
   recommendation: string | null;
 }
 
@@ -477,6 +490,12 @@ export function readinessIssues(r: FullRequest): string[] {
     fewerOffersReason: r.fewerOffersReason,
     preferredOfferId: r.preferredOfferId,
     recommendation: r.recommendation,
+    checkingDepartment: r.checkingDepartment,
+    checkingDepartmentOther: r.checkingDepartmentOther,
+    serviceBy: r.serviceBy,
+    deliveryPointType: r.deliveryPointType,
+    deliveryPoint: r.deliveryPoint,
+    sharepointId: r.sharepointId,
   });
 }
 
@@ -505,7 +524,11 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
 
   const decidedAt = new Date();
   const dataHash = snapshotHash(full);
-  const mark = { decision: "FREIGEGEBEN" as const, name: user.name, jobTitle: user.jobTitle, userId: user.id, email: user.email, decidedAt, dataHash, method: "FREIGABEVERMERK" };
+  const signature = await loadSignature(user.id);
+  const mark = {
+    decision: "FREIGEGEBEN" as const, name: user.name, jobTitle: user.jobTitle, userId: user.id, email: user.email, decidedAt, dataHash, method: "FREIGABEVERMERK",
+    signatureImage: signature ? { bytes: signature.bytes, mimeType: signature.mimeType } : null,
+  };
 
   // Finale PDF wird VOR der Transaktion erzeugt, damit Freigabe und Dokument gemeinsam gespeichert werden
   const pdfBytes = await renderInvestmentPdf(toPdfData(full, mark, "FREIGEGEBEN"), "final");
@@ -518,7 +541,7 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
       data: { requestId: id, kind: "ANTRAG_FINAL", fileName: `Investitionsantrag_${full.number}_freigegeben.pdf`, mimeType: "application/pdf", size: stored.size, storageKey: stored.storageKey, sha256: stored.sha256, internal: false, uploadedById: user.id },
     });
     await tx.approval.create({
-      data: { requestId: id, decision: "FREIGEGEBEN", userId: user.id, userName: user.name, userEmail: user.email, userJobTitle: user.jobTitle, decidedAt, dataHash, pdfDocumentId: doc.id },
+      data: { requestId: id, decision: "FREIGEGEBEN", userId: user.id, userName: user.name, userEmail: user.email, userJobTitle: user.jobTitle, decidedAt, dataHash, pdfDocumentId: doc.id, signatureImageSha256: signature?.sha256 ?? null },
     });
     await transition(tx, req, "APPROVE", user, { comment: "Freigegeben", data: { lockedAt: decidedAt } });
     await audit(tx, id, user.id, "FREIGEGEBEN", { dataHash, pdfSha256: stored.sha256 });

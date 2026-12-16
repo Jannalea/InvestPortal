@@ -51,8 +51,40 @@ export interface InvestmentPdfData {
     coordinationNote: string | null;
     recommendation: string | null;
   };
+  /** Felder des AGH-Formulars „Investitionsanforderung“ (Abschnitte a–d) */
+  agh: AghFormData;
   approval: ApprovalMark | null;
   generatedAt: Date;
+}
+
+export interface AghFormData {
+  // a) Beschaffungsanfrage
+  clinic: string;
+  department: string;
+  costCenter: string | null;
+  requesterName: string;
+  phone: string | null;
+  date: Date | null;
+  definition: string;
+  justification: string;
+  // b) Inhaltliche Prüfung
+  checkingDepartment: "PFLEGEDIENSTLEITUNG" | "TECHNIK" | "MEDIZINTECHNIK" | "SONSTIGE" | null;
+  checkingDepartmentOther: string | null;
+  investmentType: "NEUANSCHAFFUNG" | "ERSATZBESCHAFFUNG" | "ERWEITERUNG" | null;
+  investPlanNumber: string | null;
+  investPlanSum: number | null;
+  supplier: string | null;
+  offerNumber: string | null;
+  offerSum: number | null;
+  sharepointId: string | null;
+  serviceBy: "TECHNIK" | "MEDIZINTECHNIK" | "LIEFERANT" | null;
+  deliveryPointType: "TECHNIK" | "MEDIZINTECHNIK" | "SONSTIGE" | null;
+  deliveryPointOther: string | null;
+  // c) Finanzielle Prüfung
+  pspElement: string | null;
+  ledgerAccount: string | null;
+  roiCalculated: boolean | null;
+  controllingEditor: string | null;
 }
 
 export interface ApprovalMark {
@@ -64,6 +96,8 @@ export interface ApprovalMark {
   decidedAt: Date;
   dataHash: string;
   method: string;
+  /** Hinterlegtes Unterschriftsbild der freigebenden Person (PNG/JPG), falls vorhanden */
+  signatureImage?: { bytes: Uint8Array; mimeType: string } | null;
 }
 
 export type PdfVariant = "preview" | "final";

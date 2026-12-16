@@ -2,16 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/session";
+import { requireUser, type SessionUser } from "@/lib/auth/session";
+import { hasRole } from "@/lib/roles";
+import { departmentFromForm } from "@/lib/services/departments";
 import { ServiceError } from "@/lib/services/errors";
 import * as svc from "@/lib/services/requests";
-import { CATEGORY_LABELS, parseDateInput, parseMoney } from "@/lib/format";
+import { ANLIEFERSTELLE_LABELS, CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, PRUEF_ABTEILUNG_LABELS, SERVICE_LABELS, parseDateInput, parseMoney } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => str(fd, k) || null;
 const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
+/** Wert nur übernehmen, wenn er ein gültiger Schlüssel der Auswahlliste ist. */
+const oneOf = <K extends string>(fd: FormData, k: string, labels: Record<K, string>): K | null => {
+  const v = str(fd, k);
+  return v in labels ? (v as K) : null;
+};
 
 async function run(fn: () => Promise<unknown>, successMessage?: string, path?: string): Promise<ActionResult> {
   try {
@@ -34,16 +41,30 @@ function files(fd: FormData, field: string, kind: DocumentKind): svc.UploadInput
     .map((file) => ({ file, kind }));
 }
 
-function applicantInput(fd: FormData, draft = false): svc.ApplicantInput {
+/**
+ * Fachabteilung im Antrag: Antragsteller erhalten automatisch die Fachabteilung aus ihrem Konto;
+ * Technik / Medizintechnik / IT, Klinikleitung und Administration wählen aus der Liste.
+ */
+function requestDepartment(fd: FormData, user: SessionUser, keep?: string | null): string {
+  const staff = hasRole(user, "TECHNIK", "KLINIKMANAGEMENT");
+  if (!staff && user.department) return user.department;
+  const d = departmentFromForm(fd.get("department"), keep);
+  if (d === false) throw new ServiceError("Bitte wählen Sie die (Fach-)Abteilung aus der Liste.");
+  return d ?? "";
+}
+
+function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepartment?: string | null): svc.ApplicantInput {
   const urgency = (str(fd, "urgency") || (draft ? "MITTEL" : "")) as Urgency;
   const categoryRaw = str(fd, "category");
   const categoryValid = categoryRaw in CATEGORY_LABELS;
   const category = (categoryValid ? categoryRaw : "MEDIZINTECHNIK") as Fachbereich;
   const input = {
     title: str(fd, "title"),
-    department: str(fd, "department"),
+    department: requestDepartment(fd, user, keepDepartment),
     description: str(fd, "description"),
     justification: str(fd, "justification"),
+    costCenter: opt(fd, "costCenter"),
+    requesterPhone: opt(fd, "requesterPhone"),
     urgency,
     category,
     estimatedPrice: parseMoney(fd.get("estimatedPrice")),
@@ -56,9 +77,9 @@ function applicantInput(fd: FormData, draft = false): svc.ApplicantInput {
   const missing = [
     !categoryValid && "Fachbereich (Medizintechnik, Betriebstechnik oder IT)",
     !input.title && "Bezeichnung",
-    !input.department && "Abteilung / Station",
-    !input.description && "Beschreibung",
-    !input.justification && "Begründung",
+    !input.department && "(Fach-)Abteilung",
+    !input.description && "Definition Investitionsgut",
+    !input.justification && "Begründung Beschaffungsanfrage",
     !["NIEDRIG", "MITTEL", "HOCH", "KRITISCH"].includes(urgency) && "Dringlichkeit",
   ].filter(Boolean);
   if (missing.length) throw new ServiceError(`Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`);
@@ -77,7 +98,7 @@ export async function createRequestAction(_prev: ActionResult, fd: FormData): Pr
   const submit = fd.get("intent") !== "draft";
   let id = "";
   const res = await run(async () => {
-    const created = await svc.createRequest(user, applicantInput(fd, !submit), applicantUploads(fd), submit);
+    const created = await svc.createRequest(user, applicantInput(fd, user, !submit), applicantUploads(fd), submit);
     id = created.id;
   });
   if (!res?.ok) return res;
@@ -88,7 +109,10 @@ export async function updateDraftAction(_prev: ActionResult, fd: FormData): Prom
   const user = await requireUser();
   const id = str(fd, "requestId");
   const submit = fd.get("intent") !== "draft";
-  const res = await run(() => svc.updateDraft(id, user, applicantInput(fd, !submit), applicantUploads(fd), submit));
+  const res = await run(async () => {
+    const current = await svc.getRequestForUser(id, user);
+    await svc.updateDraft(id, user, applicantInput(fd, user, !submit, current.department), applicantUploads(fd), submit);
+  });
   if (!res?.ok) return res;
   redirect(`/antraege/${id}?${submit ? "eingereicht=1" : "entwurf=1"}`);
 }
@@ -149,14 +173,15 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
   const id = str(fd, "requestId");
   let changed = 0;
   const res = await run(async () => {
-    const investmentType = opt(fd, "investmentType") as InvestmentType | null;
+    const investmentType = oneOf(fd, "investmentType", INVESTMENT_TYPE_LABELS) as InvestmentType | null;
+    const current = await svc.getRequestForUser(id, user);
     const cat = str(fd, "category");
     if (!(cat in CATEGORY_LABELS)) throw new ServiceError("Bitte wählen Sie einen Fachbereich (Medizintechnik, Betriebstechnik oder IT).");
     const r = await svc.updateTechnikData(id, user, {
       category: cat as Fachbereich,
       version: Number(fd.get("version")),
       title: str(fd, "title"),
-      department: str(fd, "department"),
+      department: requestDepartment(fd, user, current.department),
       description: str(fd, "description"),
       justification: str(fd, "justification"),
       clinic: str(fd, "clinic") || "Asklepios Klinik Barmbek",
@@ -184,6 +209,15 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
       manufacturer: opt(fd, "manufacturer"),
       fewerOffersReason: opt(fd, "fewerOffersReason"),
       recommendation: opt(fd, "recommendation"),
+      checkingDepartment: oneOf(fd, "checkingDepartment", PRUEF_ABTEILUNG_LABELS),
+      checkingDepartmentOther: opt(fd, "checkingDepartmentOther"),
+      investPlanSum: parseMoney(fd.get("investPlanSum")),
+      sharepointId: opt(fd, "sharepointId"),
+      serviceBy: oneOf(fd, "serviceBy", SERVICE_LABELS),
+      deliveryPointType: oneOf(fd, "deliveryPointType", ANLIEFERSTELLE_LABELS),
+      ledgerAccount: opt(fd, "ledgerAccount"),
+      roiCalculated: fd.get("roiCalculated") === "ja" ? true : fd.get("roiCalculated") === "nein" ? false : null,
+      controllingEditor: opt(fd, "controllingEditor"),
     });
     changed = r.changed;
   }, undefined, `/antraege/${id}`);

@@ -15,6 +15,8 @@ type SnapshotSource = Pick<
   | "fundingFlatRate" | "fundingIndividual" | "pspElement" | "investPlanNumber" | "costInvestment" | "costExternalIt"
   | "costPlanning" | "costProcurement" | "itConnectionRequired" | "imageTransferRequired" | "coordinationRequired"
   | "coordinationNote" | "manufacturer" | "preferredOfferId" | "fewerOffersReason" | "recommendation" | "applicantId"
+  | "checkingDepartment" | "checkingDepartmentOther" | "investPlanSum" | "sharepointId" | "serviceBy" | "deliveryPointType"
+  | "ledgerAccount" | "roiCalculated" | "controllingEditor"
 > & {
   costPositions: { label: string; amount: unknown }[];
   offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; offerDate: Date | null; documentId: string | null }[];
@@ -24,7 +26,16 @@ const n = (v: unknown) => toNumber(v as never);
 
 /** Fachlich relevanter Datenstand, der bei der Freigabe "eingefroren" wird. */
 export function buildSnapshot(r: SnapshotSource) {
+  // Felder des AGH-Formulars (seit 17.12.2026). Nur aufnehmen, wenn belegt – so bleiben die Prüfsummen
+  // früher freigegebener Anträge gültig.
+  const agh = {
+    checkingDepartment: r.checkingDepartment, checkingDepartmentOther: r.checkingDepartmentOther, investPlanSum: n(r.investPlanSum),
+    sharepointId: r.sharepointId, serviceBy: r.serviceBy, deliveryPointType: r.deliveryPointType,
+    ledgerAccount: r.ledgerAccount, roiCalculated: r.roiCalculated, controllingEditor: r.controllingEditor,
+  };
+  const aghUsed = Object.values(agh).some((v) => v !== null && v !== undefined);
   return {
+    ...(aghUsed ? { agh } : {}),
     number: r.number,
     applicantId: r.applicantId,
     title: r.title,
@@ -73,6 +84,7 @@ export function preferredSupplier(r: Pick<FullRequest, "preferredOfferId"> & { o
 }
 
 export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusOverride?: FullRequest["status"]): InvestmentPdfData {
+  const preferredOffer = r.offers.find((o) => o.id === r.preferredOfferId) ?? null;
   return {
     number: r.number,
     statusLabel: STATUS_LABELS[statusOverride ?? r.status],
@@ -118,6 +130,32 @@ export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusO
       coordinationRequired: r.coordinationRequired,
       coordinationNote: r.coordinationNote,
       recommendation: r.recommendation,
+    },
+    agh: {
+      clinic: r.clinic,
+      department: r.department,
+      costCenter: r.costCenter,
+      requesterName: r.requesterName || r.applicant.name,
+      phone: r.requesterPhone || r.applicant.phone,
+      date: r.requestDate ?? r.submittedAt ?? r.createdAt,
+      definition: r.description && !r.description.toLowerCase().startsWith(r.title.toLowerCase()) ? `${r.title}: ${r.description}` : r.description || r.title,
+      justification: r.justification,
+      checkingDepartment: r.checkingDepartment,
+      checkingDepartmentOther: r.checkingDepartmentOther,
+      investmentType: r.investmentType,
+      investPlanNumber: r.investPlanNumber,
+      investPlanSum: n(r.investPlanSum),
+      supplier: preferredOffer?.supplier ?? null,
+      offerNumber: preferredOffer?.offerNumber ?? null,
+      offerSum: preferredOffer ? n(preferredOffer.price) : null,
+      sharepointId: r.sharepointId,
+      serviceBy: r.serviceBy,
+      deliveryPointType: r.deliveryPointType,
+      deliveryPointOther: r.deliveryPoint,
+      pspElement: r.pspElement,
+      ledgerAccount: r.ledgerAccount,
+      roiCalculated: r.roiCalculated,
+      controllingEditor: r.controllingEditor,
     },
     approval,
     generatedAt: new Date(),

@@ -48,7 +48,16 @@ export interface ApprovalReadinessInput extends CostInput {
   fewerOffersReason?: string | null;
   preferredOfferId?: string | null;
   recommendation?: string | null;
+  checkingDepartment?: string | null;
+  checkingDepartmentOther?: string | null;
+  serviceBy?: string | null;
+  deliveryPointType?: string | null;
+  deliveryPoint?: string | null;
+  sharepointId?: string | null;
 }
+
+/** Ab diesem Betrag verlangt das AGH-Formular eine Antrags-ID (Sharepoint). */
+export const SHAREPOINT_THRESHOLD = 100_000;
 
 /**
  * Prüft, ob ein Antrag zur Freigabe eingereicht werden kann.
@@ -63,7 +72,13 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
   if (blank(r.description)) issues.push("Beschreibung fehlt.");
   if (blank(r.justification)) issues.push("Begründung fehlt.");
   if (blank(r.costCenter)) issues.push("Kostenstelle fehlt.");
-  if (!r.investmentType) issues.push("Art der Investition (Ersatz, Neuanschaffung, Erweiterung) fehlt.");
+  if (!r.checkingDepartment) issues.push("b) 1. Prüfende Abteilung bzw. Gesellschaft fehlt.");
+  else if (r.checkingDepartment === "SONSTIGE" && blank(r.checkingDepartmentOther)) issues.push("b) 1. Prüfende Abteilung „Sonstige“: bitte angeben.");
+  if (!r.investmentType) issues.push("b) 2. Investitionsform (Neu, Ersatz, Erweiterung) fehlt.");
+  if (!r.serviceBy) issues.push("b) 4. Serviceleistung durch … fehlt.");
+  if (!r.deliveryPointType) issues.push("b) 5. Anlieferstelle fehlt.");
+  else if (r.deliveryPointType === "SONSTIGE" && blank(r.deliveryPoint)) issues.push("b) 5. Anlieferstelle „Sonstige“: bitte angeben.");
+  if (calculateTotal(r) >= SHAREPOINT_THRESHOLD && blank(r.sharepointId)) issues.push("Investition ab 100 T€: Antrags-ID (Sharepoint) fehlt.");
   if (!r.fundingOwn && !r.fundingFlatRate && !r.fundingIndividual) issues.push("Mindestens eine Finanzierungsart muss ausgewählt sein.");
   if (calculateTotal(r) <= 0) issues.push("Die Gesamtinvestitionssumme muss größer als 0 € sein.");
   if (r.offerCount === 0) issues.push("Es liegt kein Angebot vor.");

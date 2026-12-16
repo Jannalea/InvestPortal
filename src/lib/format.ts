@@ -55,7 +55,11 @@ export function parseDateInput(input: FormDataEntryValue | null | undefined): Da
 export const CATEGORY_LABELS = { MEDIZINTECHNIK: "Medizintechnik", BETRIEBSTECHNIK: "Betriebstechnik", IT: "IT" } as const;
 export const CATEGORY_KEYS = Object.keys(CATEGORY_LABELS) as (keyof typeof CATEGORY_LABELS)[];
 export const URGENCY_LABELS = { NIEDRIG: "Niedrig", MITTEL: "Mittel", HOCH: "Hoch", KRITISCH: "Kritisch" } as const;
-export const INVESTMENT_TYPE_LABELS = { ERSATZBESCHAFFUNG: "Ersatzbeschaffung", NEUANSCHAFFUNG: "Neuanschaffung", ERWEITERUNG: "Erweiterung" } as const;
+/** Beschriftungen wie im AGH-Formular „Investitionsanforderung“ */
+export const INVESTMENT_TYPE_LABELS = { NEUANSCHAFFUNG: "Neu", ERSATZBESCHAFFUNG: "Ersatz", ERWEITERUNG: "Erweiterung" } as const;
+export const PRUEF_ABTEILUNG_LABELS = { PFLEGEDIENSTLEITUNG: "Pflegedienstleitung", TECHNIK: "Technik", MEDIZINTECHNIK: "Medizintechnik", SONSTIGE: "Sonstige" } as const;
+export const SERVICE_LABELS = { TECHNIK: "Technik", MEDIZINTECHNIK: "Medizintechnik", LIEFERANT: "Lieferant (mit Angebot)" } as const;
+export const ANLIEFERSTELLE_LABELS = { TECHNIK: "Technik", MEDIZINTECHNIK: "Medizintechnik", SONSTIGE: "Sonstige" } as const;
 export const ROLE_LABELS = { ANTRAGSTELLER: "Antragsteller", TECHNIK: "Technik / Medizintechnik / IT", KLINIKMANAGEMENT: "Klinikmanagement", EINKAUF: "Einkauf" } as const;
 /** Rollen, die vergeben werden können – der Einkauf ist (noch) nicht im Portal. */
 export const ASSIGNABLE_ROLES = ["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT"] as const;

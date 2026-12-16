@@ -10,6 +10,9 @@ const ready: ApprovalReadinessInput = {
   justification: "Altgerät defekt",
   costCenter: "4711",
   investmentType: "ERSATZBESCHAFFUNG",
+  checkingDepartment: "MEDIZINTECHNIK",
+  serviceBy: "LIEFERANT",
+  deliveryPointType: "MEDIZINTECHNIK",
   fundingOwn: true,
   costInvestment: 45000,
   offerCount: 3,
@@ -45,6 +48,21 @@ describe("Freigabereife", () => {
   it("verlangt eine Finanzierung und eine Summe > 0", () => {
     const issues = approvalReadinessIssues({ ...ready, fundingOwn: false, costInvestment: 0 });
     expect(issues.length).toBe(2);
+  });
+});
+
+describe("Freigabereife nach AGH-Formular", () => {
+  it("verlangt Prüfende Abteilung, Serviceleistung und Anlieferstelle", () => {
+    const issues = approvalReadinessIssues({ ...ready, checkingDepartment: null, serviceBy: null, deliveryPointType: null });
+    expect(issues).toHaveLength(3);
+  });
+  it("verlangt bei „Sonstige“ eine Angabe", () => {
+    expect(approvalReadinessIssues({ ...ready, deliveryPointType: "SONSTIGE", deliveryPoint: "" })).toHaveLength(1);
+    expect(approvalReadinessIssues({ ...ready, deliveryPointType: "SONSTIGE", deliveryPoint: "Haus 2" })).toEqual([]);
+  });
+  it("verlangt ab 100 T€ eine Sharepoint-Antrags-ID", () => {
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 100000 }).some((i) => i.includes("Sharepoint"))).toBe(true);
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 100000, sharepointId: "SP-1" })).toEqual([]);
   });
 });
 
@@ -123,6 +141,13 @@ describe("PDF-Erzeugung", () => {
     offers: [{ supplier: "A", offerNumber: "1", price: 1234.5, offerDate: null, preferred: true }],
     fewerOffersReason: "Alleinanbieter", supplier: "A",
     technical: { itConnectionRequired: true, imageTransferRequired: false, coordinationRequired: false, coordinationNote: null, recommendation: "A" },
+    agh: {
+      clinic: "Asklepios Klinik Barmbek", department: "Kardiologie", costCenter: "4410", requesterName: "Maria Schulz", phone: "040 1818", date: new Date(),
+      definition: "Gerät mit Umlauten äöüß und Emoji 🚑: " + "sehr lange Beschreibung ".repeat(60), justification: "Begründung",
+      checkingDepartment: "MEDIZINTECHNIK", checkingDepartmentOther: null, investmentType: "ERSATZBESCHAFFUNG", investPlanNumber: "IP-1", investPlanSum: 50000,
+      supplier: "A", offerNumber: "1", offerSum: 1234.5, sharepointId: null, serviceBy: "LIEFERANT", deliveryPointType: "SONSTIGE", deliveryPointOther: "Warenannahme Haus 1",
+      pspElement: "I.1", ledgerAccount: "0700000", roiCalculated: false, controllingEditor: "Controlling",
+    },
     approval: { decision: "FREIGEGEBEN", name: "Janna Böhe", jobTitle: "Klinikmanagement", userId: "u1", email: "j@asklepios.test", decidedAt: new Date(), dataHash: "a".repeat(64), method: "FREIGABEVERMERK" },
     generatedAt: new Date(),
   };
@@ -130,5 +155,15 @@ describe("PDF-Erzeugung", () => {
     const bytes = await renderInvestmentPdf(data, "final");
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
     expect(bytes.length).toBeGreaterThan(2000);
+  });
+  it("füllt das Original-Formular, entfernt die Formularfelder und fügt die Unterschrift ein", async () => {
+    const { PDFDocument } = await import("pdf-lib");
+    // 1×1-PNG als Unterschriftsbild
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"));
+    const bytes = await renderInvestmentPdf({ ...data, approval: { ...data.approval!, signatureImage: { bytes: png, mimeType: "image/png" } } }, "final");
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getForm().getFields()).toHaveLength(0);
+    expect(doc.getPageCount()).toBe(2); // Anlage wegen langer Definition
+    expect(doc.getTitle()).toContain("INV-2026-0001");
   });
 });

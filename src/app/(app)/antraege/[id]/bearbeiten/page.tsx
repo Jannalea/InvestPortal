@@ -1,3 +1,4 @@
+import { hasRole } from "@/lib/roles";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { getRequestForUser } from "@/lib/services/requests";
@@ -25,7 +26,8 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
       <RequestForm maxUploadMb={MAX_UPLOAD_MB}
         action={updateDraftAction}
         applicant={user}
-        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, category: r.category, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate) }}
+        chooseDepartment={hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")}
+        defaults={{ requestId: r.id, title: r.title, department: r.department, description: r.description, justification: r.justification, urgency: r.urgency, category: r.category, estimatedPrice: price ? price.toLocaleString("de-DE", { minimumFractionDigits: 2 }) : "", desiredDeliveryDate: toDateInput(r.desiredDeliveryDate), costCenter: r.costCenter ?? "", requesterPhone: r.requesterPhone ?? "" }}
       />
     </div>
   );

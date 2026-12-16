@@ -102,7 +102,7 @@ export function ReadinessList({ issues }: { issues: string[] }) {
 }
 
 /** Entscheidung durch das Klinikmanagement – eine berechtigte Person genügt. */
-export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }) {
+export function DecisionPanel({ r, user, hasSignature }: { r: FullRequest; user: SessionUser; hasSignature: boolean }) {
   const a = actorOf(user);
   if (!canPerformAction("APPROVE", a, r)) return null;
   const hidden = { requestId: r.id, version: r.version };
@@ -115,6 +115,9 @@ export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }
           <div className="text-2xl font-bold text-ink-900">{formatEuro(totalOf(r))}</div>
           <div className="mt-1 text-sm text-ink-600">Lieferant: {preferredSupplier(r) ?? "–"}</div>
         </div>
+        {!hasSignature && (
+          <div className="mb-4"><Alert tone="info">Sie haben noch keine Unterschrift hinterlegt. <a href="/unterschrift" className="font-semibold underline">Jetzt hinterlegen</a></Alert></div>
+        )}
         <div className="grid gap-2">
           <ConfirmActionDialog
             trigger={<><ThumbsUp className="h-4 w-4" />Freigeben</>}
@@ -126,7 +129,7 @@ export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }
               <div className="space-y-3">
                 <p>Sie geben den Antrag <strong>{r.number}</strong> „{r.title}“ über <strong>{formatEuro(totalOf(r))}</strong> verbindlich frei.</p>
                 <div className="rounded-xl border border-ink-200 bg-ink-50 p-3 text-xs text-ink-600">
-                  Dokumentiert werden: {user.name}{user.jobTitle ? ` (${user.jobTitle})` : ""}, Benutzerkennung {user.email}, Datum und Uhrzeit. Auf der finalen PDF erscheint ein Freigabevermerk. Dieser ist keine qualifizierte elektronische Signatur. Der freigegebene Datenstand wird mit einer Prüfsumme gegen nachträgliche Änderungen gesichert.
+                  Dokumentiert werden: {user.name}{user.jobTitle ? ` (${user.jobTitle})` : ""}, Benutzerkennung {user.email}, Datum und Uhrzeit. In der Investitionsanforderung (Abschnitt d) werden das heutige Datum und {hasSignature ? "Ihre hinterlegte Unterschrift" : `„gez. ${user.name}“`} eingetragen. Das ist keine qualifizierte elektronische Signatur. Der freigegebene Datenstand wird mit einer Prüfsumme gegen nachträgliche Änderungen gesichert.
                 </div>
               </div>
             }
@@ -214,7 +217,7 @@ export function PurchasingPanel({ r, user, mail }: { r: FullRequest; user: Sessi
 
   return (
     <Card id="einkauf">
-      <CardHeader icon={<Truck className="h-5 w-5" />} title="Übermittlung an den Einkauf" description="Die E-Mail wird in Outlook geöffnet und von Ihnen selbst versendet." />
+      <CardHeader icon={<Truck className="h-5 w-5" />} title="Übermittlung an den Einkauf" description="„An Einkauf senden“ öffnet die E-Mail mit dem freigegebenen PDF in Outlook – Sie versenden sie selbst." />
       <CardBody className="space-y-4">
         {sent ? (
           <div className="flex items-start gap-2 text-sm text-ink-700">

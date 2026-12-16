@@ -56,7 +56,7 @@ function resolveKey(key: string): string {
   return path.join(root(), key);
 }
 
-export async function storeFile(bytes: Uint8Array, opts: { area: "uploads" | "pdf"; extension: string }): Promise<StoredFile> {
+export async function storeFile(bytes: Uint8Array, opts: { area: "uploads" | "pdf" | "signaturen"; extension: string }): Promise<StoredFile> {
   const year = new Date().getFullYear();
   const key = `${opts.area}/${year}/${randomUUID()}${opts.extension.toLowerCase()}`;
   const full = resolveKey(key);

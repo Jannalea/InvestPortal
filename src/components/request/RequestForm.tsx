@@ -3,6 +3,7 @@
 import { Building2, Camera, FileText, Monitor, Paperclip, Stethoscope } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import type { ActionResult } from "@/lib/action-result";
+import { DepartmentInput } from "@/components/ui/DepartmentInput";
 
 export interface RequestFormDefaults {
   requestId?: string;
@@ -14,6 +15,8 @@ export interface RequestFormDefaults {
   category?: string;
   estimatedPrice?: string;
   desiredDeliveryDate?: string;
+  costCenter?: string;
+  requesterPhone?: string;
 }
 
 const CATEGORIES = [
@@ -51,7 +54,7 @@ function FileField({ name, label, icon, accept, hint }: { name: string; label: s
   );
 }
 
-export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15 }: { action: (p: ActionResult, f: FormData) => Promise<ActionResult>; defaults?: RequestFormDefaults; applicant: { name: string; email: string; department: string | null }; maxUploadMb?: number }) {
+export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15, chooseDepartment = false }: { action: (p: ActionResult, f: FormData) => Promise<ActionResult>; defaults?: RequestFormDefaults; applicant: { name: string; email: string; department: string | null; phone?: string | null }; maxUploadMb?: number; chooseDepartment?: boolean }) {
   return (
     <ActionForm action={action} className="space-y-6">
       {defaults.requestId && <input type="hidden" name="requestId" value={defaults.requestId} />}
@@ -71,19 +74,34 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
         </fieldset>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="title">Bezeichnung der gewünschten Investition *</label>
+            <label className="label" htmlFor="title">Bezeichnung des Investitionsguts *</label>
             <input id="title" name="title" required maxLength={200} defaultValue={defaults.title} className="input" placeholder="z. B. Mobiles Ultraschallgerät" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="department">Abteilung / Station *</label>
-            <input id="department" name="department" required defaultValue={defaults.department ?? applicant.department ?? ""} className="input" placeholder="z. B. Kardiologie, Station 4B" />
+            {chooseDepartment || !applicant.department ? (
+              <DepartmentInput label="(Fach-)Abteilung" defaultValue={defaults.department ?? applicant.department} hint={false} />
+            ) : (
+              <>
+                <span className="label">(Fach-)Abteilung</span>
+                <div className="input bg-ink-50 text-ink-700">{applicant.department}</div>
+                <p className="hint">Aus Ihrem Benutzerkonto übernommen.</p>
+              </>
+            )}
+          </div>
+          <div>
+            <label className="label" htmlFor="costCenter">Kostenstelle</label>
+            <input id="costCenter" name="costCenter" defaultValue={defaults.costCenter} className="input" placeholder="falls bekannt" />
+          </div>
+          <div>
+            <label className="label" htmlFor="requesterPhone">Tel/Fax-Nr.</label>
+            <input id="requesterPhone" name="requesterPhone" defaultValue={defaults.requesterPhone ?? applicant.phone ?? ""} className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="description">Beschreibung des benötigten Gegenstands *</label>
+            <label className="label" htmlFor="description">1. Definition Investitionsgut *</label>
             <textarea id="description" name="description" required rows={4} defaultValue={defaults.description} className="input" placeholder="Was genau wird benötigt? Besondere Anforderungen, Maße, Anzahl …" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="justification">Begründung der Anschaffung *</label>
+            <label className="label" htmlFor="justification">2. Begründung Beschaffungsanfrage *</label>
             <textarea id="justification" name="justification" required rows={4} defaultValue={defaults.justification} className="input" placeholder="Warum wird die Investition benötigt? z. B. Altgerät defekt, neue Leistung, Patientensicherheit …" />
           </div>
         </div>
@@ -125,8 +143,8 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
 
       <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="text-sm text-ink-600">
-          Antragsteller: <span className="font-semibold text-ink-900">{applicant.name}</span> · {applicant.email}
-          <p className="text-xs text-ink-500">Kostenstelle, PSP-Element und Finanzierung ergänzt später die Technik / Medizintechnik / IT.</p>
+          Name Anforderer: <span className="font-semibold text-ink-900">{applicant.name}</span> · {applicant.email}
+          <p className="text-xs text-ink-500">Klinik und Datum werden automatisch eingetragen. Die inhaltliche und finanzielle Prüfung ergänzt die Technik / Medizintechnik / IT.</p>
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <SubmitButton variant="secondary" name="intent" value="draft" formNoValidate>Als Entwurf speichern</SubmitButton>

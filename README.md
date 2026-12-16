@@ -244,7 +244,7 @@ Alle Einstellungen erfolgen über Umgebungsvariablen (siehe `.env.example`). Wic
 | `MAIL_TRANSPORT` | `file` (Standard, `.eml` in `storage/outbox`), `smtp` oder `graph` (vorbereitet) |
 | `EINKAUF_EMAIL` | Zieladresse des Einkaufs (Standard: Investitionen.AEV@Asklepios.com) |
 | `STORAGE_DIR` | Ablage für Uploads, PDFs und E-Mail-Ausgang |
-| `PDF_TEMPLATE` | Gewählte PDF-Vorlage |
+| `PDF_TEMPLATE` | PDF-Vorlage: `agh` (Original-AGH-Formular, Standard) oder `standard` |
 
 **Corporate Design** nach dem Asklepios Design System: Petrol `#007377` (Primär), Magenta `#bb16a3` (Sekundär),
 Hausschrift Inter. Farben zentral in `src/app/globals.css` (`@theme`, Tokens `brand-*`, `accent-*`, `ink-*` und Statusfarben).

@@ -32,7 +32,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="table-base min-w-[600px]">
               <thead>
-                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
+                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis (brutto)</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
               </thead>
               <tbody>
                 {r.offers.map((o) => {

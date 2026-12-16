@@ -31,7 +31,7 @@ export function PurchasingMailButton({ requestId, alreadySent }: { requestId: st
     <div className="space-y-3">
       {error && <Alert tone="danger">{error}</Alert>}
       <button type="button" onClick={open} disabled={pending} className={buttonClass("primary", "md", "w-full")}>
-        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}E-Mail an Einkauf in Outlook öffnen
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}An Einkauf senden
       </button>
     </div>
   );
