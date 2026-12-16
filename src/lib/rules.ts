@@ -91,7 +91,6 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
     issues.push(`Es liegen weniger als ${REQUIRED_OFFER_COUNT} Vergleichsangebote vor – bitte Begründung angeben.`);
   }
   if (!r.preferredOfferId) issues.push("Es wurde kein bevorzugtes Angebot ausgewählt.");
-  if (blank(r.recommendation)) issues.push("Die fachliche Empfehlung der Technik / Medizintechnik / IT fehlt.");
   return issues;
 }
 

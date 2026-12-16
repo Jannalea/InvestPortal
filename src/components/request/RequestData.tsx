@@ -220,7 +220,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               <Input name="quantity" label="Stückzahl" type="number" defaultValue={String(r.quantity ?? 1)} />
               <p className="hint self-end">Investitionen erst ab 1.000 € netto pro Stück – darunter Antrag im Servity. Pflicht vor der Einreichung zur Freigabe.</p>
               <Area name="fewerOffersReason" label="Begründung, falls weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
-              <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT" defaultValue={r.recommendation} rows={4} hint="Pflicht vor der Einreichung zur Freigabe. Bitte begründen Sie die Auswahl des bevorzugten Angebots." />
+              <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT (optional)" defaultValue={r.recommendation} rows={4} hint="z. B. Begründung für die Auswahl des bevorzugten Angebots." />
             </div>
           </Group>
 

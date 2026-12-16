@@ -20,7 +20,6 @@ const X = (px: number) => px * 1.028;
 const Y = (py: number) => 834 - (py - 14) * 0.95;
 
 const BLACK = rgb(0, 0, 0);
-const GREY = rgb(0.4, 0.4, 0.4);
 const MAGENTA = rgb(0.733, 0.086, 0.639); // Sekundärfarbe #bb16a3 wie die Fußzeile des Originals
 const LINE = 0.6;
 
@@ -283,13 +282,15 @@ async function render(data: InvestmentPdfData, variant: PdfVariant): Promise<Uin
   await approvalBox(f, approval);
   f.text("Datenblatt KB Bau/Medizintechnik", 290, 866, { size: 7.5, align: "center", color: MAGENTA });
 
-  // Vermerk außerhalb des Formulars (oben bzw. unten am Seitenrand)
-  const small = (t: string, y: number, size = 5.5) => page.drawText(f.w.clean(t), { x: X(22), y, size, font, color: GREY });
+  // Kein sichtbarer Portal-Vermerk auf dem Formular (Wunsch der Klinikleitung). Der Freigabenachweis
+  // (Name, Kennung, Zeitpunkt, Prüfsumme) steht im Freigabedatensatz und unsichtbar in den PDF-Metadaten.
   if (approval) {
-    small(`${data.number} · Digital freigegeben über das InvestPortal durch ${approval.name}${approval.jobTitle ? ` (${approval.jobTitle})` : ""}, ${approval.email}, am ${dtFmt.format(approval.decidedAt).replace(",", "")} Uhr`, 830);
-    small(`Prüfsumme des freigegebenen Datenstands (SHA-256): ${approval.dataHash}. Keine qualifizierte elektronische Signatur.`, 10, 5);
-  } else {
-    small(`${data.number} · Vorschau aus dem InvestPortal vom ${dtFmt.format(data.generatedAt).replace(",", "")} Uhr – noch nicht freigegeben`, 830);
+    doc.setKeywords([
+      data.number,
+      `Freigegeben durch ${approval.name}${approval.jobTitle ? ` (${approval.jobTitle})` : ""}, ${approval.email}, am ${dtFmt.format(approval.decidedAt).replace(",", "")} Uhr`,
+      `SHA-256 Datenstand: ${approval.dataHash}`,
+      "Keine qualifizierte elektronische Signatur",
+    ]);
   }
 
   // Anlage, falls die Begründung nicht in das Feld passt

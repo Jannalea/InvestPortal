@@ -88,6 +88,35 @@ export function TechnikActions({ r, user, technicians, issues }: { r: FullReques
   );
 }
 
+/**
+ * „Zur Freigabe einreichen“ zusätzlich unten unter Formular und Angeboten,
+ * damit der Bearbeiter nach dem Ausfüllen nicht wieder nach oben scrollen muss.
+ */
+export function SubmitForApprovalFooter({ r, user, issues }: { r: FullRequest; user: SessionUser; issues: string[] }) {
+  const a = actorOf(user);
+  if (r.assigneeId !== user.id || !canPerformAction("SUBMIT_FOR_APPROVAL", a, r)) return null;
+  return (
+    <Card id="einreichen">
+      <CardBody className="space-y-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="mb-2 text-sm font-semibold text-ink-800">Freigabereife</div>
+            <ReadinessList issues={issues} />
+            <p className="mt-2 text-xs text-ink-500">Bitte vorher „Änderungen speichern“ – eingereicht wird der gespeicherte Stand.</p>
+          </div>
+          <div className="sm:w-64">
+            {issues.length === 0 ? (
+              <ConfirmActionDialog trigger={<><Send className="h-4 w-4" />Zur Freigabe einreichen</>} triggerClassName="w-full" title="Zur Freigabe einreichen" description={<>Der Antrag wird dem Klinikmanagement zur Entscheidung vorgelegt. Ab jetzt sind die Antragsdaten gegen Änderungen gesperrt.<br /><br />Investitionssumme: <strong>{formatEuro(totalOf(r))}</strong></>} confirmLabel="Einreichen" action={A.submitForApprovalAction} hidden={{ requestId: r.id }} reasonLabel="Hinweis an das Klinikmanagement (optional)" />
+            ) : (
+              <button type="button" disabled className={buttonClass("primary", "md", "w-full")}>Zur Freigabe einreichen</button>
+            )}
+          </div>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
 export function ReadinessList({ issues }: { issues: string[] }) {
   if (issues.length === 0) {
     return <div className="flex items-center gap-2 rounded-xl bg-success-50 px-3 py-2.5 text-sm font-medium text-success-800"><CheckCircle2 className="h-4 w-4" />Alle Angaben vollständig</div>;

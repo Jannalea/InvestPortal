@@ -39,10 +39,8 @@ describe("Freigabereife", () => {
     expect(approvalReadinessIssues({ ...ready, offerCount: 2, fewerOffersReason: "Alleinanbieter" })).toEqual([]);
   });
 
-  it("verlangt eine fachliche Empfehlung und ein bevorzugtes Angebot", () => {
-    const issues = approvalReadinessIssues({ ...ready, recommendation: " ", preferredOfferId: null });
-    expect(issues).toContain("Die fachliche Empfehlung der Technik / Medizintechnik / IT fehlt.");
-    expect(issues).toContain("Es wurde kein bevorzugtes Angebot ausgewählt.");
+  it("verlangt ein bevorzugtes Angebot, aber keine fachliche Empfehlung", () => {
+    expect(approvalReadinessIssues({ ...ready, recommendation: " ", preferredOfferId: null })).toEqual(["Es wurde kein bevorzugtes Angebot ausgewählt."]);
   });
 
   it("verlangt eine Finanzierung und eine Summe > 0", () => {

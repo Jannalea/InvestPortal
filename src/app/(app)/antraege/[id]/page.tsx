@@ -15,7 +15,7 @@ import { Documents } from "@/components/request/Documents";
 import { ApplicantHistory, StaffHistory } from "@/components/request/History";
 import { RequestDataView, TechnikDataForm } from "@/components/request/RequestData";
 import { CostsCard, OffersCard } from "@/components/request/OffersAndCosts";
-import { DecisionPanel, HoldPanel, IntegrityBanner, PurchasingPanel, TechnikActions } from "@/components/request/Panels";
+import { DecisionPanel, HoldPanel, IntegrityBanner, PurchasingPanel, SubmitForApprovalFooter, TechnikActions } from "@/components/request/Panels";
 import { ProgressTracker } from "@/components/request/ProgressTracker";
 import { formatDate, formatEuro, URGENCY_LABELS } from "@/lib/format";
 import { totalOf } from "@/lib/services/snapshot";
@@ -98,6 +98,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           {/* Kosten stehen im Formular; weitere Kostenpositionen gibt es nur noch bei älteren Anträgen */}
           {r.costPositions.length > 0 && <CostsCard r={r} editable={editable} />}
           <OffersCard r={r} editable={editable} />
+          <SubmitForApprovalFooter r={r} user={user} issues={issues} />
           {hasRole(user, "KLINIKMANAGEMENT") && r.status === "ZUR_FREIGABE" && (
             <Card>
               <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
