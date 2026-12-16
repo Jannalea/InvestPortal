@@ -47,15 +47,16 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Meine Investitionen" description={`Guten Tag, ${user.name}. Hier sehen Sie jederzeit, wo sich Ihre Investitionswünsche befinden.`} />
 
-      <LinkButton href="/antraege/neu" size="lg" className="mb-8 w-full justify-start gap-4 rounded-2xl py-5 text-lg sm:w-auto sm:pr-10">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-stretch">
+      <LinkButton href="/antraege/neu" size="lg" className="w-full shrink-0 justify-start gap-4 rounded-2xl py-5 text-lg sm:w-auto sm:pr-10">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><FilePlus2 className="h-5 w-5" /></span>
         <span className="text-left">
           <span className="block">+ Neue Investition beantragen</span>
           <span className="block text-sm font-normal text-brand-100">Dauert nur wenige Minuten</span>
         </span>
       </LinkButton>
-
-      <div className="mb-6"><PortalNotice /></div>
+      <PortalNotice className="lg:flex-1" />
+      </div>
 
       {questions.length > 0 && (
         <div className="mb-6">
