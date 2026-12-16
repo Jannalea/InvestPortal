@@ -1,5 +1,6 @@
 "use server";
 
+import { COST_ROWS, deriveFromSplit, emptySplit, type CostSplit } from "@/lib/costs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, type SessionUser } from "@/lib/auth/session";
@@ -7,7 +8,7 @@ import { hasRole } from "@/lib/roles";
 import { departmentFromForm } from "@/lib/services/departments";
 import { ServiceError } from "@/lib/services/errors";
 import * as svc from "@/lib/services/requests";
-import { ANLIEFERSTELLE_LABELS, CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, PRUEF_ABTEILUNG_LABELS, SERVICE_LABELS, parseDateInput, parseMoney } from "@/lib/format";
+import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, parseDateInput, parseMoney } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
 
@@ -76,10 +77,9 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
   }
   const missing = [
     !categoryValid && "Fachbereich (Medizintechnik, Betriebstechnik oder IT)",
-    !input.title && "Bezeichnung",
+    !input.title && "Geräteart",
     !input.department && "(Fach-)Abteilung",
-    !input.description && "Definition Investitionsgut",
-    !input.justification && "Begründung Beschaffungsanfrage",
+    !input.justification && "Begründung",
     !["NIEDRIG", "MITTEL", "HOCH", "KRITISCH"].includes(urgency) && "Dringlichkeit",
   ].filter(Boolean);
   if (missing.length) throw new ServiceError(`Bitte füllen Sie alle Pflichtfelder aus: ${missing.join(", ")}.`);
@@ -177,12 +177,16 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
     const current = await svc.getRequestForUser(id, user);
     const cat = str(fd, "category");
     if (!(cat in CATEGORY_LABELS)) throw new ServiceError("Bitte wählen Sie einen Fachbereich (Medizintechnik, Betriebstechnik oder IT).");
+    // Kostenmatrix des Formulars: Zeilen × Finanzierungsarten; Zeilensummen und Finanzierungsarten werden abgeleitet
+    const split = emptySplit();
+    for (const { key } of COST_ROWS) split[key] = [0, 1, 2].map((c) => parseMoney(fd.get(`cost_${key}_${c}`))) as CostSplit[typeof key];
+    const splitUsed = COST_ROWS.some(({ key }) => split[key].some((v) => v !== null));
     const r = await svc.updateTechnikData(id, user, {
       category: cat as Fachbereich,
       version: Number(fd.get("version")),
       title: str(fd, "title"),
       department: requestDepartment(fd, user, current.department),
-      description: str(fd, "description"),
+      description: fd.has("description") ? str(fd, "description") : current.description,
       justification: str(fd, "justification"),
       clinic: str(fd, "clinic") || "Asklepios Klinik Barmbek",
       costCenter: opt(fd, "costCenter"),
@@ -193,31 +197,27 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
       investmentType,
       location: opt(fd, "location"),
       deliveryPoint: opt(fd, "deliveryPoint"),
-      fundingOwn: bool(fd, "fundingOwn"),
-      fundingFlatRate: bool(fd, "fundingFlatRate"),
-      fundingIndividual: bool(fd, "fundingIndividual"),
+      ...deriveFromSplit(split),
+      costSplit: splitUsed ? split : null,
       pspElement: opt(fd, "pspElement"),
       investPlanNumber: opt(fd, "investPlanNumber"),
-      costInvestment: parseMoney(fd.get("costInvestment")),
-      costExternalIt: parseMoney(fd.get("costExternalIt")),
-      costPlanning: parseMoney(fd.get("costPlanning")),
-      costProcurement: parseMoney(fd.get("costProcurement")),
-      itConnectionRequired: bool(fd, "itConnectionRequired"),
-      imageTransferRequired: bool(fd, "imageTransferRequired"),
-      coordinationRequired: bool(fd, "coordinationRequired"),
-      coordinationNote: opt(fd, "coordinationNote"),
+      costInternalProject: parseMoney(fd.get("costInternalProject")),
+      costInternalIt: parseMoney(fd.get("costInternalIt")),
+      costInternalPlanning: parseMoney(fd.get("costInternalPlanning")),
+      itConnectionRequired: fd.get("itConnectionRequired") === "ja",
+      itTicketNumber: opt(fd, "itTicketNumber"),
+      imageTransferRequired: fd.get("imageTransferRequired") === "ja",
+      reprocessingCoordinationRequired: fd.get("reprocessingCoordinationRequired") === "ja",
+      mpeCoordinationRequired: fd.get("mpeCoordinationRequired") === "ja",
+      replacedDeviceNumber: investmentType === "ERSATZBESCHAFFUNG" ? opt(fd, "replacedDeviceNumber") : null,
+      deviceSelectionSite: opt(fd, "deviceSelectionSite"),
+      deviceSelectionCentral: opt(fd, "deviceSelectionCentral"),
+      // nicht mehr Teil des Formulars – bestehende Werte bleiben erhalten
+      coordinationRequired: current.coordinationRequired,
+      coordinationNote: current.coordinationNote,
       manufacturer: opt(fd, "manufacturer"),
       fewerOffersReason: opt(fd, "fewerOffersReason"),
       recommendation: opt(fd, "recommendation"),
-      checkingDepartment: oneOf(fd, "checkingDepartment", PRUEF_ABTEILUNG_LABELS),
-      checkingDepartmentOther: opt(fd, "checkingDepartmentOther"),
-      investPlanSum: parseMoney(fd.get("investPlanSum")),
-      sharepointId: opt(fd, "sharepointId"),
-      serviceBy: oneOf(fd, "serviceBy", SERVICE_LABELS),
-      deliveryPointType: oneOf(fd, "deliveryPointType", ANLIEFERSTELLE_LABELS),
-      ledgerAccount: opt(fd, "ledgerAccount"),
-      roiCalculated: fd.get("roiCalculated") === "ja" ? true : fd.get("roiCalculated") === "nein" ? false : null,
-      controllingEditor: opt(fd, "controllingEditor"),
     });
     changed = r.changed;
   }, undefined, `/antraege/${id}`);

@@ -2,7 +2,7 @@ import { Calculator, FileText, Star, Trash2 } from "lucide-react";
 import { Card, CardBody, CardHeader, Alert } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/StatusBadge";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { addCostPositionAction, addOfferAction, removeCostPositionAction, removeOfferAction, setPreferredOfferAction } from "@/app/actions/requests";
+import { addOfferAction, removeCostPositionAction, removeOfferAction, setPreferredOfferAction } from "@/app/actions/requests";
 import { formatDate, formatEuro, toNumber } from "@/lib/format";
 import { REQUIRED_OFFER_COUNT } from "@/lib/rules";
 import { totalOf } from "@/lib/services/snapshot";
@@ -105,7 +105,7 @@ export function CostsCard({ r, editable }: { r: FullRequest; editable: boolean }
   ];
   return (
     <Card id="kosten">
-      <CardHeader icon={<Calculator className="h-5 w-5" />} title="Kostenübersicht" description="Gesamtsumme wird automatisch berechnet." />
+      <CardHeader icon={<Calculator className="h-5 w-5" />} title="Weitere Kostenpositionen" description="Nur bei älteren Anträgen – neue Kosten werden im Formular nach Finanzierungsart erfasst." />
       <CardBody>
         <table className="w-full text-sm">
           <tbody className="divide-y divide-ink-100">
@@ -134,14 +134,6 @@ export function CostsCard({ r, editable }: { r: FullRequest; editable: boolean }
             </tr>
           </tbody>
         </table>
-        {editable && (
-          <ActionForm action={addCostPositionAction} resetOnSuccess className="mt-5 flex flex-col gap-3 rounded-xl border border-ink-200 bg-ink-50/50 p-4 sm:flex-row sm:items-end">
-            <input type="hidden" name="requestId" value={r.id} />
-            <div className="flex-1"><label className="label" htmlFor="c-label">Weitere Kostenposition</label><input id="c-label" name="label" required className="input" placeholder="z. B. Montage, Schulung, Bauliche Maßnahme" /></div>
-            <div className="sm:w-40"><label className="label" htmlFor="c-amount">Betrag (€)</label><input id="c-amount" name="amount" required inputMode="decimal" className="input" placeholder="0,00" /></div>
-            <SubmitButton variant="secondary">Hinzufügen</SubmitButton>
-          </ActionForm>
-        )}
       </CardBody>
     </Card>
   );

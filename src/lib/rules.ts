@@ -37,6 +37,7 @@ export function formatRequestNumber(year: number, sequence: number): string {
 export interface ApprovalReadinessInput extends CostInput {
   title?: string | null;
   department?: string | null;
+  /** Beschreibung ist kein Feld des Formulars mehr und daher optional. */
   description?: string | null;
   justification?: string | null;
   costCenter?: string | null;
@@ -48,16 +49,8 @@ export interface ApprovalReadinessInput extends CostInput {
   fewerOffersReason?: string | null;
   preferredOfferId?: string | null;
   recommendation?: string | null;
-  checkingDepartment?: string | null;
-  checkingDepartmentOther?: string | null;
-  serviceBy?: string | null;
-  deliveryPointType?: string | null;
-  deliveryPoint?: string | null;
-  sharepointId?: string | null;
+  replacedDeviceNumber?: string | null;
 }
-
-/** Ab diesem Betrag verlangt das AGH-Formular eine Antrags-ID (Sharepoint). */
-export const SHAREPOINT_THRESHOLD = 100_000;
 
 /**
  * Prüft, ob ein Antrag zur Freigabe eingereicht werden kann.
@@ -69,17 +62,11 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
 
   if (blank(r.title)) issues.push("Bezeichnung des Investitionsguts fehlt.");
   if (blank(r.department)) issues.push("Abteilung fehlt.");
-  if (blank(r.description)) issues.push("Beschreibung fehlt.");
   if (blank(r.justification)) issues.push("Begründung fehlt.");
   if (blank(r.costCenter)) issues.push("Kostenstelle fehlt.");
-  if (!r.checkingDepartment) issues.push("b) 1. Prüfende Abteilung bzw. Gesellschaft fehlt.");
-  else if (r.checkingDepartment === "SONSTIGE" && blank(r.checkingDepartmentOther)) issues.push("b) 1. Prüfende Abteilung „Sonstige“: bitte angeben.");
-  if (!r.investmentType) issues.push("b) 2. Investitionsform (Neu, Ersatz, Erweiterung) fehlt.");
-  if (!r.serviceBy) issues.push("b) 4. Serviceleistung durch … fehlt.");
-  if (!r.deliveryPointType) issues.push("b) 5. Anlieferstelle fehlt.");
-  else if (r.deliveryPointType === "SONSTIGE" && blank(r.deliveryPoint)) issues.push("b) 5. Anlieferstelle „Sonstige“: bitte angeben.");
-  if (calculateTotal(r) >= SHAREPOINT_THRESHOLD && blank(r.sharepointId)) issues.push("Investition ab 100 T€: Antrags-ID (Sharepoint) fehlt.");
-  if (!r.fundingOwn && !r.fundingFlatRate && !r.fundingIndividual) issues.push("Mindestens eine Finanzierungsart muss ausgewählt sein.");
+  if (!r.investmentType) issues.push("Bitte „Ersatzbeschaffung“ oder „Zusätzliches Gerät“ (Neu / Erweiterung) ankreuzen.");
+  else if (r.investmentType === "ERSATZBESCHAFFUNG" && blank(r.replacedDeviceNumber)) issues.push("Ersatzbeschaffung: Gerätenummer des zu ersetzenden Geräts fehlt.");
+  if (!r.fundingOwn && !r.fundingFlatRate && !r.fundingIndividual) issues.push("Bitte die Kosten mindestens einer Finanzierungsart (Eigenmittel, pauschale Fördermittel, Einzelförderung) zuordnen.");
   if (calculateTotal(r) <= 0) issues.push("Die Gesamtinvestitionssumme muss größer als 0 € sein.");
   if (r.offerCount === 0) issues.push("Es liegt kein Angebot vor.");
   if (r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {

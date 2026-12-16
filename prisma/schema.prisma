@@ -196,6 +196,22 @@ model InvestmentRequest {
   roiCalculated     Boolean?
   controllingEditor String?
 
+  // --- Formular „Bedarfsmeldung / Investitionsanforderung“ (Datenblatt KB Bau/Medizintechnik, seit 16.12.2026) ---
+  /// Ersatzbeschaffung für Gerätenummer
+  replacedDeviceNumber             String?
+  /// Ticketnummer der IT-Anbindung
+  itTicketNumber                   String?
+  reprocessingCoordinationRequired Boolean  @default(false)
+  mpeCoordinationRequired          Boolean  @default(false)
+  /// Kostenmatrix nach Finanzierungsart: { investment|externalIt|planning|procurement: [Eigenmittel, pauschale Fördermittel, Einzelförderung] }
+  costSplit                        Json?
+  costInternalProject              Decimal? @db.Decimal(14, 2)
+  costInternalIt                   Decimal? @db.Decimal(14, 2)
+  costInternalPlanning             Decimal? @db.Decimal(14, 2)
+  /// Freigabe der Geräteauswahl
+  deviceSelectionSite              String?
+  deviceSelectionCentral           String?
+
   // --- Finanzierung ---
   fundingOwn        Boolean @default(false)
   fundingFlatRate   Boolean @default(false)

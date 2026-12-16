@@ -4,6 +4,8 @@ import { Sidebar, type NavGroup } from "@/components/layout/Sidebar";
 import { ROLE_LABELS } from "@/lib/format";
 import { logoutAction } from "@/app/actions/auth";
 import { hasRole } from "@/lib/roles";
+import { NotificationBell } from "@/components/layout/NotificationBell";
+import { markAllReadAction, openNotificationAction } from "@/app/actions/misc";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -32,15 +34,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   if (work.items.length) groups.push(work);
 
-  const more: NavGroup = { title: "Allgemein", items: [{ href: "/benachrichtigungen", label: "Benachrichtigungen", icon: "bell", badge: unread }] };
+  // Benachrichtigungen stehen als Glocke im Kopfbereich (nicht in der Navigation)
+  const more: NavGroup = { title: "Allgemein", items: [] };
   if (isKm) more.items.push({ href: "/unterschrift", label: "Meine Unterschrift", icon: "pen" });
   if (user.isAdmin) more.items.push({ href: "/admin/benutzer", label: "Benutzerverwaltung", icon: "users" });
-  groups.push(more);
+  if (more.items.length) groups.push(more);
+
+  const latest = await prisma.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 8 });
+  const bell = (
+    <NotificationBell
+      unread={unread}
+      items={latest.map((n) => ({ id: n.id, title: n.title, body: n.body, createdAt: n.createdAt.toISOString(), read: !!n.readAt }))}
+      openAction={openNotificationAction}
+      markAllAction={markAllReadAction}
+    />
+  );
 
   return (
     <div className="min-h-screen">
-      <Sidebar groups={groups} user={{ name: user.name, email: user.email, roleLabel: `${ROLE_LABELS[user.role]}${user.isAdmin ? " · Admin" : ""}` }} logoutAction={logoutAction} />
+      <Sidebar bell={bell} groups={groups} user={{ name: user.name, email: user.email, roleLabel: `${ROLE_LABELS[user.role]}${user.isAdmin ? " · Admin" : ""}` }} logoutAction={logoutAction} />
       <main className="lg:pl-72">
+        {/* Kopfbereich (Desktop) mit Glocke */}
+        <header className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-ink-200 bg-white/95 px-10 backdrop-blur lg:flex">{bell}</header>
         <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">{children}</div>
       </main>
     </div>

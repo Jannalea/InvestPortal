@@ -95,7 +95,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
           {editable ? <TechnikDataForm r={r} /> : <RequestDataView r={r} />}
-          <CostsCard r={r} editable={editable} />
+          {/* Kosten stehen im Formular; weitere Kostenpositionen gibt es nur noch bei älteren Anträgen */}
+          {r.costPositions.length > 0 && <CostsCard r={r} editable={editable} />}
           <OffersCard r={r} editable={editable} />
           {hasRole(user, "KLINIKMANAGEMENT") && r.status === "ZUR_FREIGABE" && (
             <Card>

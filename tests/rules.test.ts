@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { approvalReadinessIssues, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
 import { hashSnapshot, stableStringify } from "@/lib/hash";
+import { columnSums, deriveFromSplit, emptySplit, parseCostSplit, splitFromLegacy } from "@/lib/costs";
 import { parseAddressList, purchasingIdempotencyKey, routeRecipients } from "@/lib/mail/routing";
 
 const ready: ApprovalReadinessInput = {
@@ -10,9 +11,7 @@ const ready: ApprovalReadinessInput = {
   justification: "Altgerät defekt",
   costCenter: "4711",
   investmentType: "ERSATZBESCHAFFUNG",
-  checkingDepartment: "MEDIZINTECHNIK",
-  serviceBy: "LIEFERANT",
-  deliveryPointType: "MEDIZINTECHNIK",
+  replacedDeviceNumber: "GN-0815",
   fundingOwn: true,
   costInvestment: 45000,
   offerCount: 3,
@@ -51,18 +50,33 @@ describe("Freigabereife", () => {
   });
 });
 
-describe("Freigabereife nach AGH-Formular", () => {
-  it("verlangt Prüfende Abteilung, Serviceleistung und Anlieferstelle", () => {
-    const issues = approvalReadinessIssues({ ...ready, checkingDepartment: null, serviceBy: null, deliveryPointType: null });
-    expect(issues).toHaveLength(3);
+describe("Freigabereife nach Formular „Bedarfsmeldung / Investitionsanforderung“", () => {
+  it("verlangt Ersatz oder zusätzliches Gerät", () => {
+    expect(approvalReadinessIssues({ ...ready, investmentType: null })).toHaveLength(1);
+    expect(approvalReadinessIssues({ ...ready, investmentType: "NEUANSCHAFFUNG", replacedDeviceNumber: null })).toEqual([]);
   });
-  it("verlangt bei „Sonstige“ eine Angabe", () => {
-    expect(approvalReadinessIssues({ ...ready, deliveryPointType: "SONSTIGE", deliveryPoint: "" })).toHaveLength(1);
-    expect(approvalReadinessIssues({ ...ready, deliveryPointType: "SONSTIGE", deliveryPoint: "Haus 2" })).toEqual([]);
+  it("verlangt bei Ersatzbeschaffung die Gerätenummer", () => {
+    expect(approvalReadinessIssues({ ...ready, replacedDeviceNumber: " " }).some((i) => i.includes("Gerätenummer"))).toBe(true);
   });
-  it("verlangt ab 100 T€ eine Sharepoint-Antrags-ID", () => {
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 100000 }).some((i) => i.includes("Sharepoint"))).toBe(true);
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 100000, sharepointId: "SP-1" })).toEqual([]);
+  it("verlangt keine Beschreibung mehr (kein Feld des Formulars)", () => {
+    expect(approvalReadinessIssues({ ...ready, description: "" })).toEqual([]);
+  });
+});
+
+describe("Kostenmatrix", () => {
+  it("leitet Zeilensummen und Finanzierungsarten ab", () => {
+    const split = emptySplit();
+    split.investment = [100, 737.8, null];
+    split.externalIt = [null, null, 50.1];
+    expect(deriveFromSplit(split)).toEqual({ costInvestment: 837.8, costExternalIt: 50.1, costPlanning: null, costProcurement: null, fundingOwn: true, fundingFlatRate: true, fundingIndividual: true });
+    expect(columnSums(split)).toEqual([100, 737.8, 50.1]);
+  });
+  it("übernimmt Altanträge in die erste gewählte Finanzierungsart", () => {
+    const split = splitFromLegacy({ costInvestment: 1000, costExternalIt: 200, costPlanning: null, costProcurement: null, fundingOwn: false, fundingFlatRate: true, fundingIndividual: true });
+    expect(split.investment).toEqual([null, 1000, null]);
+    expect(split.externalIt).toEqual([null, 200, null]);
+    expect(parseCostSplit(null)).toBeNull();
+    expect(parseCostSplit({ planning: ["5", null, 1] })?.planning).toEqual([5, null, 1]);
   });
 });
 
@@ -124,6 +138,9 @@ describe("Formatierung", () => {
   it("liest deutsche Beträge ein", () => {
     expect(parseMoney("1.234,56")).toBe(1234.56);
     expect(parseMoney("45000")).toBe(45000);
+    expect(parseMoney("1.200")).toBe(1200);
+    expect(parseMoney("58.900")).toBe(58900);
+    expect(parseMoney("1.5")).toBe(1.5);
     expect(parseMoney("")).toBeNull();
     expect(() => parseMoney("-5")).toThrow();
   });
@@ -148,6 +165,15 @@ describe("PDF-Erzeugung", () => {
       supplier: "A", offerNumber: "1", offerSum: 1234.5, sharepointId: null, serviceBy: "LIEFERANT", deliveryPointType: "SONSTIGE", deliveryPointOther: "Warenannahme Haus 1",
       pspElement: "I.1", ledgerAccount: "0700000", roiCalculated: false, controllingEditor: "Controlling",
     },
+    form: {
+      contact: "Medizintechnik", clinicSite: "Asklepios Klinik Barmbek, Kardiologie", date: new Date(), requester: "Maria Schulz", costCenter: "4410", phone: "040 1818",
+      pspElement: "I.1", cafmOrderNumber: "A-1", delivery: "Technik", investPlanNumber: null, deviceType: "Gerät mit Umlauten äöüß und Emoji 🚑",
+      supplierManufacturer: "A", justification: "sehr lange Begründung ".repeat(120), investmentType: "ERSATZBESCHAFFUNG", replacedDeviceNumber: "GN-1",
+      itConnectionRequired: true, itTicketNumber: "T-1", imageTransferRequired: false, reprocessingCoordinationRequired: false, mpeCoordinationRequired: true, offerNumber: "1",
+      costRows: [{ label: "Investitionsgut", values: [1234.5, null, null] }, { label: "IT-Anbindung extern", values: [null, null, null] }, { label: "Planungsleistung extern", values: [null, null, null] }, { label: "Vergabeleistung extern", values: [null, null, null] }],
+      internalCosts: [{ label: "Projektleistung Technik", amount: 100 }, { label: "IT-Anbindung intern", amount: null }, { label: "Planungsleistung intern", amount: null }],
+      deviceSelectionSite: null, deviceSelectionCentral: null,
+    },
     approval: { decision: "FREIGEGEBEN", name: "Janna Böhe", jobTitle: "Klinikmanagement", userId: "u1", email: "j@asklepios.test", decidedAt: new Date(), dataHash: "a".repeat(64), method: "FREIGABEVERMERK" },
     generatedAt: new Date(),
   };
@@ -156,14 +182,33 @@ describe("PDF-Erzeugung", () => {
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
     expect(bytes.length).toBeGreaterThan(2000);
   });
-  it("füllt das Original-Formular, entfernt die Formularfelder und fügt die Unterschrift ein", async () => {
+  it("füllt das Formular „Bedarfsmeldung“, fügt die Unterschrift ein und hängt das Angebot an", async () => {
     const { PDFDocument } = await import("pdf-lib");
     // 1×1-PNG als Unterschriftsbild
     const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64"));
-    const bytes = await renderInvestmentPdf({ ...data, approval: { ...data.approval!, signatureImage: { bytes: png, mimeType: "image/png" } } }, "final");
+    const offer = await PDFDocument.create();
+    offer.addPage();
+    offer.addPage();
+    const offerBytes = await offer.save();
+    const bytes = await renderInvestmentPdf({
+      ...data,
+      approval: { ...data.approval!, signatureImage: { bytes: png, mimeType: "image/png" } },
+      attachments: [
+        { label: "Angebot A", fileName: "a.pdf", mimeType: "application/pdf", bytes: offerBytes },
+        { label: "Foto", fileName: "b.png", mimeType: "image/png", bytes: png },
+        { label: "Word", fileName: "c.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes: new Uint8Array([1, 2]) },
+      ],
+    }, "final");
     const doc = await PDFDocument.load(bytes);
-    expect(doc.getForm().getFields()).toHaveLength(0);
-    expect(doc.getPageCount()).toBe(2); // Anlage wegen langer Definition
+    // Formular + Anlage (lange Begründung) + 2 Angebotsseiten + Bild + Hinweisseite
+    expect(doc.getPageCount()).toBe(6);
     expect(doc.getTitle()).toContain("INV-2026-0001");
+  });
+  it("die frühere AGH-Vorlage bleibt verfügbar", async () => {
+    const { getTemplate } = await import("@/lib/pdf");
+    const { PDFDocument } = await import("pdf-lib");
+    const doc = await PDFDocument.load(await getTemplate("agh").render(data, "final"));
+    expect(doc.getForm().getFields()).toHaveLength(0);
+    expect(getTemplate().id).toBe("bedarfsmeldung");
   });
 });

@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import { parseCostSplit, splitToJson, type CostSplit } from "@/lib/costs";
 import type { InvestmentType, RequestStatus, Urgency } from "@/generated/prisma/enums";
 import type { SessionUser } from "@/lib/auth/session";
 import { actionDeniedReason, canDeleteDocument, canEditDraft, canEditTechnikData, canUploadDocument, canViewRequest, canComment, type Actor } from "@/lib/permissions";
@@ -10,6 +11,7 @@ import { effectiveRoles, hasRole } from "@/lib/roles";
 import { approvalReadinessIssues, formatRequestNumber } from "@/lib/rules";
 import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
+import type { PdfAttachment } from "@/lib/pdf/types";
 import { storeFile, validateUpload, readStoredFile, deleteStoredFile, ALLOWED_MIME_TYPES } from "@/lib/storage";
 import { toEml } from "@/lib/mail/eml";
 import { loadSignature } from "./signature";
@@ -172,8 +174,8 @@ export async function createRequest(user: SessionUser, input: ApplicantInput, up
 }
 
 async function submitInTx(tx: Tx, req: RequestRow, user: SessionUser) {
-  if (![req.title, req.department, req.description, req.justification].every((v) => v?.trim())) {
-    throw new ServiceError("Bitte füllen Sie vor dem Einreichen alle Pflichtfelder aus (Bezeichnung, Abteilung, Beschreibung, Begründung, Dringlichkeit).");
+  if (![req.title, req.department, req.justification].every((v) => v?.trim())) {
+    throw new ServiceError("Bitte füllen Sie vor dem Einreichen alle Pflichtfelder aus (Geräteart, Abteilung, Begründung, Dringlichkeit).");
   }
   const now = new Date();
   await transition(tx, req, "SUBMIT", user, { data: { submittedAt: now, requestDate: now } });
@@ -344,17 +346,34 @@ export interface TechnikDataInput {
   coordinationNote: string | null;
   manufacturer: string | null;
   fewerOffersReason: string | null;
-  checkingDepartment: PruefAbteilung | null;
-  checkingDepartmentOther: string | null;
-  investPlanSum: number | null;
-  sharepointId: string | null;
-  serviceBy: Serviceleistung | null;
-  deliveryPointType: AnlieferstelleArt | null;
-  ledgerAccount: string | null;
-  roiCalculated: boolean | null;
-  controllingEditor: string | null;
   recommendation: string | null;
+  // Formular „Bedarfsmeldung / Investitionsanforderung“
+  replacedDeviceNumber: string | null;
+  itTicketNumber: string | null;
+  reprocessingCoordinationRequired: boolean;
+  mpeCoordinationRequired: boolean;
+  costSplit: CostSplit | null;
+  costInternalProject: number | null;
+  costInternalIt: number | null;
+  costInternalPlanning: number | null;
+  deviceSelectionSite: string | null;
+  deviceSelectionCentral: string | null;
+  // Felder des früheren AGH-Formulars – optional, werden nur geändert, wenn übergeben
+  checkingDepartment?: PruefAbteilung | null;
+  checkingDepartmentOther?: string | null;
+  investPlanSum?: number | null;
+  sharepointId?: string | null;
+  serviceBy?: Serviceleistung | null;
+  deliveryPointType?: AnlieferstelleArt | null;
+  ledgerAccount?: string | null;
+  roiCalculated?: boolean | null;
+  controllingEditor?: string | null;
 }
+
+const normalizeSplit = (v: unknown) => {
+  const split = parseCostSplit(v);
+  return split ? JSON.stringify(splitToJson(split)) : null;
+};
 
 const normalize = (v: unknown) => {
   if (v === null || v === undefined || v === "") return null;
@@ -374,13 +393,14 @@ export async function updateTechnikData(id: string, user: SessionUser, input: Te
     // Feldgenaue Änderungsprotokollierung
     const changes: { field: string; from: unknown; to: unknown }[] = [];
     for (const [k, v] of Object.entries(data)) {
-      const before = normalize((req as Record<string, unknown>)[k]);
-      const after = normalize(v);
+      const isSplit = k === "costSplit";
+      const before = isSplit ? normalizeSplit((req as Record<string, unknown>)[k]) : normalize((req as Record<string, unknown>)[k]);
+      const after = isSplit ? normalizeSplit(v) : normalize(v);
       if (JSON.stringify(before) !== JSON.stringify(after)) changes.push({ field: k, from: before, to: after });
     }
     if (changes.length === 0) return { changed: 0 };
 
-    const res = await tx.investmentRequest.updateMany({ where: { id, version: req.version }, data: { ...data, version: { increment: 1 } } });
+    const res = await tx.investmentRequest.updateMany({ where: { id, version: req.version }, data: { ...data, costSplit: data.costSplit ? (splitToJson(data.costSplit) as unknown as Prisma.InputJsonValue) : Prisma.DbNull, version: { increment: 1 } } });
     if (res.count !== 1) throw new ServiceError("Der Antrag wurde zwischenzeitlich geändert. Bitte laden Sie die Seite neu.");
     await audit(tx, id, user.id, "DATEN_GEAENDERT", { changes } as unknown as Prisma.InputJsonValue);
     return { changed: changes.length };
@@ -490,12 +510,7 @@ export function readinessIssues(r: FullRequest): string[] {
     fewerOffersReason: r.fewerOffersReason,
     preferredOfferId: r.preferredOfferId,
     recommendation: r.recommendation,
-    checkingDepartment: r.checkingDepartment,
-    checkingDepartmentOther: r.checkingDepartmentOther,
-    serviceBy: r.serviceBy,
-    deliveryPointType: r.deliveryPointType,
-    deliveryPoint: r.deliveryPoint,
-    sharepointId: r.sharepointId,
+    replacedDeviceNumber: r.replacedDeviceNumber,
   });
 }
 
@@ -531,7 +546,7 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
   };
 
   // Finale PDF wird VOR der Transaktion erzeugt, damit Freigabe und Dokument gemeinsam gespeichert werden
-  const pdfBytes = await renderInvestmentPdf(toPdfData(full, mark, "FREIGEGEBEN"), "final");
+  const pdfBytes = await renderInvestmentPdf({ ...toPdfData(full, mark, "FREIGEGEBEN"), attachments: await offerAttachments(full) }, "final");
   const stored = await storeFile(pdfBytes, { area: "pdf", extension: ".pdf" });
 
   await prisma.$transaction(async (tx) => {
@@ -704,10 +719,23 @@ export async function confirmDelivery(id: string, user: SessionUser, date: Date 
   });
 }
 
+/** Das bevorzugte Angebot wird an die PDF angehängt („Investantrag und Angebot in einem“). */
+async function offerAttachments(r: FullRequest): Promise<PdfAttachment[]> {
+  const offer = r.offers.find((o) => o.id === r.preferredOfferId);
+  const doc = offer?.document;
+  if (!offer || !doc) return [];
+  try {
+    const bytes = await readStoredFile(doc.storageKey);
+    return [{ label: `Angebot ${offer.supplier}${offer.offerNumber ? ` Nr. ${offer.offerNumber}` : ""}`, fileName: doc.fileName, mimeType: doc.mimeType, bytes: new Uint8Array(bytes) }];
+  } catch {
+    return [{ label: `Angebot ${offer.supplier}`, fileName: doc.fileName, mimeType: "application/octet-stream", bytes: new Uint8Array() }];
+  }
+}
+
 export async function draftPdf(id: string, user: SessionUser): Promise<{ bytes: Uint8Array; fileName: string }> {
   const r = await getRequestForUser(id, user);
   if (!hasRole(user, "TECHNIK", "KLINIKMANAGEMENT")) throw new NotFoundError();
-  return { bytes: await renderInvestmentPdf(toPdfData(r, null), "preview"), fileName: `Investitionsantrag_${r.number}_Vorschau.pdf` };
+  return { bytes: await renderInvestmentPdf({ ...toPdfData(r, null), attachments: await offerAttachments(r) }, "preview"), fileName: `Investitionsantrag_${r.number}_Vorschau.pdf` };
 }
 
 export { STATUS_LABELS };

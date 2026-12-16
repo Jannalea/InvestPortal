@@ -74,7 +74,7 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
         </fieldset>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="title">Bezeichnung des Investitionsguts *</label>
+            <label className="label" htmlFor="title">Geräteart *</label>
             <input id="title" name="title" required maxLength={200} defaultValue={defaults.title} className="input" placeholder="z. B. Mobiles Ultraschallgerät" />
           </div>
           <div className="sm:col-span-2">
@@ -93,15 +93,15 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
             <input id="costCenter" name="costCenter" defaultValue={defaults.costCenter} className="input" placeholder="falls bekannt" />
           </div>
           <div>
-            <label className="label" htmlFor="requesterPhone">Tel/Fax-Nr.</label>
+            <label className="label" htmlFor="requesterPhone">Telefon</label>
             <input id="requesterPhone" name="requesterPhone" defaultValue={defaults.requesterPhone ?? applicant.phone ?? ""} className="input" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="description">1. Definition Investitionsgut *</label>
-            <textarea id="description" name="description" required rows={4} defaultValue={defaults.description} className="input" placeholder="Was genau wird benötigt? Besondere Anforderungen, Maße, Anzahl …" />
+            <label className="label" htmlFor="description">Beschreibung <span className="font-normal text-ink-500">(optional)</span></label>
+            <textarea id="description" name="description" rows={3} defaultValue={defaults.description} className="input" placeholder="Was genau wird benötigt? Besondere Anforderungen, Maße, Anzahl …" />
           </div>
           <div className="sm:col-span-2">
-            <label className="label" htmlFor="justification">2. Begründung Beschaffungsanfrage *</label>
+            <label className="label" htmlFor="justification">Begründung *</label>
             <textarea id="justification" name="justification" required rows={4} defaultValue={defaults.justification} className="input" placeholder="Warum wird die Investition benötigt? z. B. Altgerät defekt, neue Leistung, Patientensicherheit …" />
           </div>
         </div>

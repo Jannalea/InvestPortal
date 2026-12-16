@@ -35,7 +35,7 @@ Weitere Dokumentation: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md) (Architektur
 | **Einkauf** | Nicht im Portal: Nach der Freigabe öffnen Klinikmanagement oder Technik / Medizintechnik / IT die E-Mail an den Einkauf (Investitionen.AEV@Asklepios.com) in Outlook und versenden sie selbst. Der Prozess endet bei „An Einkauf übermittelt“. |
 | **Freigabe** | Freigabevermerk (Name, Funktion, Benutzerkennung, Datum/Uhrzeit, SHA-256-Prüfsumme) auf finaler PDF · Sperre gegen nachträgliche Änderungen · Integritätsprüfung bei jedem Aufruf |
 | **E-Mail** | Zentraler E-Mail-Service mit Testmodus (nur Testempfänger) · Protokoll aller Versuche · fehlgeschlagene Versuche bleiben sichtbar und können wiederholt werden · Schutz gegen Doppelversand · „Kopie – keine neue Bestellung“ |
-| **Kommunikation** | Chronologischer Nachrichtenbereich je Antrag · interne Kommentare (für Antragsteller unsichtbar) · In-App-Benachrichtigungen |
+| **Kommunikation** | Chronologischer Nachrichtenbereich je Antrag · interne Kommentare (für Antragsteller unsichtbar) · In-App-Benachrichtigungen (Glocke im Kopfbereich) |
 | **Administration** | Benutzer- und Rollenverwaltung (Kollegen per E-Mail einladen – Einladungs-E-Mail als Outlook-Datei, Rolle ändern, deaktivieren, Passwort zurücksetzen) · Selbstregistrierung nur mit @asklepios.com, immer als Antragsteller |
 | **Zurückstellen** | Klinikmanagement stellt laufende Anträge zurück (keine Ablehnung, Begründung optional) und aktiviert sie jederzeit wieder; Technik und Antragsteller werden benachrichtigt |
 
@@ -244,7 +244,7 @@ Alle Einstellungen erfolgen über Umgebungsvariablen (siehe `.env.example`). Wic
 | `MAIL_TRANSPORT` | `file` (Standard, `.eml` in `storage/outbox`), `smtp` oder `graph` (vorbereitet) |
 | `EINKAUF_EMAIL` | Zieladresse des Einkaufs (Standard: Investitionen.AEV@Asklepios.com) |
 | `STORAGE_DIR` | Ablage für Uploads, PDFs und E-Mail-Ausgang |
-| `PDF_TEMPLATE` | PDF-Vorlage: `agh` (Original-AGH-Formular, Standard) oder `standard` |
+| `PDF_TEMPLATE` | PDF-Vorlage: `bedarfsmeldung` (Formular „Bedarfsmeldung / Investitionsanforderung“, Standard), `agh` (frühere AGH-Investitionsanforderung) oder `standard` |
 
 **Corporate Design** nach dem Asklepios Design System: Petrol `#007377` (Primär), Magenta `#bb16a3` (Sekundär),
 Hausschrift Inter. Farben zentral in `src/app/globals.css` (`@theme`, Tokens `brand-*`, `accent-*`, `ink-*` und Statusfarben).

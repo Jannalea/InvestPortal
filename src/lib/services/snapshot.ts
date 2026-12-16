@@ -7,6 +7,7 @@ import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, URGENCY_LABELS } from "@/lib/f
 import type { ApprovalMark, InvestmentPdfData } from "@/lib/pdf/types";
 import type { FullRequest } from "./queries";
 import { brand } from "@/config/brand";
+import { COST_ROWS, INTERNAL_COST_ROWS, effectiveSplit, parseCostSplit, splitToJson } from "@/lib/costs";
 
 type SnapshotSource = Pick<
   FullRequest,
@@ -16,7 +17,9 @@ type SnapshotSource = Pick<
   | "costPlanning" | "costProcurement" | "itConnectionRequired" | "imageTransferRequired" | "coordinationRequired"
   | "coordinationNote" | "manufacturer" | "preferredOfferId" | "fewerOffersReason" | "recommendation" | "applicantId"
   | "checkingDepartment" | "checkingDepartmentOther" | "investPlanSum" | "sharepointId" | "serviceBy" | "deliveryPointType"
-  | "ledgerAccount" | "roiCalculated" | "controllingEditor"
+  | "ledgerAccount" | "roiCalculated" | "controllingEditor" | "replacedDeviceNumber" | "itTicketNumber"
+  | "reprocessingCoordinationRequired" | "mpeCoordinationRequired" | "costSplit" | "costInternalProject" | "costInternalIt"
+  | "costInternalPlanning" | "deviceSelectionSite" | "deviceSelectionCentral"
 > & {
   costPositions: { label: string; amount: unknown }[];
   offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; offerDate: Date | null; documentId: string | null }[];
@@ -34,8 +37,18 @@ export function buildSnapshot(r: SnapshotSource) {
     ledgerAccount: r.ledgerAccount, roiCalculated: r.roiCalculated, controllingEditor: r.controllingEditor,
   };
   const aghUsed = Object.values(agh).some((v) => v !== null && v !== undefined);
+  // Felder des Formulars „Bedarfsmeldung / Investitionsanforderung“ (seit 16.12.2026) – ebenfalls nur, wenn belegt.
+  const split = parseCostSplit(r.costSplit);
+  const form = {
+    replacedDeviceNumber: r.replacedDeviceNumber, itTicketNumber: r.itTicketNumber,
+    reprocessingCoordinationRequired: r.reprocessingCoordinationRequired || null, mpeCoordinationRequired: r.mpeCoordinationRequired || null,
+    costSplit: split ? splitToJson(split) : null, costInternal: [n(r.costInternalProject), n(r.costInternalIt), n(r.costInternalPlanning)].some((v) => v !== null) ? [n(r.costInternalProject), n(r.costInternalIt), n(r.costInternalPlanning)] : null,
+    deviceSelectionSite: r.deviceSelectionSite, deviceSelectionCentral: r.deviceSelectionCentral,
+  };
+  const formUsed = Object.values(form).some((v) => v !== null && v !== undefined);
   return {
     ...(aghUsed ? { agh } : {}),
+    ...(formUsed ? { bedarfsmeldung: form } : {}),
     number: r.number,
     applicantId: r.applicantId,
     title: r.title,
@@ -81,6 +94,14 @@ export function totalOf(r: Pick<FullRequest, "costInvestment" | "costExternalIt"
 
 export function preferredSupplier(r: Pick<FullRequest, "preferredOfferId"> & { offers: { id: string; supplier: string }[] }): string | null {
   return r.offers.find((o) => o.id === r.preferredOfferId)?.supplier ?? null;
+}
+
+/** „Lieferant/Hersteller“: Lieferant aus dem bevorzugten Angebot, Hersteller nur ergänzt, wenn abweichend. */
+export function supplierAndManufacturer(supplier: string | null, manufacturer: string | null): string | null {
+  const s = supplier?.trim() || null;
+  const m = manufacturer?.trim() || null;
+  if (s && m && s.toLowerCase() !== m.toLowerCase()) return `${s} / ${m}`;
+  return s ?? m;
 }
 
 export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusOverride?: FullRequest["status"]): InvestmentPdfData {
@@ -156,6 +177,39 @@ export function toPdfData(r: FullRequest, approval: ApprovalMark | null, statusO
       ledgerAccount: r.ledgerAccount,
       roiCalculated: r.roiCalculated,
       controllingEditor: r.controllingEditor,
+    },
+    form: {
+      contact: CATEGORY_LABELS[r.category],
+      clinicSite: [r.clinic, r.department, r.location].filter(Boolean).join(", "),
+      date: r.requestDate ?? r.submittedAt ?? r.createdAt,
+      requester: r.requesterName || r.applicant.name,
+      costCenter: r.costCenter,
+      phone: r.requesterPhone || r.applicant.phone,
+      pspElement: r.pspElement,
+      cafmOrderNumber: r.internalOrderNumber,
+      delivery: r.deliveryPoint,
+      investPlanNumber: r.investPlanNumber,
+      deviceType: r.title,
+      supplierManufacturer: supplierAndManufacturer(preferredOffer?.supplier ?? null, r.manufacturer),
+      justification: r.justification,
+      investmentType: r.investmentType,
+      replacedDeviceNumber: r.replacedDeviceNumber,
+      itConnectionRequired: r.itConnectionRequired,
+      itTicketNumber: r.itTicketNumber,
+      imageTransferRequired: r.imageTransferRequired,
+      reprocessingCoordinationRequired: r.reprocessingCoordinationRequired,
+      mpeCoordinationRequired: r.mpeCoordinationRequired,
+      offerNumber: preferredOffer?.offerNumber ?? null,
+      costRows: (() => {
+        const split = effectiveSplit(r.costSplit, {
+          costInvestment: n(r.costInvestment), costExternalIt: n(r.costExternalIt), costPlanning: n(r.costPlanning), costProcurement: n(r.costProcurement),
+          fundingOwn: r.fundingOwn, fundingFlatRate: r.fundingFlatRate, fundingIndividual: r.fundingIndividual,
+        });
+        return COST_ROWS.map(({ key, label }) => ({ label, values: split[key] }));
+      })(),
+      internalCosts: INTERNAL_COST_ROWS.map(({ key, label }) => ({ label, amount: n(r[key]) })),
+      deviceSelectionSite: r.deviceSelectionSite,
+      deviceSelectionCentral: r.deviceSelectionCentral,
     },
     approval,
     generatedAt: new Date(),

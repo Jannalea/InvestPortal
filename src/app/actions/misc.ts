@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin, requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { hashPassword, passwordPolicyIssue } from "@/lib/auth/password";
@@ -12,6 +13,15 @@ import { ServiceError } from "@/lib/services/errors";
 import { departmentFromForm, INVALID_DEPARTMENT } from "@/lib/services/departments";
 
 const ROLES: Role[] = ["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT", "EINKAUF"]; // EINKAUF nur für bestehende Konten
+
+/** Meldung aus der Glocke öffnen: als gelesen markieren und zum Antrag springen. */
+export async function openNotificationAction(fd: FormData): Promise<void> {
+  const user = await requireUser();
+  const n = await prisma.notification.findFirst({ where: { id: String(fd.get("id") ?? ""), userId: user.id } });
+  if (n && !n.readAt) await prisma.notification.update({ where: { id: n.id }, data: { readAt: new Date() } });
+  revalidatePath("/", "layout");
+  redirect(n?.requestId ? `/antraege/${n.requestId}` : "/benachrichtigungen");
+}
 
 export async function markAllReadAction(): Promise<void> {
   const user = await requireUser();

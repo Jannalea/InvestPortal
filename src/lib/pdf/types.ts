@@ -51,10 +51,55 @@ export interface InvestmentPdfData {
     coordinationNote: string | null;
     recommendation: string | null;
   };
-  /** Felder des AGH-Formulars „Investitionsanforderung“ (Abschnitte a–d) */
+  /** Felder des AGH-Formulars „Investitionsanforderung“ (Abschnitte a–d, frühere Vorlage) */
   agh: AghFormData;
+  /** Felder des Formulars „Bedarfsmeldung / Investitionsanforderung“ (Standardvorlage) */
+  form: BedarfsmeldungData;
+  /** Anlagen, die hinter das Formular gehängt werden (z. B. das bevorzugte Angebot) */
+  attachments?: PdfAttachment[];
   approval: ApprovalMark | null;
   generatedAt: Date;
+}
+
+export interface PdfAttachment {
+  label: string;
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}
+
+/** Formular „Bedarfsmeldung / Investitionsanforderung“ (Datenblatt KB Bau/Medizintechnik) */
+export interface BedarfsmeldungData {
+  /** Ansprechpartner: Fachbereich (Medizintechnik, Betriebstechnik oder IT) */
+  contact: string;
+  // Anfordernde Stelle / Standort des Gerätes
+  clinicSite: string;
+  date: Date | null;
+  requester: string;
+  costCenter: string | null;
+  phone: string | null;
+  pspElement: string | null;
+  cafmOrderNumber: string | null;
+  delivery: string | null;
+  investPlanNumber: string | null;
+  // Angefordertes Gerät
+  deviceType: string;
+  supplierManufacturer: string | null;
+  justification: string;
+  investmentType: "NEUANSCHAFFUNG" | "ERSATZBESCHAFFUNG" | "ERWEITERUNG" | null;
+  replacedDeviceNumber: string | null;
+  itConnectionRequired: boolean;
+  itTicketNumber: string | null;
+  imageTransferRequired: boolean;
+  reprocessingCoordinationRequired: boolean;
+  mpeCoordinationRequired: boolean;
+  offerNumber: string | null;
+  // Kosten
+  costRows: { label: string; values: [number | null, number | null, number | null] }[];
+  internalCosts: { label: string; amount: number | null }[];
+  // Freigabe der Geräteauswahl
+  deviceSelectionSite: string | null;
+  deviceSelectionCentral: string | null;
 }
 
 export interface AghFormData {

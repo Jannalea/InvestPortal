@@ -22,7 +22,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export function Sidebar({ groups, user, logoutAction }: { groups: NavGroup[]; user: { name: string; roleLabel: string; email: string }; logoutAction: () => Promise<void> }) {
+export function Sidebar({ groups, user, logoutAction, bell }: { bell?: React.ReactNode; groups: NavGroup[]; user: { name: string; roleLabel: string; email: string }; logoutAction: () => Promise<void> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
@@ -95,9 +95,12 @@ export function Sidebar({ groups, user, logoutAction }: { groups: NavGroup[]; us
           <Logo compact />
           <span className="border-l border-ink-200 pl-3 text-sm font-bold text-brand-700">{brand.appName}</span>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-100" aria-label="Navigation öffnen">
-          <Menu className="h-6 w-6" />
-        </button>
+        <div className="flex items-center gap-1">
+          {bell}
+          <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-100" aria-label="Navigation öffnen">
+            <Menu className="h-6 w-6" />
+          </button>
+        </div>
       </div>
       {/* Mobile Drawer */}
       {open && (

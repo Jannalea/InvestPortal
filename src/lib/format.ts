@@ -40,6 +40,8 @@ export function parseMoney(input: FormDataEntryValue | null | undefined): number
   let s = String(input).trim().replace(/[€\s]/g, "");
   if (!s) return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  // „1.200“ bzw. „58.900“ ohne Komma: Punkte sind Tausendertrennzeichen
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0) throw new Error(`Ungültiger Betrag: „${input}“`);
   return Math.round(n * 100) / 100;

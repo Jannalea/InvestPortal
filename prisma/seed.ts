@@ -10,6 +10,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { prisma } from "../src/lib/db";
 import { hashPassword } from "../src/lib/auth/password";
 import * as svc from "../src/lib/services/requests";
+import { splitFromLegacy } from "../src/lib/costs";
 import type { SessionUser } from "../src/lib/auth/session";
 import type { Role } from "../src/generated/prisma/enums";
 
@@ -97,17 +98,22 @@ async function main() {
       manufacturer: null,
       fewerOffersReason: null,
       recommendation: null,
-      // AGH-Formular b) und c)
-      checkingDepartment: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
-      checkingDepartmentOther: null,
-      investPlanSum: null,
-      sharepointId: null,
-      serviceBy: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
-      deliveryPointType: cur.category === "MEDIZINTECHNIK" ? "MEDIZINTECHNIK" : "TECHNIK",
-      ledgerAccount: "0700000",
-      roiCalculated: false,
-      controllingEditor: null,
+      // Formular „Bedarfsmeldung / Investitionsanforderung“
+      replacedDeviceNumber: data.investmentType === "ERSATZBESCHAFFUNG" ? `GN-${cur.number.slice(-4)}` : null,
+      itTicketNumber: data.itConnectionRequired ? `IT-${cur.number.slice(-4)}` : null,
+      reprocessingCoordinationRequired: false,
+      mpeCoordinationRequired: cur.category === "MEDIZINTECHNIK",
+      costInternalProject: null,
+      costInternalIt: null,
+      costInternalPlanning: null,
+      deviceSelectionSite: null,
+      deviceSelectionCentral: null,
       ...data,
+      // Kostenmatrix aus Zeilensummen und Finanzierungsart
+      costSplit: splitFromLegacy({
+        costInvestment: data.costInvestment ?? null, costExternalIt: data.costExternalIt ?? null, costPlanning: data.costPlanning ?? null, costProcurement: data.costProcurement ?? null,
+        fundingOwn: !!data.fundingOwn, fundingFlatRate: !!data.fundingFlatRate, fundingIndividual: !!data.fundingIndividual,
+      }),
     });
   };
 

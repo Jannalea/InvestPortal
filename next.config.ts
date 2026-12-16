@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   // Original-Formular (AGH-Investitionsanforderung) wird zur Laufzeit gelesen
-  outputFileTracingIncludes: { "/**": ["./src/lib/pdf/templates/*.pdf"] },
+  outputFileTracingIncludes: { "/**": ["./src/lib/pdf/templates/*.pdf", "./public/brand/asklepios-logo.svg"] },
   async headers() {
     return [
       {

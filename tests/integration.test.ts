@@ -46,8 +46,9 @@ d("Workflow-Integration (Datenbank)", () => {
       costCenter: "4711", requesterName: null, requesterPhone: null, requestDate: null, internalOrderNumber: null, investmentType: "NEUANSCHAFFUNG", location: null, deliveryPoint: null,
       fundingOwn: true, fundingFlatRate: false, fundingIndividual: false, pspElement: null, investPlanNumber: null, costInvestment: 1000, costExternalIt: null, costPlanning: null, costProcurement: null,
       itConnectionRequired: false, imageTransferRequired: false, coordinationRequired: false, coordinationNote: null, manufacturer: null, fewerOffersReason: null, recommendation: "Angebot B",
-      checkingDepartment: "MEDIZINTECHNIK", checkingDepartmentOther: null, investPlanSum: null, sharepointId: null, serviceBy: "LIEFERANT", deliveryPointType: "MEDIZINTECHNIK",
-      ledgerAccount: null, roiCalculated: null, controllingEditor: null,
+      replacedDeviceNumber: null, itTicketNumber: null, reprocessingCoordinationRequired: false, mpeCoordinationRequired: false,
+      costSplit: { investment: [1000, null, null], externalIt: [null, null, null], planning: [null, null, null], procurement: [null, null, null] },
+      costInternalProject: null, costInternalIt: null, costInternalPlanning: null, deviceSelectionSite: null, deviceSelectionCentral: null,
     });
     await svc.submitForApproval(r.id, users.tech, null);
     return r.id;
