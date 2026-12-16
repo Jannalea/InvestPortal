@@ -260,6 +260,18 @@ export async function rejectAction(_prev: ActionResult, fd: FormData): Promise<A
   return run(() => svc.decide(id, user, "REJECT", str(fd, "reason")), "Der Antrag wurde abgelehnt.", `/antraege/${id}`);
 }
 
+export async function deferAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.deferRequest(id, user, opt(fd, "reason")), "Der Antrag wurde zurückgestellt. Technik / Medizintechnik / IT und Antragsteller wurden informiert.", `/antraege/${id}`);
+}
+
+export async function reactivateAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.reactivateRequest(id, user, opt(fd, "reason")), "Der Antrag wurde wieder aktiviert.", `/antraege/${id}`);
+}
+
 // --- Einkauf -----------------------------------------------------------------
 
 export async function sendToPurchasingAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {

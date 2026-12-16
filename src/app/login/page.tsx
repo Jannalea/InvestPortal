@@ -71,7 +71,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <ul className="mt-3 space-y-1 text-ink-600">
                 <li><code>admin@asklepios.test</code> – Administrator</li>
                 <li><code>m.schulz@asklepios.test</code> – Antragstellerin</li>
-                <li><code>t.berg@asklepios.test</code> – Technik</li>
+                <li><code>t.berg@asklepios.test</code> – Technik / Medizintechnik / IT</li>
                 <li><code>j.boehe@asklepios.test</code> – Klinikmanagement</li>
                 <li><code>einkauf@asklepios.test</code> – Einkauf</li>
               </ul>

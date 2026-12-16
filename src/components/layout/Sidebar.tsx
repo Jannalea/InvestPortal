@@ -56,7 +56,7 @@ export function Sidebar({ groups, user, logoutAction }: { groups: NavGroup[]; us
                       )}
                     >
                       <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-ink-400")} aria-hidden />
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
                       {!!item.badge && (
                         <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", active ? "bg-white/20 text-white" : "bg-brand-100 text-brand-800")}>{item.badge}</span>
                       )}
@@ -75,7 +75,7 @@ export function Sidebar({ groups, user, logoutAction }: { groups: NavGroup[]; us
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-ink-900">{user.name}</div>
-            <div className="truncate text-xs text-ink-500">{user.roleLabel}</div>
+            <div className="text-xs leading-snug text-ink-500">{user.roleLabel}</div>
           </div>
           <form action={logoutAction}>
             <button type="submit" className="rounded-lg p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-700" title="Abmelden" aria-label="Abmelden">

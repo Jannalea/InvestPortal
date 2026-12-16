@@ -20,19 +20,24 @@ export type WorkflowAction =
   | "CONFIRM_ORDER"
   | "SET_DELIVERY_DATE"
   | "CONFIRM_DELIVERY"
-  | "CLOSE";
+  | "CLOSE"
+  | "DEFER"
+  | "REACTIVATE";
 
 export interface ActionDefinition {
   label: string;
   roles: readonly Role[];
   from: readonly RequestStatus[];
-  /** Zielstatus; "PREVIOUS" = Status vor der Rückfrage, null = keine Statusänderung */
-  to: RequestStatus | "PREVIOUS" | null;
+  /** Zielstatus; "PREVIOUS" = Status vor der Rückfrage, "BEFORE_HOLD" = Status vor dem Zurückstellen, null = keine Statusänderung */
+  to: RequestStatus | "PREVIOUS" | "BEFORE_HOLD" | null;
   /** Begründung / Kommentar ist Pflicht */
   requiresReason?: boolean;
 }
 
 const TECHNIK_WORK: readonly RequestStatus[] = ["IN_BEARBEITUNG", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH"];
+
+/** Status, aus denen das Klinikmanagement einen Antrag zurückstellen kann (laufende Bearbeitung vor der Entscheidung). */
+export const DEFERRABLE_STATUSES: readonly RequestStatus[] = ["EINGEREICHT", ...TECHNIK_WORK, "RUECKFRAGE_OFFEN", "ZUR_FREIGABE"];
 
 export const ACTIONS: Record<WorkflowAction, ActionDefinition> = {
   SUBMIT: { label: "Antrag einreichen", roles: ["ANTRAGSTELLER", "TECHNIK", "KLINIKMANAGEMENT", "EINKAUF"], from: ["ENTWURF"], to: "EINGEREICHT" },
@@ -51,6 +56,9 @@ export const ACTIONS: Record<WorkflowAction, ActionDefinition> = {
   SET_DELIVERY_DATE: { label: "Liefertermin erfassen", roles: ["EINKAUF", "TECHNIK"], from: ["BESTELLT", "LIEFERUNG_AUSSTEHEND"], to: "LIEFERUNG_AUSSTEHEND" },
   CONFIRM_DELIVERY: { label: "Lieferung bestätigen", roles: ["EINKAUF", "TECHNIK"], from: ["BESTELLT", "LIEFERUNG_AUSSTEHEND"], to: "GELIEFERT" },
   CLOSE: { label: "Vorgang abschließen", roles: ["TECHNIK"], from: ["GELIEFERT"], to: "ABGESCHLOSSEN" },
+  // Zurückstellen ist ausdrücklich keine Ablehnung: Der Antrag bleibt dokumentiert und kann jederzeit wieder aufgenommen werden.
+  DEFER: { label: "Zurückstellen", roles: ["KLINIKMANAGEMENT"], from: DEFERRABLE_STATUSES, to: "ZURUECKGESTELLT" },
+  REACTIVATE: { label: "Wieder aktivieren", roles: ["KLINIKMANAGEMENT"], from: ["ZURUECKGESTELLT"], to: "BEFORE_HOLD" },
 };
 
 export class WorkflowError extends Error {
@@ -78,7 +86,7 @@ export function resolveTransition(
   action: WorkflowAction,
   role: Role | readonly Role[],
   status: RequestStatus,
-  opts: { statusBeforeQuestion?: RequestStatus | null; reason?: string | null } = {},
+  opts: { statusBeforeQuestion?: RequestStatus | null; statusBeforeHold?: RequestStatus | null; reason?: string | null } = {},
 ): RequestStatus {
   const def = ACTIONS[action];
   if (!roleAllowed(def.roles, role)) {
@@ -92,6 +100,9 @@ export function resolveTransition(
   }
   if (def.to === "PREVIOUS") {
     return opts.statusBeforeQuestion ?? "IN_BEARBEITUNG";
+  }
+  if (def.to === "BEFORE_HOLD") {
+    return opts.statusBeforeHold ?? "EINGEREICHT";
   }
   return def.to ?? status;
 }

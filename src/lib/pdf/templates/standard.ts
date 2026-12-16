@@ -180,7 +180,7 @@ async function render(data: InvestmentPdfData, variant: PdfVariant): Promise<Uin
   l.field("Telefon", data.general.requesterPhone);
   l.field("Datum der Anforderung", d(data.general.requestDate ?? data.general.submittedAt));
   l.field("Interne Auftragsnummer", data.general.internalOrderNumber);
-  l.field("Bearbeiter Technik", data.general.assigneeName);
+  l.field("Bearbeiter Technik / Medizintechnik / IT", data.general.assigneeName);
 
   // 2. Investition
   l.section("2. Investitionsgegenstand");
@@ -219,7 +219,7 @@ async function render(data: InvestmentPdfData, variant: PdfVariant): Promise<Uin
       { alignRight: [4], boldRows: data.offers.map((o, i) => (o.preferred ? i : -1)).filter((i) => i >= 0) },
     );
     l.y -= 4;
-    l.paragraph("* bevorzugtes Angebot laut Empfehlung der Technik", 7.5);
+    l.paragraph("* bevorzugtes Angebot laut Empfehlung der Technik / Medizintechnik / IT", 7.5);
   }
   if (data.fewerOffersReason) l.field("Begründung < 3 Angebote", data.fewerOffersReason);
 

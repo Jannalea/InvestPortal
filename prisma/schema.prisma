@@ -27,6 +27,7 @@ enum RequestStatus {
   UEBERARBEITUNG_ERFORDERLICH
   FREIGEGEBEN
   ABGELEHNT
+  ZURUECKGESTELLT
   AN_EINKAUF_UEBERMITTELT
   BESTELLT
   LIEFERUNG_AUSSTEHEND
@@ -85,8 +86,13 @@ model User {
   phone        String?
   /// Funktionsbezeichnung, z. B. "Klinikmanagement" oder "Geschäftsführende Direktion"
   jobTitle     String?
-  /// "local" für Testkonten, später "entra" für Microsoft Entra ID
+  /// Anmeldeverfahren – derzeit immer "local" (E-Mail + Passwort)
   authProvider String   @default("local")
+  /// Einladung: SHA-256 des Einladungs-Tokens (der Token selbst wird nie gespeichert)
+  inviteTokenHash String?   @unique
+  inviteExpiresAt DateTime?
+  invitedAt       DateTime?
+  invitedById     String?
   externalId   String?  @unique
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -114,6 +120,8 @@ model InvestmentRequest {
   status  RequestStatus @default(ENTWURF)
   /// Status vor einer offenen Rückfrage – wird nach Beantwortung wiederhergestellt
   statusBeforeQuestion RequestStatus?
+  /// Status vor dem Zurückstellen durch das Klinikmanagement (für die Wiederaufnahme)
+  statusBeforeHold     RequestStatus?
   /// Optimistische Sperre gegen parallele Bearbeitung
   version Int @default(1)
 

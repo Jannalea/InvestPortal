@@ -78,11 +78,13 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 ## Fachliche Regeln (nicht brechen!)
 
 **Rollen**
-1. *Antragsteller* (jeder mit berechtigter Domain): eigene Anträge anlegen/sehen, Status verfolgen, Dokumente hochladen, Rückfragen beantworten, Verlauf sehen. **Keine fremden Anträge, keine internen Inhalte.**
-2. *Technik/Medizintechnik*: Anträge sehen, übernehmen, anderen zuweisen, Daten bearbeiten, Angebote, Kosten, Rückfragen, PDF, zur Freigabe einreichen. Jeder Antrag hat **einen verantwortlichen Bearbeiter**; nur dieser bearbeitet.
+1. *Antragsteller* (jeder mit `@asklepios.com`, online fest): eigene Anträge anlegen/sehen, Status verfolgen, Dokumente hochladen, Rückfragen beantworten, Verlauf sehen. Sieht zusätzlich **die eingereichten Anträge seiner Fachabteilung** (`User.department`, vereinfachte Ansicht, nur lesend). **Keine internen Inhalte.**
+2. *Technik / Medizintechnik / IT* (so überall beschriftet; ist zugleich Antragsteller): Anträge sehen, übernehmen, anderen zuweisen, Daten bearbeiten, Angebote, Kosten, Rückfragen, PDF, zur Freigabe einreichen. Jeder Antrag hat **einen verantwortlichen Bearbeiter**; nur dieser bearbeitet.
 3. *Klinikmanagement* (Geschäftsführende Direktion oder Klinikmanagement): alles sehen, freigeben, zurückgeben, ablehnen, Dashboard. **Eine einzige berechtigte Person genügt** – keine zweite Unterschrift, **keine Betragsgrenzen**.
 4. *Einkauf* (optional): freigegebene Anträge sehen, Bestellung bestätigen, Bestellnummer, Bestelldatum, Liefertermin, Lieferung bestätigen. Nutzt der Einkauf das Portal nicht, erfasst die **Technik stellvertretend** (wird gekennzeichnet).
-- **Administratoren** (`User.isAdmin`, z. B. Janna Böhe) haben die Rechte **aller** Rollen (`src/lib/roles.ts`: `hasRole`, `effectiveRoles`) und verwalten Benutzer/Rollen. Selbstregistrierte Konten sind immer Antragsteller.
+- **Administratoren** (`User.isAdmin`, derzeit nur Janna Böhe) haben die Rechte **aller** Rollen (`src/lib/roles.ts`: `hasRole`, `effectiveRoles`) und verwalten Benutzer/Rollen. Selbstregistrierte Konten sind immer Antragsteller; nur Administratoren ändern Rollen.
+- **Einladungen** (`src/app/actions/invite.ts`, `src/lib/invite/`): Admin gibt E-Mail + Rolle ein → Konto ohne Passwort, Token (nur SHA-256 gespeichert, 14 Tage, einmalig) → E-Mail als `.eml` (Outlook-Entwurf, `X-Unsent`), `mailto:` oder Link kopieren → `/einladung/[token]` vergibt Passwort. Token nie ins `EmailLog` schreiben.
+- **Zurückstellen** (`DEFER`/`REACTIVATE`, Status `ZURUECKGESTELLT`, Feld `statusBeforeHold`): nur Klinikmanagement, Begründung optional, **keine Ablehnung**; Technik + Antragsteller werden benachrichtigt; Wieder aktivieren → Status vor dem Zurückstellen.
 - **Fachbereich** je Antrag: Medizintechnik, Betriebstechnik oder IT (Pflichtauswahl beim Anlegen, Technik kann ändern). Listen `/technik`, `/alle` und Dashboard filtern danach (`?fachbereich=`).
 - Arbeitsbereich in der Navigation nur für Klinikmanagement (Offene Freigaben) und Technik (zu bearbeitende Anträge); „Neue Investition“ nur als Button auf der Startseite.
 
@@ -96,7 +98,7 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 **Einkauf/E-Mail:** Nach Freigabe E-Mail an Einkauf vorbereiten (Nr., Gegenstand, Abteilung, Summe, Lieferant, PDF). Zentraler E-Mail-Service, **Testmodus nur an Testempfänger**, Versand protokolliert, Fehlschläge sichtbar, **erneuter Versand darf keine Doppelbestellung auslösen**. Outlook-Anbindung vorbereiten. **„An Einkauf übermittelt“ ≠ „Bestellt“.**
 
-**Status:** Entwurf, Eingereicht, In Bearbeitung, Rückfrage offen, Angebotseinholung, Zur Freigabe, Überarbeitung erforderlich, Freigegeben, Abgelehnt, An Einkauf übermittelt, Bestellt, Lieferung ausstehend, Geliefert, Abgeschlossen. Antragsteller sehen eine vereinfachte Darstellung (Eingereicht → In Bearbeitung durch die Technik → Freigabe durch die Klinikleitung → Bestellung durch den Einkauf → Lieferung durch die Firma). Jede Änderung mit altem/neuem Status, Zeitpunkt, Benutzer, Kommentar. Unzulässige Wechsel verhindern.
+**Status:** Entwurf, Eingereicht, In Bearbeitung, Rückfrage offen, Angebotseinholung, Zur Freigabe, Überarbeitung erforderlich, Freigegeben, Abgelehnt, Zurückgestellt, An Einkauf übermittelt, Bestellt, Lieferung ausstehend, Geliefert, Abgeschlossen. Antragsteller sehen eine vereinfachte Darstellung (Eingereicht → In Bearbeitung durch die Technik → Freigabe durch die Klinikleitung → Bestellung durch den Einkauf → Lieferung durch die Firma). Jede Änderung mit altem/neuem Status, Zeitpunkt, Benutzer, Kommentar. Unzulässige Wechsel verhindern.
 
 **Kommunikation:** chronologischer Nachrichtenbereich je Antrag (Verfasser, Datum, Uhrzeit, Nachricht); **interne Kommentare** nur für Fachpersonal.
 
@@ -104,7 +106,7 @@ Testkonten (Passwort = `SEED_PASSWORD` aus `.env`): `admin@`, `m.schulz@`, `k.yi
 
 Umgesetzt und geprüft:
 - Alle oben genannten Funktionen inkl. Dashboard, E-Mail-Protokoll, Benachrichtigungen (in der App), Benutzerverwaltung, Registrierung (nur Domain-Whitelist, Rolle Antragsteller).
-- 50 Tests grün (44 Geschäftsregeln + 6 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
+- 65 Tests grün (57 Geschäftsregeln + 8 Integrationstests gegen PostgreSQL). Typprüfung und Production-Build fehlerfrei.
 - E2E-Durchlauf mit Playwright über alle Rollen erfolgreich (Antrag → Übernahme → 3 Angebote → Freigabe → Einkauf → Bestellung), Screenshots Desktop/Mobil geprüft.
 - CI-Workflow `.github/workflows/ci.yml` (Typecheck, Tests, Build mit Postgres-Service).
 

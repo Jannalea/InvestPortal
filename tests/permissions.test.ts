@@ -115,3 +115,42 @@ describe("Administrator", () => {
     expect(canEditTechnikData(admin, req({ assigneeId: admin.id }))).toBe(true);
   });
 });
+
+describe("Fachabteilung", () => {
+  const kardio1: Actor = { id: "u-k1", role: "ANTRAGSTELLER", department: "Kardiologie" };
+  const kardio2: Actor = { id: "u-k2", role: "ANTRAGSTELLER", department: " kardiologie " };
+  const op: Actor = { id: "u-op", role: "ANTRAGSTELLER", department: "Zentral-OP" };
+  const fromK1 = (status: RequestRef["status"] = "IN_BEARBEITUNG"): RequestRef => ({ applicantId: kardio1.id, assigneeId: null, status, applicant: { department: "Kardiologie" } });
+
+  it("Antragsteller sehen eingereichte Anträge ihrer Fachabteilung", () => {
+    expect(canViewRequest(kardio2, fromK1())).toBe(true);
+    expect(canViewRequest(op, fromK1())).toBe(false);
+  });
+
+  it("Entwürfe bleiben privat, interne Inhalte bleiben verborgen", () => {
+    expect(canViewRequest(kardio2, fromK1("ENTWURF"))).toBe(false);
+    expect(canViewInternal(kardio2, fromK1())).toBe(false);
+  });
+
+  it("Kollegen lesen nur mit – keine Nachrichten, Uploads oder Antworten", () => {
+    expect(canComment(kardio2, fromK1(), false)).toBe(false);
+    expect(canComment(kardio1, fromK1(), false)).toBe(true);
+    expect(canUploadDocument(kardio2, fromK1())).toBe(false);
+    expect(actionDeniedReason("ANSWER_QUESTION", kardio2, fromK1("RUECKFRAGE_OFFEN"))).not.toBeNull();
+  });
+
+  it("ohne hinterlegte Fachabteilung nur eigene Anträge", () => {
+    const none: Actor = { id: "u-x", role: "ANTRAGSTELLER", department: null };
+    expect(canViewRequest(none, { ...fromK1(), applicant: { department: null } })).toBe(false);
+  });
+});
+
+describe("Technik ist auch Antragsteller", () => {
+  it("Technik kann eigene Anträge einreichen und anschließend selbst übernehmen", () => {
+    const own = req({ applicantId: tech.id, assigneeId: null, status: "ENTWURF" });
+    expect(actionDeniedReason("SUBMIT", tech, own)).toBeNull();
+    const submitted = { ...own, status: "EINGEREICHT" as const };
+    expect(actionDeniedReason("TAKE_OVER", tech, submitted)).toBeNull();
+    expect(canEditTechnikData(tech, { ...submitted, assigneeId: tech.id, status: "IN_BEARBEITUNG" })).toBe(true);
+  });
+});

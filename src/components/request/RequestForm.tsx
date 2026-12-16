@@ -126,7 +126,7 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
       <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="text-sm text-ink-600">
           Antragsteller: <span className="font-semibold text-ink-900">{applicant.name}</span> · {applicant.email}
-          <p className="text-xs text-ink-500">Kostenstelle, PSP-Element und Finanzierung ergänzt später die Technik.</p>
+          <p className="text-xs text-ink-500">Kostenstelle, PSP-Element und Finanzierung ergänzt später die Technik / Medizintechnik / IT.</p>
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <SubmitButton variant="secondary" name="intent" value="draft" formNoValidate>Als Entwurf speichern</SubmitButton>

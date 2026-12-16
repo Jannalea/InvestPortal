@@ -30,13 +30,14 @@ Weitere Dokumentation: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md) (Architektur
 | Bereich | Funktionen |
 |---|---|
 | **Antragsteller** | „Meine Investitionen“ mit Statusübersicht · einfaches Antragsformular (5 Pflichtfelder, Foto/Angebot/Dokumente optional) · Entwürfe · visuelle Fortschrittsanzeige in 5 Schritten · „Nächster Schritt“ · Rückfragen beantworten · Dokumente nachreichen · vereinfachter Verlauf |
-| **Technik / Medizintechnik** | Arbeitsbereich mit Ansichten *Neu, Meine, In Bearbeitung, Offene Rückfragen, Zur Freigabe bereit, Alle* · Übernehmen / Zuweisen · alle Antragsdaten (Allgemein, Investition, Finanzierung, Kosten, Technik) · beliebig viele Angebote mit Dokument · 3-Angebote-Regel mit Begründungspflicht · manuelle Auswahl des bevorzugten Angebots · fachliche Empfehlung · PDF-Vorschau · Einreichung zur Freigabe mit Vollständigkeitsprüfung · stellvertretende Erfassung des Bestellstatus |
+| **Technik / Medizintechnik / IT** | Arbeitsbereich mit Ansichten *Neu, Meine, In Bearbeitung, Offene Rückfragen, Zur Freigabe bereit, Alle* · Übernehmen / Zuweisen · alle Antragsdaten (Allgemein, Investition, Finanzierung, Kosten, Technik) · beliebig viele Angebote mit Dokument · 3-Angebote-Regel mit Begründungspflicht · manuelle Auswahl des bevorzugten Angebots · fachliche Empfehlung · PDF-Vorschau · Einreichung zur Freigabe mit Vollständigkeitsprüfung · stellvertretende Erfassung des Bestellstatus |
 | **Klinikmanagement** | „Offene Freigaben“ · vollständige Antragsansicht mit Angeboten, Kosten, Empfehlung und eingebetteter PDF-Vorschau · **Freigeben / Zur Überarbeitung zurückgeben / Ablehnen** mit Bestätigungsdialog (Begründungspflicht bei Rückgabe/Ablehnung) · eine berechtigte Person genügt · Investitionsdashboard · Gesamtliste mit Filter |
 | **Einkauf** (optional) | Freigegebene Anträge · Bestellung bestätigen (Bestellnummer, Bestelldatum) · Liefertermin · Lieferung bestätigen |
 | **Freigabe** | Freigabevermerk (Name, Funktion, Benutzerkennung, Datum/Uhrzeit, SHA-256-Prüfsumme) auf finaler PDF · Sperre gegen nachträgliche Änderungen · Integritätsprüfung bei jedem Aufruf |
 | **E-Mail** | Zentraler E-Mail-Service mit Testmodus (nur Testempfänger) · Protokoll aller Versuche · fehlgeschlagene Versuche bleiben sichtbar und können wiederholt werden · Schutz gegen Doppelversand · „Kopie – keine neue Bestellung“ |
 | **Kommunikation** | Chronologischer Nachrichtenbereich je Antrag · interne Kommentare (für Antragsteller unsichtbar) · In-App-Benachrichtigungen |
-| **Administration** | Lokale Benutzer- und Rollenverwaltung (anlegen, Rolle ändern, deaktivieren, Passwort zurücksetzen) · Selbstregistrierung nur mit berechtigter E-Mail-Domain |
+| **Administration** | Benutzer- und Rollenverwaltung (Kollegen per E-Mail einladen – Einladungs-E-Mail als Outlook-Datei, Rolle ändern, deaktivieren, Passwort zurücksetzen) · Selbstregistrierung nur mit @asklepios.com, immer als Antragsteller |
+| **Zurückstellen** | Klinikmanagement stellt laufende Anträge zurück (keine Ablehnung, Begründung optional) und aktiviert sie jederzeit wieder; Technik und Antragsteller werden benachrichtigt |
 
 Die Oberfläche ist vollständig deutschsprachig (Datum `TT.MM.JJJJ`, Beträge in Euro) und für Desktop, Tablet und Smartphone optimiert.
 

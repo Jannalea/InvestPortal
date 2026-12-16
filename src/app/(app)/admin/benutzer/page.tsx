@@ -2,7 +2,9 @@ import { requireAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { Card, CardBody, CardHeader, PageHeader, Alert } from "@/components/ui/Card";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { createUserAction, updateUserAction } from "@/app/actions/misc";
+import { updateUserAction } from "@/app/actions/misc";
+import { InviteForm, ReinviteForm } from "@/components/admin/InviteForms";
+import { departmentSuggestions } from "@/lib/services/departments";
 import { ROLE_LABELS, formatDate } from "@/lib/format";
 
 export const metadata = { title: "Benutzerverwaltung" };
@@ -11,14 +13,17 @@ const roleOptions = Object.entries(ROLE_LABELS).map(([v, l]) => <option key={v} 
 
 export default async function UsersPage() {
   const me = await requireAdmin();
-  const users = await prisma.user.findMany({ orderBy: [{ createdAt: "desc" }] });
+  const [users, departments] = await Promise.all([prisma.user.findMany({ orderBy: [{ createdAt: "desc" }] }), departmentSuggestions()]);
+  const now = new Date();
+  const pendingCount = users.filter((u) => !u.passwordHash).length;
   return (
     <>
       <PageHeader title="Benutzer- und Rollenverwaltung" description="Alle registrierten Benutzer – neueste zuerst. Wer sich selbst registriert, erhält die Rolle Antragsteller; weitere Rollen und Administratorrechte werden hier vergeben." />
-      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik (Medizintechnik, Betriebstechnik, IT) · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung) · Einkauf. Administratoren haben zusätzlich alle Rechte aller Rollen.</Alert></div>
+      <div className="mb-6"><Alert tone="info">Rollen: Antragsteller · Technik / Medizintechnik / IT (inkl. Betriebstechnik) · Klinikmanagement (Geschäftsführende Direktion bzw. Klinikmanagement, Freigabeberechtigung) · Einkauf. Administratoren haben zusätzlich alle Rechte aller Rollen.</Alert></div>
+      <datalist id="admin-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title={`Registrierte Benutzer (${users.length})`} description={`${users.filter((u) => u.active).length} aktiv · ${users.filter((u) => u.isAdmin).length} Administrator(en) · Zum Bearbeiten auf einen Eintrag klicken.`} />
+          <CardHeader title={`Registrierte Benutzer (${users.length})`} description={`${users.filter((u) => u.active && u.passwordHash).length} aktiv · ${pendingCount} Einladung(en) offen · ${users.filter((u) => u.isAdmin).length} Administrator(en) · Zum Bearbeiten auf einen Eintrag klicken.`} />
           <ul className="divide-y divide-ink-100">
             {users.map((u) => (
               <li key={u.id} className="px-5 py-4 sm:px-6">
@@ -28,13 +33,17 @@ export default async function UsersPage() {
                       <span className="font-semibold text-ink-900">{u.name}</span>
                       {!u.active && <span className="ml-2 text-xs font-semibold text-danger-600">deaktiviert</span>}
                       {u.isAdmin && <span className="ml-2 text-xs font-semibold text-brand-700">Admin</span>}
-                      <span className="block text-sm text-ink-500">{u.email} · seit {formatDate(u.createdAt)}</span>
+                      {!u.passwordHash && (u.inviteExpiresAt && u.inviteExpiresAt > now
+                        ? <span className="ml-2 rounded-full bg-info-50 px-2 py-0.5 text-xs font-semibold text-info-700">Einladung offen bis {formatDate(u.inviteExpiresAt)}</span>
+                        : <span className="ml-2 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-800">{u.invitedAt ? "Einladung abgelaufen" : "Noch kein Passwort"}</span>)}
+                      <span className="block text-sm text-ink-500">{u.email}{u.department ? ` · ${u.department}` : ""} · seit {formatDate(u.createdAt)}</span>
                     </span>
                     <span className="rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-700">{ROLE_LABELS[u.role]}</span>
                   </summary>
                   <ActionForm action={updateUserAction} className="mt-4 grid gap-3 rounded-xl bg-ink-50 p-4 sm:grid-cols-2">
                     <input type="hidden" name="userId" value={u.id} />
                     <div><label className="label">Rolle</label><select name="role" defaultValue={u.role} className="input">{roleOptions}</select></div>
+                    <div><label className="label">Fachabteilung</label><input name="department" defaultValue={u.department ?? ""} list="admin-departments" className="input" /></div>
                     <div><label className="label">Funktion (für Freigabevermerk)</label><input name="jobTitle" defaultValue={u.jobTitle ?? ""} className="input" placeholder="z. B. Geschäftsführende Direktion" /></div>
                     <div><label className="label">Neues Passwort (optional)</label><input name="newPassword" type="password" autoComplete="new-password" className="input" /></div>
                     <div className="flex items-end gap-4 text-sm">
@@ -44,23 +53,16 @@ export default async function UsersPage() {
                     </div>
                     <div className="sm:col-span-2"><SubmitButton size="sm">Speichern</SubmitButton></div>
                   </ActionForm>
+                  {!u.passwordHash && <div className="mt-3"><ReinviteForm userId={u.id} /></div>}
                 </details>
               </li>
             ))}
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Neuen Benutzer anlegen" />
+          <CardHeader title="Kollegin / Kollegen einladen" description="E-Mail-Adresse und Rolle angeben – die eingeladene Person vergibt ihr Passwort selbst." />
           <CardBody>
-            <ActionForm action={createUserAction} resetOnSuccess className="space-y-4">
-              <div><label className="label">Name *</label><input name="name" required className="input" /></div>
-              <div><label className="label">E-Mail *</label><input name="email" type="email" required className="input" /></div>
-              <div><label className="label">Rolle *</label><select name="role" className="input">{roleOptions}</select></div>
-              <div><label className="label">Abteilung</label><input name="department" className="input" /></div>
-              <div><label className="label">Funktion</label><input name="jobTitle" className="input" /></div>
-              <div><label className="label">Startpasswort *</label><input name="password" type="password" required minLength={10} className="input" autoComplete="new-password" /></div>
-              <SubmitButton className="w-full">Benutzer anlegen</SubmitButton>
-            </ActionForm>
+            <InviteForm departments={departments} />
           </CardBody>
         </Card>
       </div>

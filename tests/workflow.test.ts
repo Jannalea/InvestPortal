@@ -72,8 +72,8 @@ describe("Statusübergänge", () => {
 
 describe("Sicht des Antragstellers", () => {
   it("fasst interne Zwischenstatus zusammen", () => {
-    expect(toApplicantView("ANGEBOTSEINHOLUNG").label).toBe("In Bearbeitung durch die Technik");
-    expect(toApplicantView("UEBERARBEITUNG_ERFORDERLICH").label).toBe("In Bearbeitung durch die Technik");
+    expect(toApplicantView("ANGEBOTSEINHOLUNG").label).toBe("In Bearbeitung durch die Technik / Medizintechnik / IT");
+    expect(toApplicantView("UEBERARBEITUNG_ERFORDERLICH").label).toBe("In Bearbeitung durch die Technik / Medizintechnik / IT");
     expect(toApplicantView("ANGEBOTSEINHOLUNG").stepIndex).toBe(1);
   });
 
@@ -98,5 +98,36 @@ describe("Sicht des Antragstellers", () => {
     expect(isDataEditable("ZUR_FREIGABE")).toBe(false);
     expect(isDataEditable("FREIGEGEBEN")).toBe(false);
     expect(isDataEditable("BESTELLT")).toBe(false);
+  });
+});
+
+describe("Zurückstellen durch das Klinikmanagement", () => {
+  it("nur das Klinikmanagement kann laufende Anträge zurückstellen", () => {
+    for (const s of ["EINGEREICHT", "IN_BEARBEITUNG", "RUECKFRAGE_OFFEN", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH", "ZUR_FREIGABE"] as RequestStatus[]) {
+      expect(canPerform("DEFER", "KLINIKMANAGEMENT", s)).toBe(true);
+      expect(canPerform("DEFER", "TECHNIK", s)).toBe(false);
+    }
+    expect(canPerform("DEFER", "KLINIKMANAGEMENT", "FREIGEGEBEN")).toBe(false);
+    expect(canPerform("DEFER", "KLINIKMANAGEMENT", "ABGELEHNT")).toBe(false);
+  });
+
+  it("Begründung ist optional – Zurückstellen ist keine Ablehnung", () => {
+    expect(resolveTransition("DEFER", "KLINIKMANAGEMENT", "IN_BEARBEITUNG")).toBe("ZURUECKGESTELLT");
+    const v = toApplicantView("ZURUECKGESTELLT", "IN_BEARBEITUNG");
+    expect(v.label).toBe("Zurückgestellt");
+    expect(v.rejected).toBe(false);
+    expect(v.onHold).toBe(true);
+    expect(v.stepIndex).toBe(1);
+  });
+
+  it("Wieder aktivieren führt in den Status vor dem Zurückstellen", () => {
+    expect(resolveTransition("REACTIVATE", "KLINIKMANAGEMENT", "ZURUECKGESTELLT", { statusBeforeHold: "ZUR_FREIGABE" })).toBe("ZUR_FREIGABE");
+    expect(resolveTransition("REACTIVATE", "KLINIKMANAGEMENT", "ZURUECKGESTELLT")).toBe("EINGEREICHT");
+    expect(() => resolveTransition("REACTIVATE", "TECHNIK", "ZURUECKGESTELLT")).toThrow(WorkflowError);
+  });
+
+  it("zurückgestellte Anträge sind für die Technik nicht bearbeitbar", () => {
+    expect(isDataEditable("ZURUECKGESTELLT")).toBe(false);
+    expect(availableActions("TECHNIK", "ZURUECKGESTELLT")).toEqual([]);
   });
 });

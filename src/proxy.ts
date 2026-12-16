@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/token";
 
-const PUBLIC_PATHS = ["/login", "/registrieren"];
+const PUBLIC_PATHS = ["/login", "/registrieren", "/einladung"];
 
 /** Leitet nicht angemeldete Benutzer zur Anmeldung um. Feinere Rechte prüft der Server je Seite/Aktion. */
 export async function proxy(request: NextRequest) {

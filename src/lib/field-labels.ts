@@ -32,6 +32,10 @@ export const FIELD_LABELS: Record<string, string> = {
 
 export const AUDIT_LABELS: Record<string, string> = {
   ANTRAG_ANGELEGT: "Antrag angelegt",
+  ZURUECKGESTELLT: "Zurückgestellt durch Klinikmanagement",
+  WIEDER_AKTIVIERT: "Wieder aktiviert",
+  BENUTZER_EINGELADEN: "Benutzer eingeladen",
+  EINLADUNG_ANGENOMMEN: "Einladung angenommen",
   ENTWURF_GEAENDERT: "Entwurf geändert",
   DOKUMENT_HOCHGELADEN: "Dokument hochgeladen",
   BEARBEITER_GEAENDERT: "Bearbeiter geändert",

@@ -2,8 +2,9 @@
 
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { registerAction } from "@/app/actions/auth";
+import { DepartmentInput } from "@/components/ui/DepartmentInput";
 
-export function RegisterForm() {
+export function RegisterForm({ departments }: { departments: string[] }) {
   return (
     <ActionForm action={registerAction} className="grid gap-5 sm:grid-cols-2">
       <div className="sm:col-span-2">
@@ -14,10 +15,7 @@ export function RegisterForm() {
         <label className="label" htmlFor="email">Dienstliche E-Mail-Adresse *</label>
         <input id="email" name="email" type="email" required className="input" autoComplete="email" />
       </div>
-      <div>
-        <label className="label" htmlFor="department">Abteilung / Station</label>
-        <input id="department" name="department" className="input" />
-      </div>
+      <DepartmentInput suggestions={departments} />
       <div>
         <label className="label" htmlFor="phone">Telefon (Durchwahl)</label>
         <input id="phone" name="phone" className="input" />

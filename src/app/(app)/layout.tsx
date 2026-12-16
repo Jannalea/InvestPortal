@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Administratoren sehen alle Bereiche.
   const work: NavGroup = { title: "Arbeitsbereich", items: [] };
   if (isKm) work.items.push({ href: "/freigaben", label: "Offene Freigaben", icon: "check", badge: approvalCount });
-  if (isTechnik) work.items.push({ href: "/technik", label: "Technik", icon: "wrench", badge: newCount });
+  if (isTechnik) work.items.push({ href: "/technik", label: "Technik / Medizintechnik / IT", icon: "wrench", badge: newCount });
   if (isKm || isTechnik) {
     work.items.push({ href: "/alle", label: "Alle Anträge", icon: "list" });
     work.items.push({ href: "/uebersicht", label: "Investitionsdashboard", icon: "gauge" });

@@ -7,8 +7,15 @@
  * Eine Anbindung an Microsoft Entra ID ist ausdrücklich nicht vorgesehen.
  */
 
-/** Erlaubte E-Mail-Domains (ALLOWED_EMAIL_DOMAINS, kommagetrennt). Ohne Angabe: asklepios.com. */
+/**
+ * Erlaubte E-Mail-Domains. Im Online-Betrieb (Vercel) ausschließlich asklepios.com –
+ * unabhängig von ALLOWED_EMAIL_DOMAINS. Lokal (Entwicklung/Tests) per ALLOWED_EMAIL_DOMAINS
+ * erweiterbar, z. B. um die Testdomain asklepios.test; ohne Angabe ebenfalls asklepios.com.
+ */
+export const PRODUCTION_EMAIL_DOMAIN = "asklepios.com";
+
 export function allowedEmailDomains(): string[] {
+  if (process.env.VERCEL) return [PRODUCTION_EMAIL_DOMAIN];
   return (process.env.ALLOWED_EMAIL_DOMAINS || "asklepios.com")
     .split(",")
     .map((d) => d.trim().toLowerCase())

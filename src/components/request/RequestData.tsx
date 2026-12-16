@@ -135,7 +135,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
           <Group title="Angebotsbewertung & Empfehlung">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Area name="fewerOffersReason" label="Begründung, falls weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
-              <Area name="recommendation" label="Fachliche Empfehlung der Technik" defaultValue={r.recommendation} rows={4} hint="Pflicht vor der Einreichung zur Freigabe. Bitte begründen Sie die Auswahl des bevorzugten Angebots." />
+              <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT" defaultValue={r.recommendation} rows={4} hint="Pflicht vor der Einreichung zur Freigabe. Bitte begründen Sie die Auswahl des bevorzugten Angebots." />
             </div>
           </Group>
 
@@ -207,7 +207,7 @@ export function RequestDataView({ r }: { r: FullRequest }) {
           </dl>
         </section>
         <section className="rounded-xl bg-brand-50/60 p-4">
-          <h3 className="mb-2 text-sm font-semibold tracking-wide text-brand-700 uppercase">Fachliche Empfehlung der Technik</h3>
+          <h3 className="mb-2 text-sm font-semibold tracking-wide text-brand-700 uppercase">Fachliche Empfehlung der Technik / Medizintechnik / IT</h3>
           <p className="text-sm whitespace-pre-line text-ink-900">{r.recommendation || "Noch keine Empfehlung dokumentiert."}</p>
           {r.fewerOffersReason && <p className="mt-3 text-sm text-ink-700"><span className="font-semibold">Begründung &lt; 3 Angebote:</span> {r.fewerOffersReason}</p>}
         </section>

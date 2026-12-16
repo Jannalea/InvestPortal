@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Circle, FileSearch, Mail, PackageCheck, RotateCcw, Send, ShieldCheck, ShieldAlert, ThumbsDown, ThumbsUp, Truck, UserCheck, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, CirclePause, CirclePlay, FileSearch, Mail, PackageCheck, RotateCcw, Send, ShieldCheck, ShieldAlert, ThumbsDown, ThumbsUp, Truck, UserCheck, Wrench } from "lucide-react";
 import type { SessionUser } from "@/lib/auth/session";
 import type { FullRequest } from "@/lib/services/queries";
 import { Card, CardBody, CardHeader, Alert } from "@/components/ui/Card";
@@ -11,8 +11,9 @@ import { canPerformAction, canEditTechnikData } from "@/lib/permissions";
 import { formatDate, formatDateTime, formatEuro, toDateInput } from "@/lib/format";
 import { totalOf, preferredSupplier } from "@/lib/services/snapshot";
 import { hasRole } from "@/lib/roles";
+import { STATUS_LABELS } from "@/lib/workflow/status";
 
-const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role, isAdmin: u.isAdmin });
+const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role, isAdmin: u.isAdmin, department: u.department });
 
 /** Arbeitsschritte der Technik */
 export function TechnikActions({ r, user, technicians, issues }: { r: FullRequest; user: SessionUser; technicians: { id: string; name: string }[]; issues: string[] }) {
@@ -27,7 +28,7 @@ export function TechnikActions({ r, user, technicians, issues }: { r: FullReques
 
   return (
     <Card>
-      <CardHeader icon={<Wrench className="h-5 w-5" />} title="Bearbeitung Technik" description={r.assignee ? `Verantwortlich: ${r.assignee.name}` : "Noch kein Bearbeiter zugewiesen"} />
+      <CardHeader icon={<Wrench className="h-5 w-5" />} title="Bearbeitung Technik / Medizintechnik / IT" description={r.assignee ? `Verantwortlich: ${r.assignee.name}` : "Noch kein Bearbeiter zugewiesen"} />
       <CardBody className="space-y-4">
         {can("TAKE_OVER") && (
           <ActionForm action={A.takeOverAction}>
@@ -133,9 +134,56 @@ export function DecisionPanel({ r, user }: { r: FullRequest; user: SessionUser }
             action={A.approveAction}
             hidden={hidden}
           />
-          <ConfirmActionDialog trigger={<><RotateCcw className="h-4 w-4" />Zur Überarbeitung zurückgeben</>} triggerVariant="warning" triggerClassName="w-full" title="Zur Überarbeitung zurückgeben" description="Die Technik wird benachrichtigt und kann den Antrag überarbeiten." confirmLabel="Zurückgeben" action={A.returnAction} hidden={hidden} reasonLabel="Begründung" reasonRequired reasonPlaceholder="Was soll überarbeitet werden?" />
+          <ConfirmActionDialog trigger={<><RotateCcw className="h-4 w-4" />Zur Überarbeitung zurückgeben</>} triggerVariant="warning" triggerClassName="w-full" title="Zur Überarbeitung zurückgeben" description="Die Technik / Medizintechnik / IT wird benachrichtigt und kann den Antrag überarbeiten." confirmLabel="Zurückgeben" action={A.returnAction} hidden={hidden} reasonLabel="Begründung" reasonRequired reasonPlaceholder="Was soll überarbeitet werden?" />
           <ConfirmActionDialog trigger={<><ThumbsDown className="h-4 w-4" />Ablehnen</>} triggerVariant="secondary" triggerClassName="w-full text-danger-700" title="Antrag ablehnen" description="Der Antragsteller wird über die Ablehnung und die Begründung informiert." confirmLabel="Ablehnen" confirmVariant="danger" action={A.rejectAction} hidden={hidden} reasonLabel="Begründung" reasonRequired />
         </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/**
+ * Zurückstellen / Wieder aktivieren durch das Klinikmanagement.
+ * Ausdrücklich keine Ablehnung – der Antrag bleibt dokumentiert.
+ */
+export function HoldPanel({ r, user }: { r: FullRequest; user: SessionUser }) {
+  const a = actorOf(user);
+  const hidden = { requestId: r.id, version: r.version };
+  if (canPerformAction("REACTIVATE", a, r)) {
+    const before = r.statusBeforeHold ? STATUS_LABELS[r.statusBeforeHold] : STATUS_LABELS.EINGEREICHT;
+    return (
+      <Card>
+        <CardHeader icon={<CirclePause className="h-5 w-5" />} title="Zurückgestellt" description="Der Antrag wird vorerst nicht weiterbearbeitet. Das ist keine Ablehnung." />
+        <CardBody>
+          <ConfirmActionDialog trigger={<><CirclePlay className="h-4 w-4" />Wieder aktivieren</>} triggerClassName="w-full" title="Antrag wieder aktivieren" description={<>Der Antrag kehrt in den Status <strong>„{before}“</strong> zurück. Technik / Medizintechnik / IT und Antragsteller werden benachrichtigt.</>} confirmLabel="Wieder aktivieren" action={A.reactivateAction} hidden={hidden} reasonLabel="Hinweis (optional)" />
+        </CardBody>
+      </Card>
+    );
+  }
+  if (!canPerformAction("DEFER", a, r)) return null;
+  return (
+    <Card>
+      <CardBody className="space-y-3">
+        <p className="text-sm text-ink-600">Keine Investition, die aktuell weiterverfolgt werden soll? Zurückstellen nimmt den Antrag aus der aktiven Bearbeitung – ohne Ablehnung, jederzeit wieder aktivierbar.</p>
+        <ConfirmActionDialog
+          trigger={<><CirclePause className="h-4 w-4" />Zurückstellen</>}
+          triggerVariant="secondary"
+          triggerClassName="w-full"
+          title="Antrag zurückstellen"
+          description={
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Der Antrag wird aus der aktiven Bearbeitung der Technik / Medizintechnik / IT genommen.</li>
+              <li>Die Technik / Medizintechnik / IT erhält eine Benachrichtigung.</li>
+              <li>Der Antragsteller sieht „Zurückgestellt“.</li>
+              <li>Sie können den Antrag jederzeit wieder aktivieren. Das ist keine Ablehnung.</li>
+            </ul>
+          }
+          confirmLabel="Zurückstellen"
+          action={A.deferAction}
+          hidden={hidden}
+          reasonLabel="Kurze Begründung (optional)"
+          reasonPlaceholder="z. B. Aktuell keine Priorität – im nächsten Quartal erneut prüfen."
+        />
       </CardBody>
     </Card>
   );
@@ -195,7 +243,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
           <ActionForm action={A.confirmOrderAction} className="space-y-3 rounded-xl border border-ink-200 p-4">
             <input type="hidden" name="requestId" value={r.id} />
             <div className="text-sm font-semibold text-ink-800">Bestellung bestätigen</div>
-            {user.role !== "EINKAUF" && <p className="text-xs text-ink-500">Stellvertretende Erfassung durch die Technik – wird als solche dokumentiert.</p>}
+            {user.role !== "EINKAUF" && <p className="text-xs text-ink-500">Stellvertretende Erfassung durch die Technik / Medizintechnik / IT – wird als solche dokumentiert.</p>}
             <div><label className="label" htmlFor="orderNumber">Bestellnummer *</label><input id="orderNumber" name="orderNumber" required className="input" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label" htmlFor="orderDate">Bestelldatum</label><input id="orderDate" name="orderDate" type="date" defaultValue={toDateInput(new Date())} className="input" /></div>
@@ -211,7 +259,7 @@ export function PurchasingPanel({ r, user, emailDraft }: { r: FullRequest; user:
             <div><dt className="text-xs text-ink-500">Bestelldatum</dt><dd className="font-semibold">{formatDate(r.orderDate)}</dd></div>
             <div><dt className="text-xs text-ink-500">Liefertermin</dt><dd className="font-semibold">{formatDate(r.expectedDeliveryDate)}</dd></div>
             <div><dt className="text-xs text-ink-500">Geliefert am</dt><dd className="font-semibold">{formatDate(r.deliveredAt)}</dd></div>
-            {r.orderRecordedByTechnik && <div className="col-span-2 text-xs text-ink-500">Bestellung stellvertretend durch die Technik erfasst.</div>}
+            {r.orderRecordedByTechnik && <div className="col-span-2 text-xs text-ink-500">Bestellung stellvertretend durch die Technik / Medizintechnik / IT erfasst.</div>}
           </dl>
         )}
 

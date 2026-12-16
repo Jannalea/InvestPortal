@@ -25,7 +25,7 @@ function Fact({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
 
 /** Übersichtliche Sicht für Antragsteller – ohne interne Details. */
 export function ApplicantOverview({ r }: { r: FullRequest }) {
-  const view = toApplicantView(r.status);
+  const view = toApplicantView(r.status, r.statusBeforeHold);
   const openQuestion = [...r.comments].reverse().find((c) => c.isQuestion && !c.answeredAt);
   const ordered = ["BESTELLT", "LIEFERUNG_AUSSTEHEND", "GELIEFERT", "ABGESCHLOSSEN"].includes(r.status);
   const estimated = toNumber(r.estimatedPrice);
@@ -47,7 +47,7 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
       {r.status !== "ENTWURF" && (
         <Card>
           <CardBody className="py-7">
-            <ProgressTracker status={r.status} />
+            <ProgressTracker status={r.status} statusBeforeHold={r.statusBeforeHold} />
           </CardBody>
         </Card>
       )}
@@ -72,10 +72,10 @@ export function ApplicantOverview({ r }: { r: FullRequest }) {
         <Fact icon={<CalendarClock className="h-5 w-5" />} label="Liefertermin" value={r.deliveredAt ? `Geliefert ${formatDate(r.deliveredAt)}` : r.expectedDeliveryDate ? formatDate(r.expectedDeliveryDate) : "Noch offen"} sub={r.expectedDeliveryDate && !r.deliveredAt ? "voraussichtlich" : undefined} />
       </div>
 
-      <div className={view.rejected ? "rounded-2xl border border-danger-200 bg-danger-50 p-5" : "rounded-2xl border border-brand-200 bg-brand-50/70 p-5"}>
-        <div className={view.rejected ? "text-sm font-semibold text-danger-800" : "text-sm font-semibold text-brand-800"}>{view.rejected ? "Ergebnis" : "Nächster Bearbeitungsschritt"}</div>
+      <div className={view.rejected ? "rounded-2xl border border-danger-200 bg-danger-50 p-5" : view.onHold ? "rounded-2xl border border-ink-200 bg-ink-50 p-5" : "rounded-2xl border border-brand-200 bg-brand-50/70 p-5"}>
+        <div className={view.rejected ? "text-sm font-semibold text-danger-800" : "text-sm font-semibold text-brand-800"}>{view.rejected ? "Ergebnis" : view.onHold ? "Zurückgestellt" : "Nächster Bearbeitungsschritt"}</div>
         <p className="mt-1 text-ink-800">{view.nextStep}</p>
-        {r.assignee && !view.rejected && view.stepIndex >= 1 && view.stepIndex <= 2 && <p className="mt-1 text-sm text-ink-600">Ansprechpartner Technik: {r.assignee.name}{r.assignee.phone ? ` · Tel. ${r.assignee.phone}` : ""}</p>}
+        {r.assignee && !view.rejected && !view.onHold && view.stepIndex >= 1 && view.stepIndex <= 2 && <p className="mt-1 text-sm text-ink-600">Ansprechpartner Technik / Medizintechnik / IT: {r.assignee.name}{r.assignee.phone ? ` · Tel. ${r.assignee.phone}` : ""}</p>}
       </div>
 
       <Card>

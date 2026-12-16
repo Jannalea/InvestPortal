@@ -11,12 +11,16 @@ export interface Actor {
   id: string;
   role: Role;
   isAdmin?: boolean;
+  /** Fachabteilung des Benutzers (aus dem Benutzerkonto) */
+  department?: string | null;
 }
 
 export interface RequestRef {
   applicantId: string;
   assigneeId: string | null;
   status: RequestStatus;
+  /** Antragsteller mit Fachabteilung – für die Sichtbarkeit innerhalb der Fachabteilung */
+  applicant?: { department: string | null } | null;
 }
 
 const PURCHASING_VISIBLE: readonly RequestStatus[] = [
@@ -41,8 +45,21 @@ export function isOwner(actor: Actor, req: RequestRef): boolean {
   return actor.id === req.applicantId;
 }
 
+/** Normalisierte Fachabteilung (Groß-/Kleinschreibung und Leerzeichen spielen keine Rolle). */
+export function normalizeDepartment(d: string | null | undefined): string {
+  return (d ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Antrag stammt aus derselben Fachabteilung wie der Benutzer (Entwürfe bleiben privat). */
+export function isSameDepartment(actor: Actor, req: RequestRef): boolean {
+  const mine = normalizeDepartment(actor.department);
+  return mine !== "" && req.status !== "ENTWURF" && mine === normalizeDepartment(req.applicant?.department);
+}
+
 export function canViewRequest(actor: Actor, req: RequestRef): boolean {
   if (isOwner(actor, req)) return true;
+  // Jeder sieht die eingereichten Anträge seiner Fachabteilung (vereinfachte Ansicht, nur lesend)
+  if (isSameDepartment(actor, req)) return true;
   // Administratoren und Klinikmanagement/Technik sehen alles außer fremden Entwürfen
   if (actor.isAdmin) return req.status !== "ENTWURF";
   switch (actor.role) {
@@ -89,7 +106,8 @@ export function canUploadDocument(actor: Actor, req: RequestRef): boolean {
 export function canComment(actor: Actor, req: RequestRef, internal: boolean): boolean {
   if (!canViewRequest(actor, req)) return false;
   if (internal) return isStaffActor(actor);
-  return true;
+  // Kollegen derselben Fachabteilung lesen nur mit; schreiben dürfen Antragsteller und Fachpersonal
+  return isOwner(actor, req) || isStaffActor(actor);
 }
 
 /**

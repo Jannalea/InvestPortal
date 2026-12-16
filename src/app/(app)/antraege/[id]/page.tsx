@@ -15,7 +15,7 @@ import { Documents } from "@/components/request/Documents";
 import { ApplicantHistory, StaffHistory } from "@/components/request/History";
 import { RequestDataView, TechnikDataForm } from "@/components/request/RequestData";
 import { CostsCard, OffersCard } from "@/components/request/OffersAndCosts";
-import { DecisionPanel, IntegrityBanner, PurchasingPanel, TechnikActions } from "@/components/request/Panels";
+import { DecisionPanel, HoldPanel, IntegrityBanner, PurchasingPanel, TechnikActions } from "@/components/request/Panels";
 import { ProgressTracker } from "@/components/request/ProgressTracker";
 import { formatDate, formatEuro, URGENCY_LABELS } from "@/lib/format";
 import { totalOf } from "@/lib/services/snapshot";
@@ -37,11 +37,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     throw e;
   });
 
-  const actor = { id: user.id, role: user.role, isAdmin: user.isAdmin };
+  const actor = { id: user.id, role: user.role, isAdmin: user.isAdmin, department: user.department };
   const staffView = canViewInternal(actor, r);
   const isApplicant = r.applicantId === user.id;
   const banner = sp.eingereicht ? (
-    <Alert tone="success" title={`Vielen Dank! Ihr Antrag ${r.number} wurde eingereicht.`}>Die Technik wurde informiert. Den Bearbeitungsstand sehen Sie jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
+    <Alert tone="success" title={`Vielen Dank! Ihr Antrag ${r.number} wurde eingereicht.`}>Die Technik / Medizintechnik / IT wurde informiert. Den Bearbeitungsstand sehen Sie jederzeit auf dieser Seite und unter „Meine Investitionen“.</Alert>
   ) : sp.entwurf ? (
     <Alert tone="info" title="Entwurf gespeichert.">Sie können den Entwurf jederzeit bearbeiten und einreichen.</Alert>
   ) : null;
@@ -52,10 +52,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       <div className="space-y-6">
         <Header r={r} simplified back="/antraege" />
         {banner}
+        {!isApplicant && <Alert tone="info" title="Antrag aus Ihrer Fachabteilung">Gestellt von {r.applicant.name}. Sie können den Bearbeitungsstand einsehen; Nachrichten und Dokumente ergänzt die antragstellende Person.</Alert>}
         <ApplicantOverview r={r} />
         <div className="grid gap-6 xl:grid-cols-5">
           <div className="space-y-6 xl:col-span-3">
-            <Comments request={r} currentUserId={user.id} showInternal={false} canWrite={r.status !== "ENTWURF" && r.status !== "ABGELEHNT" && r.status !== "ABGESCHLOSSEN"} canWriteInternal={false} awaitingAnswer={r.status === "RUECKFRAGE_OFFEN"} />
+            <Comments request={r} currentUserId={user.id} showInternal={false} canWrite={isApplicant && r.status !== "ENTWURF" && r.status !== "ABGELEHNT" && r.status !== "ABGESCHLOSSEN"} canWriteInternal={false} awaitingAnswer={r.status === "RUECKFRAGE_OFFEN"} />
             <Documents request={r} showInternal={false} canUpload={canUploadDocument(actor, r)} />
           </div>
           <div className="xl:col-span-2"><ApplicantHistory request={r} /></div>
@@ -83,10 +84,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       {r.status === "ABGELEHNT" && lastDecision?.decision === "ABGELEHNT" && (
         <Alert tone="danger" title={`Abgelehnt von ${lastDecision.userName} am ${formatDate(lastDecision.decidedAt)}`}>{lastDecision.reason}</Alert>
       )}
+      {r.status === "ZURUECKGESTELLT" && <Alert tone="info" title="Zurückgestellt durch Klinikmanagement">Der Antrag wird vorerst nicht weiterbearbeitet. Das ist keine Ablehnung – das Klinikmanagement kann ihn jederzeit wieder aktivieren.</Alert>}
       {r.status === "RUECKFRAGE_OFFEN" && <Alert tone="warning" title="Rückfrage offen">Es wird auf eine Antwort des Antragstellers gewartet.</Alert>}
 
       <Card>
-        <CardBody className="py-6"><ProgressTracker status={r.status} /></CardBody>
+        <CardBody className="py-6"><ProgressTracker status={r.status} statusBeforeHold={r.statusBeforeHold} /></CardBody>
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-3">
@@ -108,6 +110,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
         </div>
         <aside className="space-y-6">
           <DecisionPanel r={r} user={user} />
+          <HoldPanel r={r} user={user} />
           <TechnikActions r={r} user={user} technicians={technicians} issues={issues} />
           <PurchasingPanel r={r} user={user} emailDraft={r.status === "FREIGEGEBEN" ? purchasingEmailDraft(r) : null} />
           <Card>

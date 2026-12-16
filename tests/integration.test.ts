@@ -120,4 +120,34 @@ d("Workflow-Integration (Datenbank)", () => {
     const n = await prisma.notification.findFirst({ where: { userId: users.app.id, requestId: id, title: { contains: "abgelehnt" } } });
     expect(n).toBeTruthy();
   });
+
+  it("Zurückstellen nimmt den Antrag aus der Bearbeitung, benachrichtigt und lässt sich wieder aktivieren", async () => {
+    const r = await svc.createRequest(users.app, { title: "Möbel Station", department: "Test", description: "Neue Möbel", justification: "Verschlissen", urgency: "NIEDRIG", estimatedPrice: 15000, desiredDeliveryDate: null, category: "BETRIEBSTECHNIK" as const }, [], true);
+    await svc.takeOver(r.id, users.tech);
+    await expect(svc.deferRequest(r.id, users.tech, null)).rejects.toThrow();
+    await svc.deferRequest(r.id, users.km, null);
+    let cur = await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r.id } });
+    expect(cur.status).toBe("ZURUECKGESTELLT");
+    expect(cur.statusBeforeHold).toBe("IN_BEARBEITUNG");
+    expect(await prisma.notification.count({ where: { requestId: r.id, userId: users.tech.id, title: { contains: "zurückgestellt" } } })).toBe(1);
+    expect(await prisma.notification.count({ where: { requestId: r.id, userId: users.app.id, title: { contains: "zurückgestellt" } } })).toBe(1);
+    // Technik kann nicht weiterarbeiten
+    await expect(svc.addCostPosition(r.id, users.tech, "Montage", 100)).rejects.toThrow();
+    await svc.reactivateRequest(r.id, users.km, "Budget vorhanden");
+    cur = await prisma.investmentRequest.findUniqueOrThrow({ where: { id: r.id } });
+    expect(cur.status).toBe("IN_BEARBEITUNG");
+    expect(cur.statusBeforeHold).toBeNull();
+    const changes = await prisma.statusChange.findMany({ where: { requestId: r.id }, orderBy: { createdAt: "asc" } });
+    expect(changes.map((c) => c.toStatus).slice(-2)).toEqual(["ZURUECKGESTELLT", "IN_BEARBEITUNG"]);
+  });
+
+  it("Kollegen derselben Fachabteilung sehen den Antrag, andere nicht", async () => {
+    await prisma.user.updateMany({ where: { id: { in: [users.app.id, users.other.id] } }, data: { department: "Kardiologie" } });
+    const app = { ...users.app, department: "Kardiologie" };
+    const r = await svc.createRequest(app, { title: "EKG", department: "Kardiologie", description: "x", justification: "y", urgency: "MITTEL", estimatedPrice: null, desiredDeliveryDate: null, category: "MEDIZINTECHNIK" as const }, [], true);
+    await expect(svc.getRequestForUser(r.id, { ...users.other, department: "Kardiologie" })).resolves.toBeTruthy();
+    await expect(svc.getRequestForUser(r.id, { ...users.other, department: "Zentral-OP" })).rejects.toThrow();
+    await expect(svc.addComment(r.id, { ...users.other, department: "Kardiologie" }, "Hallo", false)).rejects.toThrow();
+    await prisma.user.updateMany({ where: { id: { in: [users.app.id, users.other.id] } }, data: { department: null } });
+  });
 });

@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/Card";
 import { CATEGORY_KEYS, CATEGORY_LABELS, formatDate, formatEuro } from "@/lib/format";
 import { CategorySelect, parseCategory } from "@/components/request/CategoryFilter";
 import { totalOf } from "@/lib/services/snapshot";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
 export const metadata = { title: "Investitionsdashboard" };
 
@@ -66,6 +67,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .sort((a, b) => b.approvals[0].decidedAt.getTime() - a.approvals[0].decidedAt.getTime());
   const approvedSum = approvedThisYear.reduce((s, r) => s + totalOf(r), 0);
   const pending = requests.filter((r) => r.status === "ZUR_FREIGABE");
+  const onHold = requests.filter((r) => r.status === "ZURUECKGESTELLT").sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   const inTechnik = requests.filter((r) => ["EINGEREICHT", "IN_BEARBEITUNG", "RUECKFRAGE_OFFEN", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH"].includes(r.status));
   const leadTimes = requests.filter((r) => r.submittedAt && r.approvals[0]).map((r) => (r.approvals[0].decidedAt.getTime() - r.submittedAt!.getTime()) / DAY);
   const avgLead = leadTimes.length ? Math.round(leadTimes.reduce((a, b) => a + b, 0) / leadTimes.length) : null;
@@ -81,7 +83,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const tiles = [
     { label: `Freigegeben ${year}`, value: formatEuro(approvedSum), sub: `${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"}${filtered ? ` · ${filterLabel}` : ""}`, icon: CircleCheckBig, featured: true, href: "#freigegeben" },
     { label: "Warten auf Freigabe", value: String(pending.length), sub: formatEuro(pendingSum), icon: Hourglass, attention: pending.length > 0, href: "/freigaben" },
-    { label: "In technischer Bearbeitung", value: String(inTechnik.length), sub: `${openQuestions} mit offener Rückfrage`, icon: Wrench, href: "/alle" },
+    { label: "In technischer Bearbeitung", value: String(inTechnik.length), sub: `${openQuestions} mit offener Rückfrage${onHold.length ? ` · ${onHold.length} zurückgestellt` : ""}`, icon: Wrench, href: "#laufend" },
     { label: "Ø Eingang bis Freigabe", value: avgLead === null ? "–" : `${avgLead} ${avgLead === 1 ? "Tag" : "Tage"}`, sub: `aus ${leadTimes.length} Freigaben`, icon: Timer },
   ];
 
@@ -150,6 +152,49 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <CardHeader title={`Freigegebenes Volumen ${year} nach Fachbereich`} description={filtered ? filterLabel : "Medizintechnik, Betriebstechnik, IT"} />
           <CardBody>{byCategory.length ? <Bars items={byCategory} format={formatEuro} /> : <p className="text-sm text-ink-500">Keine Freigaben für diese Auswahl.</p>}</CardBody>
         </Card>
+        <Card className="xl:col-span-2" id="laufend">
+          <CardHeader title="Laufende Anträge in der Technik / Medizintechnik / IT" description="Antrag öffnen, um ihn bei Bedarf zurückzustellen – das ist keine Ablehnung." />
+          <div className="overflow-x-auto">
+            <table className="table-base">
+              <thead><tr><th>Antragsnummer</th><th>Investitionsgegenstand</th><th>Fachbereich</th><th>Abteilung</th><th>Eingereicht</th><th className="text-right">Summe</th><th>Status</th></tr></thead>
+              <tbody>
+                {[...inTechnik, ...pending].map((r) => (
+                  <tr key={r.id}>
+                    <td><Link href={`/antraege/${r.id}`} className="font-mono text-[13px] font-semibold text-brand-700 hover:underline">{r.number}</Link></td>
+                    <td className="font-medium">{r.title}</td>
+                    <td className="text-ink-600">{CATEGORY_LABELS[r.category]}</td>
+                    <td className="text-ink-600">{r.department}</td>
+                    <td className="tabular-nums">{formatDate(r.submittedAt)}</td>
+                    <td className="text-right tabular-nums">{totalOf(r) ? formatEuro(totalOf(r)) : "–"}</td>
+                    <td><StatusBadge status={r.status} /></td>
+                  </tr>
+                ))}
+                {inTechnik.length + pending.length === 0 && <tr><td colSpan={7} className="py-6 text-center text-ink-500">Keine laufenden Anträge.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        {onHold.length > 0 && (
+          <Card className="xl:col-span-2" id="zurueckgestellt">
+            <CardHeader title={`Zurückgestellt (${onHold.length})`} description="Vorerst nicht weiterbearbeitet – jederzeit über den Antrag wieder aktivierbar." />
+            <div className="overflow-x-auto">
+              <table className="table-base">
+                <thead><tr><th>Antragsnummer</th><th>Investitionsgegenstand</th><th>Fachbereich</th><th>Abteilung</th><th>Zurückgestellt am</th></tr></thead>
+                <tbody>
+                  {onHold.map((r) => (
+                    <tr key={r.id}>
+                      <td><Link href={`/antraege/${r.id}`} className="font-mono text-[13px] font-semibold text-brand-700 hover:underline">{r.number}</Link></td>
+                      <td className="font-medium">{r.title}</td>
+                      <td className="text-ink-600">{CATEGORY_LABELS[r.category]}</td>
+                      <td className="text-ink-600">{r.department}</td>
+                      <td className="tabular-nums">{formatDate(r.updatedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
         <Card className="xl:col-span-2" id="freigegeben">
           <CardHeader title={`Freigegebene Investitionen ${year}`} description={`${approvedThisYear.length} ${approvedThisYear.length === 1 ? "Antrag" : "Anträge"} · ${formatEuro(approvedSum)}${filtered ? ` · ${filterLabel}` : ""}`} />
           <div className="overflow-x-auto">

@@ -9,7 +9,7 @@ import { RequestTable } from "@/components/request/RequestTable";
 import { OPEN_TECHNIK_STATUSES } from "@/lib/workflow/status";
 import { CategorySelect, parseCategory } from "@/components/request/CategoryFilter";
 
-export const metadata = { title: "Arbeitsbereich Technik" };
+export const metadata = { title: "Arbeitsbereich Technik / Medizintechnik / IT" };
 
 export default async function TechnikPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; q?: string; fachbereich?: string }> }) {
   const user = await requireRole("TECHNIK");
@@ -24,6 +24,7 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
     bearbeitung: { label: "In Bearbeitung", where: { status: { in: ["IN_BEARBEITUNG", "ANGEBOTSEINHOLUNG", "UEBERARBEITUNG_ERFORDERLICH"] } }, description: "Alle Anträge in technischer Bearbeitung." },
     rueckfragen: { label: "Offene Rückfragen", where: { status: "RUECKFRAGE_OFFEN" }, description: "Warten auf Antwort des Antragstellers." },
     freigabe: { label: "Zur Freigabe bereit", where: { status: "ZUR_FREIGABE" }, description: "Liegen dem Klinikmanagement zur Entscheidung vor." },
+    zurueckgestellt: { label: "Zurückgestellt", where: { status: "ZURUECKGESTELLT" }, description: "Vom Klinikmanagement zurückgestellt – vorerst nicht weiterbearbeiten." },
     alle: { label: "Alle Anträge", where: notDraft, description: "Gesamtbestand aller eingereichten Anträge." },
   };
   const active = views[ansicht] ? ansicht : "neu";
@@ -39,7 +40,7 @@ export default async function TechnikPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader eyebrow="Arbeitsbereich" title="Technik" description="Investitionsanforderungen aus Medizintechnik, Betriebstechnik und IT übernehmen, prüfen, Angebote einholen und zur Freigabe einreichen." />
+      <PageHeader eyebrow="Arbeitsbereich" title="Technik / Medizintechnik / IT" description="Investitionsanforderungen aus Medizintechnik, Betriebstechnik und IT übernehmen, prüfen, Angebote einholen und zur Freigabe einreichen." />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { k: "neu", t: "Neue Anträge", c: counts[0], tone: "text-info-700" },

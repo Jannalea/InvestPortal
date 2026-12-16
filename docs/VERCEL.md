@@ -41,7 +41,7 @@ Auf der Seite *Configure Project*:
 | `ADMIN_EMAIL` | deine dienstliche Adresse, z. B. `vorname.nachname@asklepios.com` |
 | `ADMIN_NAME` | dein Name |
 | `ADMIN_PASSWORD` | dein Passwort für die erste Anmeldung (mind. 10 Zeichen, Buchstaben und Ziffern) |
-| `ALLOWED_EMAIL_DOMAINS` | optional, Standard `asklepios.com` |
+| `ALLOWED_EMAIL_DOMAINS` | wird online ignoriert – auf Vercel sind **nur `@asklepios.com`-Adressen** zugelassen |
 
 Dann **Deploy**. Der erste Versuch **bricht ab** mit „DATABASE_URL fehlt“ – das ist richtig, die Datenbank kommt im nächsten Schritt.
 
@@ -63,7 +63,7 @@ Klinikmanagement, Einkauf und Antragsteller anlegen.
 - **Adresse ändern:** Projekt → Settings → Domains (z. B. `investportal-barmbek.vercel.app`, eigene Domain über die IT).
 - **Änderungen:** Alles, was auf GitHub in `main` landet, ist nach wenigen Minuten online.
 - **Demodaten** (Testkonten `@asklepios.test` mit Beispielanträgen): vor dem allerersten erfolgreichen Deployment
-  `SEED_DEMO_DATA=true`, `SEED_PASSWORD=<Passwort>` und `ALLOWED_EMAIL_DOMAINS=asklepios.com,asklepios.test` setzen.
+  `SEED_DEMO_DATA=true` und `SEED_PASSWORD=<Passwort>` setzen. Hinweis: Online sind nur `@asklepios.com`-Adressen zugelassen, die Demo-Konten (`@asklepios.test`) können sich dort also nicht anmelden.
   Nur für Vorführungen.
 - **Echter E-Mail-Versand** an den Einkauf: `MAIL_TRANSPORT=smtp` + `SMTP_*` bzw. künftig Outlook/Graph,
   `MAIL_MODE=live` erst nach Freigabe. Bis dahin steht jede E-Mail im E-Mail-Protokoll.

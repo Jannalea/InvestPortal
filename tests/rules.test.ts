@@ -38,7 +38,7 @@ describe("Freigabereife", () => {
 
   it("verlangt eine fachliche Empfehlung und ein bevorzugtes Angebot", () => {
     const issues = approvalReadinessIssues({ ...ready, recommendation: " ", preferredOfferId: null });
-    expect(issues).toContain("Die fachliche Empfehlung der Technik fehlt.");
+    expect(issues).toContain("Die fachliche Empfehlung der Technik / Medizintechnik / IT fehlt.");
     expect(issues).toContain("Es wurde kein bevorzugtes Angebot ausgewählt.");
   });
 

@@ -20,7 +20,7 @@ import type { DocumentKind, Fachbereich } from "@/generated/prisma/enums";
 
 type Tx = Prisma.TransactionClient;
 
-const actor = (u: SessionUser): Actor => ({ id: u.id, role: u.role, isAdmin: u.isAdmin });
+const actor = (u: SessionUser): Actor => ({ id: u.id, role: u.role, isAdmin: u.isAdmin, department: u.department });
 
 // ---------------------------------------------------------------------------
 // Laden
@@ -33,7 +33,7 @@ export async function getRequestForUser(id: string, user: SessionUser): Promise<
 }
 
 async function loadForUpdate(tx: Tx, id: string, user: SessionUser) {
-  const req = await tx.investmentRequest.findUnique({ where: { id } });
+  const req = await tx.investmentRequest.findUnique({ where: { id }, include: { applicant: { select: { department: true } } } });
   if (!req || !canViewRequest(actor(user), req)) throw new NotFoundError();
   return req;
 }
@@ -60,7 +60,7 @@ async function transition(
   if (denied) throw new ServiceError(denied);
   let to: RequestStatus;
   try {
-    to = resolveTransition(action, effectiveRoles(user), req.status, { statusBeforeQuestion: req.statusBeforeQuestion, reason: opts.comment });
+    to = resolveTransition(action, effectiveRoles(user), req.status, { statusBeforeQuestion: req.statusBeforeQuestion, statusBeforeHold: req.statusBeforeHold, reason: opts.comment });
   } catch (e) {
     throw new ServiceError((e as Error).message);
   }
@@ -158,6 +158,7 @@ export async function createRequest(user: SessionUser, input: ApplicantInput, up
         requesterName: user.name,
         requesterPhone: user.phone,
       },
+      include: { applicant: { select: { department: true } } },
     });
     await tx.statusChange.create({ data: { requestId: created.id, fromStatus: null, toStatus: "ENTWURF", userId: user.id, comment: "Antrag angelegt" } });
     await persistUploads(tx, created.id, user, uploads, false);
@@ -202,7 +203,7 @@ export async function uploadDocuments(id: string, user: SessionUser, uploads: Up
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     if (!canUploadDocument(actor(user), req)) throw new ServiceError("Sie dürfen zu diesem Antrag keine Dokumente hochladen.");
-    const internal = user.id !== req.applicantId; // Dokumente der Technik sind intern
+    const internal = user.id !== req.applicantId; // Dokumente der Technik / Medizintechnik / IT sind intern
     const docs = await persistUploads(tx, id, user, uploads, internal);
     await audit(tx, id, user.id, "DOKUMENT_HOCHGELADEN", { files: docs.map((d) => d.fileName) });
     if (user.id === req.applicantId) await notify(tx, [req.assigneeId], id, `Neues Dokument zu ${req.number}`, `${user.name} hat ${docs.length} Dokument(e) hochgeladen.`);
@@ -254,7 +255,7 @@ export async function takeOver(id: string, user: SessionUser) {
       await transition(tx, req, "TAKE_OVER", user, { data: { assigneeId: user.id }, comment: `Übernommen durch ${user.name}` });
     }
     await audit(tx, id, user.id, "BEARBEITER_GEAENDERT", { from: previous, to: user.id });
-    await notify(tx, [previous, req.applicantId], id, `Antrag ${req.number} übernommen`, `${user.name} (Technik) bearbeitet den Antrag.`, user.id);
+    await notify(tx, [previous, req.applicantId], id, `Antrag ${req.number} übernommen`, `${user.name} (Technik / Medizintechnik / IT) bearbeitet den Antrag.`, user.id);
   });
 }
 
@@ -262,7 +263,7 @@ export async function assignTo(id: string, user: SessionUser, assigneeId: string
   return prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     const target = await tx.user.findUnique({ where: { id: assigneeId } });
-    if (!target || !target.active || !hasRole(target, "TECHNIK")) throw new ServiceError("Der gewählte Bearbeiter gehört nicht zur Technik.");
+    if (!target || !target.active || !hasRole(target, "TECHNIK")) throw new ServiceError("Der gewählte Bearbeiter gehört nicht zur Technik / Medizintechnik / IT.");
     const denied = actionDeniedReason("ASSIGN", actor(user), req);
     if (denied) throw new ServiceError(denied);
     if (req.status === "EINGEREICHT") {
@@ -532,6 +533,38 @@ export async function decide(id: string, user: SessionUser, decision: "RETURN_FO
   });
 }
 
+/**
+ * Zurückstellen durch das Klinikmanagement – ausdrücklich keine Ablehnung.
+ * Der Antrag verlässt die aktive Bearbeitung der Technik, bleibt dokumentiert
+ * und kann jederzeit wieder aktiviert werden. Begründung optional.
+ */
+export async function deferRequest(id: string, user: SessionUser, reason: string | null) {
+  const note = reason?.trim() || null;
+  return prisma.$transaction(async (tx) => {
+    const req = await loadForUpdate(tx, id, user);
+    const before = req.status;
+    await transition(tx, req, "DEFER", user, { comment: note ? `Zurückgestellt durch Klinikmanagement: ${note}` : "Zurückgestellt durch Klinikmanagement", data: { statusBeforeHold: before } });
+    await audit(tx, id, user.id, "ZURUECKGESTELLT", { from: before, reason: note });
+    await tx.comment.create({ data: { requestId: id, authorId: user.id, body: `Der Antrag wurde von der Klinikleitung vorerst zurückgestellt. Das ist keine Ablehnung – der Antrag bleibt dokumentiert und kann jederzeit wieder aufgenommen werden.${note ? `\nBegründung: ${note}` : ""}` } });
+    const technik = req.assigneeId ? [req.assigneeId] : await technikUserIds(tx);
+    await notify(tx, technik, id, `Antrag ${req.number} zurückgestellt`, `${user.name} hat „${req.title}“ zurückgestellt. Bitte nicht weiterbearbeiten.${note ? ` Begründung: ${note.slice(0, 200)}` : ""}`, user.id);
+    await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wurde zurückgestellt`, "Der Antrag wird vorerst nicht weiterbearbeitet. Das ist keine Ablehnung.", user.id);
+  });
+}
+
+/** Zurückgestellten Antrag wieder aufnehmen – zurück in den Status vor dem Zurückstellen. */
+export async function reactivateRequest(id: string, user: SessionUser, note: string | null) {
+  const text = note?.trim() || null;
+  return prisma.$transaction(async (tx) => {
+    const req = await loadForUpdate(tx, id, user);
+    const to = await transition(tx, req, "REACTIVATE", user, { comment: text ? `Wieder aktiviert: ${text}` : "Wieder aktiviert durch Klinikmanagement", data: { statusBeforeHold: null } });
+    await audit(tx, id, user.id, "WIEDER_AKTIVIERT", { to, note: text });
+    const technik = req.assigneeId ? [req.assigneeId] : await technikUserIds(tx);
+    await notify(tx, technik, id, `Antrag ${req.number} wieder aktiviert`, `${user.name} hat „${req.title}“ wieder aufgenommen (Status: ${STATUS_LABELS[to]}).`, user.id);
+    await notify(tx, [req.applicantId], id, `Ihr Antrag ${req.number} wird weiterbearbeitet`, "Die Klinikleitung hat den Antrag wieder aufgenommen.", user.id);
+  });
+}
+
 /** Prüft, ob der aktuelle Datenstand dem freigegebenen entspricht. */
 export function integrityStatus(r: FullRequest): { approved: boolean; intact: boolean; approvalHash: string | null } {
   const approval = [...r.approvals].reverse().find((a) => a.decision === "FREIGEGEBEN");
@@ -636,7 +669,7 @@ export async function confirmOrder(id: string, user: SessionUser, input: OrderIn
     const req = await loadForUpdate(tx, id, user);
     const byTechnik = user.role !== "EINKAUF";
     await transition(tx, req, "CONFIRM_ORDER", user, {
-      comment: `Bestellnummer ${input.orderNumber.trim()}${byTechnik ? " (erfasst durch Technik i. V. Einkauf)" : ""}`,
+      comment: `Bestellnummer ${input.orderNumber.trim()}${byTechnik ? " (erfasst durch Technik / Medizintechnik / IT i. V. Einkauf)" : ""}`,
       data: { orderNumber: input.orderNumber.trim(), orderDate: input.orderDate ?? new Date(), orderRecordedByTechnik: byTechnik },
     });
     await audit(tx, id, user.id, "BESTELLUNG_BESTAETIGT", { orderNumber: input.orderNumber, byTechnik });

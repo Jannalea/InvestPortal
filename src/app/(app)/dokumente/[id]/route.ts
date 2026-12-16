@@ -8,8 +8,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const user = await getCurrentUser();
   if (!user) return new Response("Nicht angemeldet", { status: 401 });
   const { id } = await params;
-  const doc = await prisma.document.findUnique({ where: { id }, include: { request: { select: { applicantId: true, assigneeId: true, status: true } } } });
-  const actor = { id: user.id, role: user.role, isAdmin: user.isAdmin };
+  const doc = await prisma.document.findUnique({ where: { id }, include: { request: { select: { applicantId: true, assigneeId: true, status: true, applicant: { select: { department: true } } } } } });
+  const actor = { id: user.id, role: user.role, isAdmin: user.isAdmin, department: user.department };
   if (!doc || !canViewRequest(actor, doc.request) || (doc.internal && !canViewInternal(actor, doc.request))) {
     return new Response("Nicht gefunden", { status: 404 });
   }

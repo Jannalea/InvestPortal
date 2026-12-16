@@ -48,7 +48,7 @@ Die Service-Schicht kombiniert diese Regeln mit Transaktionen und wird durch Int
 | Interne Kommentare/Dokumente | – | ✔ | ✔ | ✔ |
 | Antragsdaten bearbeiten | eigener Entwurf | nur als verantwortlicher Bearbeiter, bis „Zur Freigabe“ | – | – |
 | Rückfrage beantworten | nur eigener Antrag | – | – | – |
-| Freigeben / Zurückgeben / Ablehnen | – | – | ✔ (auch über eigene Anträge) | – |
+| Freigeben / Zurückgeben / Ablehnen | – | – | ✔ (auch über eigene Anträge), Zurückstellen / Wieder aktivieren | – |
 | An Einkauf übermitteln | – | ✔ | ✔ | – |
 | Bestellung / Lieferung | – | ✔ (stellvertretend) | – | ✔ |
 
@@ -76,3 +76,9 @@ Jede Prüfung erfolgt serverseitig; die Oberfläche blendet nur zusätzlich aus.
 18. **Administrator = alle Rechte**: Ein Konto mit `isAdmin` hat zusätzlich zu seiner Rolle die Rechte aller Rollen (Technik, Klinikmanagement, Einkauf). Fremde Entwürfe bleiben auch für Administratoren unsichtbar.
 19. **Fachbereich**: Jeder Antrag gehört zu Medizintechnik, Betriebstechnik oder IT. Bestehende Anträge wurden bei der Migration Medizintechnik zugeordnet. Die Technik-Rolle sieht alle drei Fachbereiche und filtert; eine Rechtetrennung je Fachbereich gibt es (noch) nicht. Der Fachbereich ist nicht Teil des Freigabe-Hashes, damit bestehende Freigaben gültig bleiben.
 20. **Dashboard-Filter**: „Fördermittel“ umfasst pauschale Fördermittel und Einzelförderung. Die Filter wirken auf die Freigaben des laufenden Kalenderjahres (Kachel, Diagramme, Liste).
+21. **Nur @asklepios.com**: Online (Vercel) sind ausschließlich `@asklepios.com`-Adressen zugelassen (fest im Code, `ALLOWED_EMAIL_DOMAINS` wird dort ignoriert). Lokal bleibt die Testdomain `asklepios.test` für Beispieldaten nutzbar.
+22. **Einladungen**: Der Administrator legt Konten nur noch per Einladung an (E-Mail + Rolle, optional Name/Fachabteilung/Funktion). Ohne Outlook-/SMTP-Anbindung wird die E-Mail als `.eml`-Datei bereitgestellt, die Outlook als versandfertigen Entwurf öffnet. Der Einladungslink wird weder gespeichert (nur Hash) noch im E-Mail-Protokoll abgelegt, damit niemand mit Zugriff auf das Protokoll fremde Konten aktivieren kann. Eine neue Einladung macht den alten Link ungültig.
+23. **Fachabteilung**: Maßgeblich ist die Fachabteilung im Benutzerkonto (Pflicht bei Registrierung und Einladungsannahme, vom Administrator änderbar; Vergleich ohne Groß-/Kleinschreibung). Kollegen sehen eingereichte Anträge ihrer Fachabteilung nur lesend in der vereinfachten Ansicht – Nachrichten, Uploads und Antworten auf Rückfragen bleiben der antragstellenden Person vorbehalten; Entwürfe bleiben privat.
+24. **Zurückstellen**: Möglich in allen laufenden Status vor der Entscheidung (Eingereicht bis Zur Freigabe), nicht nach Freigabe. Die Technik kann zurückgestellte Anträge nicht bearbeiten; der Bearbeiter bleibt zugeordnet. „Wieder aktivieren“ stellt den vorherigen Status wieder her. Die Begründung (optional) wird als Nachricht für den Antragsteller dokumentiert.
+25. **Technik / Medizintechnik / IT** ist die Bezeichnung der Rolle Technik (umfasst auch Betriebstechnik). Technik-Mitarbeitende können selbst Anträge stellen und diese anschließend selbst übernehmen und bearbeiten.
+26. **Hinweis zum Portalzweck** (keine jährliche Investitionsplanung, Einreichung ≠ Genehmigung) steht auf „Meine Investitionen“ und im Antragsformular.
