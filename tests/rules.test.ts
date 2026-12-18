@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvalReadinessIssues, minimumInvestmentIssue, SERVITY_HINT, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
+import { approvalReadinessIssues, minimumInvestmentIssue, offerBasisPrice, SERVITY_HINT, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
 import { hashSnapshot, stableStringify } from "@/lib/hash";
 import { columnSums, deriveFromSplit, emptySplit, parseCostSplit, splitFromLegacy } from "@/lib/costs";
 import { COST_CENTERS, costCenterLabel, formatCostCenter } from "@/config/costCenters";
@@ -18,6 +18,7 @@ const ready: ApprovalReadinessInput = {
   fundingOwn: true,
   costInvestment: 45000,
   offerCount: 3,
+  offerNetPrice: 44000,
   preferredOfferId: "o1",
   recommendation: "Angebot B wegen Servicevertrag",
 };
@@ -42,9 +43,12 @@ describe("Freigabereife", () => {
   });
 
   it("verlangt drei Angebote erst ab 5.000 € Investitionssumme", () => {
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 4999.99, offerCount: 1 })).toEqual([]);
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 5000, offerCount: 1 })[0]).toMatch(/Ab 5\.000 €/);
-    expect(approvalReadinessIssues({ ...ready, costInvestment: 4000, offerCount: 0 })).toContain("Es liegt kein Angebot vor.");
+    // maßgeblich ist der Netto-Angebotspreis der Firma, nicht die Investitionssumme inkl. IT-Anbindung
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 4800, costExternalIt: 3000, offerNetPrice: 4800, offerCount: 1 })).toEqual([]);
+    expect(approvalReadinessIssues({ ...ready, offerNetPrice: 5000, offerCount: 1 })[0]).toMatch(/Ab 5\.000 €/);
+    expect(approvalReadinessIssues({ ...ready, offerNetPrice: null, offerCount: 0 })).toContain("Es liegt kein Angebot vor.");
+    expect(offerBasisPrice([{ id: "a", price: 3000 }, { id: "b", price: 6000 }], "a")).toBe(3000);
+    expect(offerBasisPrice([{ id: "a", price: 3000 }, { id: "b", price: 6000 }], null)).toBe(6000);
   });
 
   it("verlangt ein bevorzugtes Angebot, aber keine fachliche Empfehlung", () => {
@@ -83,7 +87,8 @@ describe("Mindestbetrag 1.000 €", () => {
   it("blockiert unter 1.000 € netto pro Stück mit Hinweis auf Servity", () => {
     expect(minimumInvestmentIssue(999.99)).toContain("Servity");
     expect(minimumInvestmentIssue(1000)).toBeNull();
-    expect(minimumInvestmentIssue(null)).toContain("Nettopreis pro Stück");
+    expect(minimumInvestmentIssue(null)).toBeNull();
+    expect(approvalReadinessIssues({ ...ready, netUnitPrice: null })).toEqual([]);
     expect(approvalReadinessIssues({ ...ready, netUnitPrice: 800 })).toEqual([SERVITY_HINT]);
     // maßgeblich ist der Stückpreis, nicht die Gesamtsumme (z. B. 5 Stühle à 400 € = 2.000 €)
     expect(approvalReadinessIssues({ ...ready, netUnitPrice: 400, costInvestment: 2000 })).toEqual([SERVITY_HINT]);

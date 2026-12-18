@@ -221,7 +221,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               <Input name="estimatedPrice" label="Nettopreis pro Stück (€)" defaultValue={money(r.estimatedPrice)} inputMode="decimal" placeholder="0,00" />
               <Input name="quantity" label="Stückzahl" type="number" defaultValue={String(r.quantity ?? 1)} />
               <p className="hint self-end">Investitionen erst ab 1.000 € netto pro Stück – darunter Antrag im Servity. Pflicht vor der Einreichung zur Freigabe.</p>
-              <Area name="fewerOffersReason" label="Begründung, falls ab 5.000 € weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
+              <Area name="fewerOffersReason" label="Begründung, falls ab 5.000 € Angebotspreis (netto) weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
               <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT (optional)" defaultValue={r.recommendation} rows={4} hint="z. B. Begründung für die Auswahl des bevorzugten Angebots." />
             </div>
           </Group>

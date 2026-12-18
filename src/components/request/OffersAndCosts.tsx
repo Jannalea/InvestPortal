@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/StatusBadge";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { addOfferAction, removeCostPositionAction, removeOfferAction, setPreferredOfferAction } from "@/app/actions/requests";
 import { formatDate, formatEuro, toNumber } from "@/lib/format";
-import { REQUIRED_OFFER_COUNT, threeOffersRequired } from "@/lib/rules";
+import { REQUIRED_OFFER_COUNT, offerBasisPrice, threeOffersRequired } from "@/lib/rules";
 import { totalOf } from "@/lib/services/snapshot";
 import type { FullRequest } from "@/lib/services/queries";
 import { cn } from "@/lib/cn";
@@ -12,8 +12,8 @@ import { cn } from "@/lib/cn";
 export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean }) {
   const prices = r.offers.map((o) => toNumber(o.price) ?? 0);
   const min = prices.length ? Math.min(...prices) : null;
-  // Drei Vergleichsangebote erst ab 5.000 € Investitionssumme
-  const needThree = threeOffersRequired(totalOf(r));
+  // Drei Vergleichsangebote erst ab 5.000 € Angebotspreis netto (bevorzugtes bzw. höchstes Angebot)
+  const needThree = threeOffersRequired(offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price) })), r.preferredOfferId));
   const missing = needThree ? Math.max(0, REQUIRED_OFFER_COUNT - r.offers.length) : 0;
 
   return (
@@ -21,12 +21,12 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
       <CardHeader
         icon={<FileText className="h-5 w-5" />}
         title="Angebote"
-        description={needThree ? `${r.offers.length} von ${REQUIRED_OFFER_COUNT} Vergleichsangeboten (ab 5.000 € erforderlich)` : `${r.offers.length} ${r.offers.length === 1 ? "Angebot" : "Angebote"} – unter 5.000 € genügt ein Angebot`}
+        description={needThree ? `${r.offers.length} von ${REQUIRED_OFFER_COUNT} Vergleichsangeboten (ab 5.000 € Angebotspreis netto erforderlich)` : `${r.offers.length} ${r.offers.length === 1 ? "Angebot" : "Angebote"} – unter 5.000 € Angebotspreis netto genügt ein Angebot`}
         actions={needThree && <div className="flex gap-1">{Array.from({ length: REQUIRED_OFFER_COUNT }).map((_, i) => <span key={i} className={cn("h-2 w-8 rounded-full", i < r.offers.length ? "bg-brand-600" : "bg-ink-200")} />)}</div>}
       />
       <CardBody>
         {missing > 0 && r.offers.length > 0 && !r.fewerOffersReason && (
-          <div className="mb-4"><Alert tone="warning">Es fehlen {missing} Vergleichsangebot(e). Bitte weitere Angebote erfassen oder im Feld „Begründung, falls ab 5.000 € weniger als drei Angebote vorliegen“ begründen.</Alert></div>
+          <div className="mb-4"><Alert tone="warning">Es fehlen {missing} Vergleichsangebot(e). Bitte weitere Angebote erfassen oder im Feld „Begründung, falls ab 5.000 € Angebotspreis weniger als drei Angebote vorliegen“ begründen.</Alert></div>
         )}
         {r.offers.length === 0 ? (
           <p className="text-sm text-ink-500">Noch keine Angebote erfasst.</p>
@@ -34,7 +34,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="table-base min-w-[600px]">
               <thead>
-                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis (brutto)</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
+                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis (netto)</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
               </thead>
               <tbody>
                 {r.offers.map((o) => {
@@ -87,7 +87,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
               <div className="lg:col-span-2"><label className="label" htmlFor="o-supplier">Lieferant *</label><input id="o-supplier" name="supplier" required className="input" /></div>
               <div><label className="label" htmlFor="o-number">Angebotsnummer</label><input id="o-number" name="offerNumber" className="input" /></div>
               <div><label className="label" htmlFor="o-date">Angebotsdatum</label><input id="o-date" name="offerDate" type="date" className="input" /></div>
-              <div><label className="label" htmlFor="o-price">Angebotspreis (€) *</label><input id="o-price" name="price" required inputMode="decimal" className="input" placeholder="0,00" /></div>
+              <div><label className="label" htmlFor="o-price">Angebotspreis netto (€) *</label><input id="o-price" name="price" required inputMode="decimal" className="input" placeholder="0,00" /></div>
               <div className="sm:col-span-2 lg:col-span-2"><label className="label" htmlFor="o-file">Dokument</label><input id="o-file" name="file" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 file:shadow-xs" /></div>
               <div className="flex items-end"><SubmitButton className="w-full">Angebot speichern</SubmitButton></div>
             </div>

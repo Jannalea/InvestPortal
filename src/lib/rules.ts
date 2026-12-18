@@ -3,12 +3,23 @@
  */
 
 export const REQUIRED_OFFER_COUNT = 3;
-/** Drei Vergleichsangebote erst ab dieser Investitionssumme (netto, gesamt); darunter genügt ein Angebot (Vorgabe 18.12.2026). */
+/**
+ * Drei Vergleichsangebote erst ab diesem Angebotspreis der Firma (netto, ohne zusätzliche IT-Anbindung, Planung usw.);
+ * darunter genügt ein Angebot (Vorgabe 18.12.2026).
+ */
 export const THREE_OFFERS_FROM = 5000;
 
-/** Müssen für diese Investitionssumme drei Vergleichsangebote vorliegen? */
-export function threeOffersRequired(total: number): boolean {
-  return total >= THREE_OFFERS_FROM;
+/** Maßgeblicher Angebotspreis: das bevorzugte Angebot, solange keins gewählt ist das höchste erfasste Angebot. */
+export function offerBasisPrice(offers: { id: string; price: number | null }[], preferredOfferId?: string | null): number | null {
+  const pref = offers.find((o) => o.id === preferredOfferId);
+  if (pref) return pref.price;
+  const prices = offers.map((o) => o.price).filter((p): p is number => p !== null);
+  return prices.length ? Math.max(...prices) : null;
+}
+
+/** Müssen bei diesem Netto-Angebotspreis drei Vergleichsangebote vorliegen? */
+export function threeOffersRequired(offerNetPrice: number | null | undefined): boolean {
+  return offerNetPrice !== null && offerNetPrice !== undefined && offerNetPrice >= THREE_OFFERS_FROM;
 }
 
 /**
@@ -19,9 +30,9 @@ export const MIN_INVESTMENT = 1000;
 export const SERVITY_HINT =
   "Investitionen sind erst ab 1.000 € netto pro Stück möglich. Bitte stelle für Wirtschaftsgüter unter 1.000 € netto pro Stück einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
 
-/** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. Ohne Preis: Hinweis, dass er fehlt (für „Zur Freigabe“). */
+/** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. Der Preis ist für niemanden Pflicht – ohne Preis keine Prüfung. */
 export function minimumInvestmentIssue(netUnitPrice: number | null | undefined): string | null {
-  if (netUnitPrice === null || netUnitPrice === undefined) return "Bitte gib den geschätzten Nettopreis pro Stück an (Investitionen erst ab 1.000 € netto pro Stück).";
+  if (netUnitPrice === null || netUnitPrice === undefined) return null;
   return netUnitPrice < MIN_INVESTMENT ? SERVITY_HINT : null;
 }
 
@@ -71,7 +82,9 @@ export interface ApprovalReadinessInput extends CostInput {
   preferredOfferId?: string | null;
   recommendation?: string | null;
   replacedDeviceNumber?: string | null;
-  /** Geschätzter Nettopreis pro Stück (Mindestgrenze 1.000 €) */
+  /** Netto-Angebotspreis der Firma (bevorzugtes bzw. höchstes Angebot) für die 3-Angebote-Regel */
+  offerNetPrice?: number | null;
+  /** Geschätzter Nettopreis pro Stück (Mindestgrenze 1.000 €, optional) */
   netUnitPrice?: number | null;
 }
 
@@ -94,8 +107,8 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
   const minIssue = minimumInvestmentIssue(r.netUnitPrice);
   if (minIssue) issues.push(minIssue);
   if (r.offerCount === 0) issues.push("Es liegt kein Angebot vor.");
-  if (threeOffersRequired(calculateTotal(r)) && r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {
-    issues.push(`Ab 5.000 € sind ${REQUIRED_OFFER_COUNT} Vergleichsangebote nötig – bitte weitere Angebote erfassen oder Begründung angeben.`);
+  if (threeOffersRequired(r.offerNetPrice) && r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {
+    issues.push(`Ab 5.000 € Angebotspreis (netto) sind ${REQUIRED_OFFER_COUNT} Vergleichsangebote nötig – bitte weitere Angebote erfassen oder Begründung angeben.`);
   }
   if (!r.preferredOfferId) issues.push("Es wurde kein bevorzugtes Angebot ausgewählt.");
   return issues;

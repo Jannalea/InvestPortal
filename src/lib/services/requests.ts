@@ -8,7 +8,7 @@ import { actionDeniedReason, canDeleteDocument, canEditDraft, canEditTechnikData
 import { resolveTransition, ACTIONS, type WorkflowAction } from "@/lib/workflow/transitions";
 import { SENT_TO_PURCHASING_STATUSES, STATUS_LABELS } from "@/lib/workflow/status";
 import { effectiveRoles, hasRole } from "@/lib/roles";
-import { approvalReadinessIssues, formatRequestNumber, minimumInvestmentIssue } from "@/lib/rules";
+import { approvalReadinessIssues, formatRequestNumber, minimumInvestmentIssue, offerBasisPrice } from "@/lib/rules";
 import { formatEuro, toNumber } from "@/lib/format";
 import { renderInvestmentPdf } from "@/lib/pdf";
 import type { PdfAttachment } from "@/lib/pdf/types";
@@ -520,6 +520,7 @@ export function readinessIssues(r: FullRequest): string[] {
     costProcurement: toNumber(r.costProcurement),
     positions: r.costPositions.map((p) => ({ amount: toNumber(p.amount) })),
     offerCount: r.offers.length,
+    offerNetPrice: offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price) })), r.preferredOfferId),
     fewerOffersReason: r.fewerOffersReason,
     preferredOfferId: r.preferredOfferId,
     recommendation: r.recommendation,
