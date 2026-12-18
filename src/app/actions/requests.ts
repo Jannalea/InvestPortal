@@ -274,6 +274,7 @@ export async function addOfferAction(_prev: ActionResult, fd: FormData): Promise
       supplier: str(fd, "supplier"),
       offerNumber: opt(fd, "offerNumber"),
       price: parseMoney(fd.get("price")) ?? 0,
+      priceIsGross: fd.get("priceBasis") === "brutto",
       offerDate: parseDateInput(fd.get("offerDate")),
       file: file instanceof File && file.size > 0 ? file : null,
     });
@@ -284,6 +285,12 @@ export async function removeOfferAction(_prev: ActionResult, fd: FormData): Prom
   const user = await requireUser();
   const id = str(fd, "requestId");
   return run(() => svc.removeOffer(id, user, str(fd, "offerId")), undefined, `/antraege/${id}`);
+}
+
+export async function setOfferPriceBasisAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  const id = str(fd, "requestId");
+  return run(() => svc.setOfferPriceBasis(id, user, str(fd, "offerId"), fd.get("priceBasis") === "brutto"), undefined, `/antraege/${id}`);
 }
 
 export async function setPreferredOfferAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {

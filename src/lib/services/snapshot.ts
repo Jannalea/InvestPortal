@@ -22,7 +22,7 @@ type SnapshotSource = Pick<
   | "costInternalPlanning" | "deviceSelectionSite" | "deviceSelectionCentral" | "estimatedPrice" | "quantity"
 > & {
   costPositions: { label: string; amount: unknown }[];
-  offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; offerDate: Date | null; documentId: string | null }[];
+  offers: { id: string; supplier: string; offerNumber: string | null; price: unknown; priceIsGross?: boolean; offerDate: Date | null; documentId: string | null }[];
 };
 
 const n = (v: unknown) => toNumber(v as never);
@@ -75,7 +75,7 @@ export function buildSnapshot(r: SnapshotSource) {
     costs: [n(r.costInvestment), n(r.costExternalIt), n(r.costPlanning), n(r.costProcurement)],
     costPositions: r.costPositions.map((p) => ({ label: p.label, amount: n(p.amount) })),
     technical: [r.itConnectionRequired, r.imageTransferRequired, r.coordinationRequired, r.coordinationNote, r.manufacturer],
-    offers: r.offers.map((o) => ({ id: o.id, supplier: o.supplier, offerNumber: o.offerNumber, price: n(o.price), offerDate: o.offerDate, documentId: o.documentId })),
+    offers: r.offers.map((o) => ({ id: o.id, supplier: o.supplier, offerNumber: o.offerNumber, price: n(o.price), ...(o.priceIsGross === false ? { priceBasis: "netto" } : {}) /* Altangebote (brutto) ohne Feld, damit frühere Prüfsummen gültig bleiben */, offerDate: o.offerDate, documentId: o.documentId })),
     preferredOfferId: r.preferredOfferId,
     fewerOffersReason: r.fewerOffersReason,
     recommendation: r.recommendation,

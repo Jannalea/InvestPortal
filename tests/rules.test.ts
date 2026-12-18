@@ -49,6 +49,9 @@ describe("Freigabereife", () => {
     expect(approvalReadinessIssues({ ...ready, offerNetPrice: null, offerCount: 0 })).toContain("Es liegt kein Angebot vor.");
     expect(offerBasisPrice([{ id: "a", price: 3000 }, { id: "b", price: 6000 }], "a")).toBe(3000);
     expect(offerBasisPrice([{ id: "a", price: 3000 }, { id: "b", price: 6000 }], null)).toBe(6000);
+    // Brutto-Angebote werden für die Grenze auf netto zurückgerechnet (19 % MwSt.)
+    expect(offerBasisPrice([{ id: "a", price: 5950, gross: true }], "a")).toBe(5000);
+    expect(offerBasisPrice([{ id: "a", price: 5900, gross: true }], "a")).toBeCloseTo(4957.98, 2);
   });
 
   it("verlangt ein bevorzugtes Angebot, aber keine fachliche Empfehlung", () => {

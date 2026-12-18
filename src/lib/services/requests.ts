@@ -452,6 +452,8 @@ export interface OfferInput {
   supplier: string;
   offerNumber: string | null;
   price: number;
+  /** Preis brutto (true) oder netto (false/fehlt) */
+  priceIsGross?: boolean;
   offerDate: Date | null;
   file: File | null;
 }
@@ -467,10 +469,10 @@ export async function addOffer(id: string, user: SessionUser, input: OfferInput)
       documentId = doc.id;
     }
     const offer = await tx.offer.create({
-      data: { requestId: id, supplier: input.supplier.trim(), offerNumber: input.offerNumber, price: input.price, offerDate: input.offerDate, documentId, createdById: user.id },
+      data: { requestId: id, supplier: input.supplier.trim(), offerNumber: input.offerNumber, price: input.price, priceIsGross: input.priceIsGross ?? false, offerDate: input.offerDate, documentId, createdById: user.id },
     });
     await tx.investmentRequest.update({ where: { id }, data: { version: { increment: 1 } } });
-    await audit(tx, id, user.id, "ANGEBOT_HINZUGEFUEGT", { supplier: offer.supplier, price: input.price, offerNumber: input.offerNumber });
+    await audit(tx, id, user.id, "ANGEBOT_HINZUGEFUEGT", { supplier: offer.supplier, price: input.price, preisbasis: input.priceIsGross ? "brutto" : "netto", offerNumber: input.offerNumber });
     // Fortschritt automatisch abbilden: erstes Angebot → Angebotseinholung
     if (req.status === "IN_BEARBEITUNG") {
       req.version += 1;
@@ -487,6 +489,19 @@ export async function removeOffer(id: string, user: SessionUser, offerId: string
     await tx.offer.delete({ where: { id: offerId } });
     await tx.investmentRequest.update({ where: { id }, data: { version: { increment: 1 } } });
     await audit(tx, id, user.id, "ANGEBOT_ENTFERNT", { supplier: offer.supplier, price: Number(offer.price) });
+  });
+}
+
+/** Netto/Brutto eines erfassten Angebots ändern (nur verantwortlicher Bearbeiter, vor der Freigabe). */
+export async function setOfferPriceBasis(id: string, user: SessionUser, offerId: string, gross: boolean) {
+  return prisma.$transaction(async (tx) => {
+    await requireEditable(tx, id, user);
+    const offer = await tx.offer.findFirst({ where: { id: offerId, requestId: id } });
+    if (!offer) throw new ServiceError("Angebot nicht gefunden.");
+    if (offer.priceIsGross === gross) return;
+    await tx.offer.update({ where: { id: offerId }, data: { priceIsGross: gross } });
+    await tx.investmentRequest.update({ where: { id }, data: { version: { increment: 1 } } });
+    await audit(tx, id, user.id, "ANGEBOT_PREISBASIS_GEAENDERT", { supplier: offer.supplier, alt: offer.priceIsGross ? "brutto" : "netto", neu: gross ? "brutto" : "netto" });
   });
 }
 
@@ -520,7 +535,7 @@ export function readinessIssues(r: FullRequest): string[] {
     costProcurement: toNumber(r.costProcurement),
     positions: r.costPositions.map((p) => ({ amount: toNumber(p.amount) })),
     offerCount: r.offers.length,
-    offerNetPrice: offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price) })), r.preferredOfferId),
+    offerNetPrice: offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price), gross: o.priceIsGross })), r.preferredOfferId),
     fewerOffersReason: r.fewerOffersReason,
     preferredOfferId: r.preferredOfferId,
     recommendation: r.recommendation,

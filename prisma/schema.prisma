@@ -288,6 +288,8 @@ model Offer {
   supplier    String
   offerNumber String?
   price       Decimal           @db.Decimal(14, 2)
+  /// Angebotspreis brutto (true) oder netto (false) – wählt die Technik je Angebot
+  priceIsGross Boolean          @default(false)
   offerDate   DateTime?
   documentId  String?           @unique
   document    Document?         @relation(fields: [documentId], references: [id], onDelete: SetNull)

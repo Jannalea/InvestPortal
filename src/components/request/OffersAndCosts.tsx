@@ -2,18 +2,20 @@ import { Calculator, FileText, Star, Trash2 } from "lucide-react";
 import { Card, CardBody, CardHeader, Alert } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/StatusBadge";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { addOfferAction, removeCostPositionAction, removeOfferAction, setPreferredOfferAction } from "@/app/actions/requests";
+import { addOfferAction, removeCostPositionAction, removeOfferAction, setOfferPriceBasisAction, setPreferredOfferAction } from "@/app/actions/requests";
 import { formatDate, formatEuro, toNumber } from "@/lib/format";
-import { REQUIRED_OFFER_COUNT, offerBasisPrice, threeOffersRequired } from "@/lib/rules";
+import { REQUIRED_OFFER_COUNT, offerBasisPrice, offerNetPrice, threeOffersRequired } from "@/lib/rules";
 import { totalOf } from "@/lib/services/snapshot";
 import type { FullRequest } from "@/lib/services/queries";
 import { cn } from "@/lib/cn";
 
 export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean }) {
-  const prices = r.offers.map((o) => toNumber(o.price) ?? 0);
+  // Vergleich immer auf Nettobasis (Bruttoangebote mit 19 % MwSt. zurückgerechnet)
+  const net = (o: (typeof r.offers)[number]) => offerNetPrice(toNumber(o.price) ?? 0, o.priceIsGross) ?? 0;
+  const prices = r.offers.map(net);
   const min = prices.length ? Math.min(...prices) : null;
   // Drei Vergleichsangebote erst ab 5.000 € Angebotspreis netto (bevorzugtes bzw. höchstes Angebot)
-  const needThree = threeOffersRequired(offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price) })), r.preferredOfferId));
+  const needThree = threeOffersRequired(offerBasisPrice(r.offers.map((o) => ({ id: o.id, price: toNumber(o.price), gross: o.priceIsGross })), r.preferredOfferId));
   const missing = needThree ? Math.max(0, REQUIRED_OFFER_COUNT - r.offers.length) : 0;
 
   return (
@@ -34,7 +36,7 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="table-base min-w-[600px]">
               <thead>
-                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis (netto)</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
+                <tr><th>Lieferant</th><th>Angebotsnr.</th><th>Datum</th><th className="text-right">Preis</th><th>Dok.</th>{editable && <th className="text-right">Auswahl</th>}</tr>
               </thead>
               <tbody>
                 {r.offers.map((o) => {
@@ -49,8 +51,17 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
                       <td className="text-ink-600">{o.offerNumber ?? "–"}</td>
                       <td className="text-ink-600 tabular-nums">{formatDate(o.offerDate)}</td>
                       <td className="text-right font-semibold tabular-nums">
-                        {formatEuro(price)}
-                        {r.offers.length > 1 && price === min && <div className="text-[11px] font-normal text-ink-500">günstigstes Angebot</div>}
+                        {formatEuro(price)} <span className="text-xs font-normal text-ink-500">{o.priceIsGross ? "brutto" : "netto"}</span>
+                        {o.priceIsGross && <div className="text-[11px] font-normal text-ink-500">≈ {formatEuro(net(o))} netto</div>}
+                        {editable && (
+                          <ActionForm action={setOfferPriceBasisAction} className="inline">
+                            <input type="hidden" name="requestId" value={r.id} />
+                            <input type="hidden" name="offerId" value={o.id} />
+                            <input type="hidden" name="priceBasis" value={o.priceIsGross ? "netto" : "brutto"} />
+                            <button type="submit" className="text-[11px] font-normal text-brand-700 hover:underline">als {o.priceIsGross ? "netto" : "brutto"} kennzeichnen</button>
+                          </ActionForm>
+                        )}
+                        {r.offers.length > 1 && net(o) === min && <div className="text-[11px] font-normal text-ink-500">günstigstes Angebot</div>}
                       </td>
                       <td>{o.document ? <a href={`/dokumente/${o.document.id}`} target="_blank" rel="noopener" className="text-sm text-brand-700 hover:underline">öffnen</a> : <span className="text-sm text-ink-400">–</span>}</td>
                       {editable && <td className="text-right">
@@ -87,7 +98,16 @@ export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean 
               <div className="lg:col-span-2"><label className="label" htmlFor="o-supplier">Lieferant *</label><input id="o-supplier" name="supplier" required className="input" /></div>
               <div><label className="label" htmlFor="o-number">Angebotsnummer</label><input id="o-number" name="offerNumber" className="input" /></div>
               <div><label className="label" htmlFor="o-date">Angebotsdatum</label><input id="o-date" name="offerDate" type="date" className="input" /></div>
-              <div><label className="label" htmlFor="o-price">Angebotspreis netto (€) *</label><input id="o-price" name="price" required inputMode="decimal" className="input" placeholder="0,00" /></div>
+              <div><label className="label" htmlFor="o-price">Angebotspreis (€) *</label><input id="o-price" name="price" required inputMode="decimal" className="input" placeholder="0,00" /></div>
+              <fieldset><legend className="label">Preis ist *</legend>
+                <div className="flex gap-2">
+                  {(["netto", "brutto"] as const).map((b) => (
+                    <label key={b} className="flex flex-1 cursor-pointer items-center justify-center rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm font-medium text-ink-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800">
+                      <input type="radio" name="priceBasis" value={b} defaultChecked={b === "netto"} className="sr-only" />{b}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div className="sm:col-span-2 lg:col-span-2"><label className="label" htmlFor="o-file">Dokument</label><input id="o-file" name="file" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 file:shadow-xs" /></div>
               <div className="flex items-end"><SubmitButton className="w-full">Angebot speichern</SubmitButton></div>
             </div>

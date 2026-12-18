@@ -9,11 +9,20 @@ export const REQUIRED_OFFER_COUNT = 3;
  */
 export const THREE_OFFERS_FROM = 5000;
 
-/** Maßgeblicher Angebotspreis: das bevorzugte Angebot, solange keins gewählt ist das höchste erfasste Angebot. */
-export function offerBasisPrice(offers: { id: string; price: number | null }[], preferredOfferId?: string | null): number | null {
+/** Mehrwertsteuersatz zur Umrechnung von Brutto-Angeboten auf netto (Regelsatz). */
+export const VAT_RATE = 0.19;
+
+/** Nettopreis eines Angebots; Bruttopreise werden mit 19 % MwSt. zurückgerechnet (centgenau). */
+export function offerNetPrice(price: number | null, isGross?: boolean | null): number | null {
+  if (price === null) return null;
+  return isGross ? Math.round((price / (1 + VAT_RATE)) * 100) / 100 : price;
+}
+
+/** Maßgeblicher Netto-Angebotspreis: das bevorzugte Angebot, solange keins gewählt ist das höchste erfasste Angebot. */
+export function offerBasisPrice(offers: { id: string; price: number | null; gross?: boolean | null }[], preferredOfferId?: string | null): number | null {
   const pref = offers.find((o) => o.id === preferredOfferId);
-  if (pref) return pref.price;
-  const prices = offers.map((o) => o.price).filter((p): p is number => p !== null);
+  if (pref) return offerNetPrice(pref.price, pref.gross);
+  const prices = offers.map((o) => offerNetPrice(o.price, o.gross)).filter((p): p is number => p !== null);
   return prices.length ? Math.max(...prices) : null;
 }
 
