@@ -179,9 +179,12 @@ async function submitInTx(tx: Tx, req: RequestRow, user: SessionUser) {
   if (![req.title, req.department, req.justification].every((v) => v?.trim())) {
     throw new ServiceError("Bitte fülle vor dem Einreichen alle Pflichtfelder aus (Geräteart, Abteilung, Begründung, Dringlichkeit).");
   }
-  // Unter 1.000 € ist keine Investition möglich – Bestellung über Servity
-  const minIssue = minimumInvestmentIssue(toNumber(req.estimatedPrice));
-  if (minIssue) throw new ServiceError(minIssue);
+  // Unter 1.000 € ist keine Investition möglich – Bestellung über Servity. Der Preis ist für Antragsteller optional (seit 18.12.2026).
+  const price = toNumber(req.estimatedPrice);
+  if (price !== null) {
+    const minIssue = minimumInvestmentIssue(price);
+    if (minIssue) throw new ServiceError(minIssue);
+  }
   const now = new Date();
   await transition(tx, req, "SUBMIT", user, { data: { submittedAt: now, requestDate: now } });
   await notify(tx, await technikUserIds(tx), req.id, `Neuer Investitionswunsch ${req.number}`, `${req.title} (${req.department}) wurde eingereicht.`, user.id);
@@ -340,6 +343,8 @@ export interface TechnikDataInput {
   fundingFlatRate: boolean;
   fundingIndividual: boolean;
   pspElement: string | null;
+  /** Projekt (Bezeichnung) zum PSP-Element – optional */
+  pspProject?: string | null;
   investPlanNumber: string | null;
   costInvestment: number | null;
   costExternalIt: number | null;

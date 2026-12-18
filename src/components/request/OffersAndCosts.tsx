@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/StatusBadge";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { addOfferAction, removeCostPositionAction, removeOfferAction, setPreferredOfferAction } from "@/app/actions/requests";
 import { formatDate, formatEuro, toNumber } from "@/lib/format";
-import { REQUIRED_OFFER_COUNT } from "@/lib/rules";
+import { REQUIRED_OFFER_COUNT, threeOffersRequired } from "@/lib/rules";
 import { totalOf } from "@/lib/services/snapshot";
 import type { FullRequest } from "@/lib/services/queries";
 import { cn } from "@/lib/cn";
@@ -12,19 +12,21 @@ import { cn } from "@/lib/cn";
 export function OffersCard({ r, editable }: { r: FullRequest; editable: boolean }) {
   const prices = r.offers.map((o) => toNumber(o.price) ?? 0);
   const min = prices.length ? Math.min(...prices) : null;
-  const missing = Math.max(0, REQUIRED_OFFER_COUNT - r.offers.length);
+  // Drei Vergleichsangebote erst ab 5.000 € Investitionssumme
+  const needThree = threeOffersRequired(totalOf(r));
+  const missing = needThree ? Math.max(0, REQUIRED_OFFER_COUNT - r.offers.length) : 0;
 
   return (
     <Card id="angebote">
       <CardHeader
         icon={<FileText className="h-5 w-5" />}
         title="Angebote"
-        description={`${r.offers.length} von ${REQUIRED_OFFER_COUNT} Vergleichsangeboten`}
-        actions={<div className="flex gap-1">{Array.from({ length: REQUIRED_OFFER_COUNT }).map((_, i) => <span key={i} className={cn("h-2 w-8 rounded-full", i < r.offers.length ? "bg-brand-600" : "bg-ink-200")} />)}</div>}
+        description={needThree ? `${r.offers.length} von ${REQUIRED_OFFER_COUNT} Vergleichsangeboten (ab 5.000 € erforderlich)` : `${r.offers.length} ${r.offers.length === 1 ? "Angebot" : "Angebote"} – unter 5.000 € genügt ein Angebot`}
+        actions={needThree && <div className="flex gap-1">{Array.from({ length: REQUIRED_OFFER_COUNT }).map((_, i) => <span key={i} className={cn("h-2 w-8 rounded-full", i < r.offers.length ? "bg-brand-600" : "bg-ink-200")} />)}</div>}
       />
       <CardBody>
         {missing > 0 && r.offers.length > 0 && !r.fewerOffersReason && (
-          <div className="mb-4"><Alert tone="warning">Es fehlen {missing} Vergleichsangebot(e). Bitte weitere Angebote erfassen oder im Feld „Begründung, falls weniger als drei Angebote vorliegen“ begründen.</Alert></div>
+          <div className="mb-4"><Alert tone="warning">Es fehlen {missing} Vergleichsangebot(e). Bitte weitere Angebote erfassen oder im Feld „Begründung, falls ab 5.000 € weniger als drei Angebote vorliegen“ begründen.</Alert></div>
         )}
         {r.offers.length === 0 ? (
           <p className="text-sm text-ink-500">Noch keine Angebote erfasst.</p>

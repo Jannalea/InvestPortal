@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { approvalReadinessIssues, minimumInvestmentIssue, SERVITY_HINT, calculateTotal, formatRequestNumber, isAllowedEmail, sumMoney, type ApprovalReadinessInput } from "@/lib/rules";
 import { hashSnapshot, stableStringify } from "@/lib/hash";
 import { columnSums, deriveFromSplit, emptySplit, parseCostSplit, splitFromLegacy } from "@/lib/costs";
+import { COST_CENTERS, costCenterLabel, formatCostCenter } from "@/config/costCenters";
+import { PSP_ELEMENTS } from "@/config/pspElements";
 import { parseAddressList, purchasingIdempotencyKey, routeRecipients } from "@/lib/mail/routing";
 
 const ready: ApprovalReadinessInput = {
@@ -35,8 +37,14 @@ describe("Freigabereife", () => {
 
   it("verlangt eine Begründung bei weniger als drei Angeboten", () => {
     const issues = approvalReadinessIssues({ ...ready, offerCount: 2 });
-    expect(issues.some((i) => i.includes("weniger als 3"))).toBe(true);
+    expect(issues.some((i) => i.includes("3 Vergleichsangebote nötig"))).toBe(true);
     expect(approvalReadinessIssues({ ...ready, offerCount: 2, fewerOffersReason: "Alleinanbieter" })).toEqual([]);
+  });
+
+  it("verlangt drei Angebote erst ab 5.000 € Investitionssumme", () => {
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 4999.99, offerCount: 1 })).toEqual([]);
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 5000, offerCount: 1 })[0]).toMatch(/Ab 5\.000 €/);
+    expect(approvalReadinessIssues({ ...ready, costInvestment: 4000, offerCount: 0 })).toContain("Es liegt kein Angebot vor.");
   });
 
   it("verlangt ein bevorzugtes Angebot, aber keine fachliche Empfehlung", () => {
@@ -229,5 +237,19 @@ describe("PDF-Erzeugung", () => {
     const doc = await PDFDocument.load(await getTemplate("agh").render(data, "final"));
     expect(doc.getForm().getFields()).toHaveLength(0);
     expect(getTemplate().id).toBe("bedarfsmeldung");
+  });
+});
+
+describe("Kostenstellen und PSP-Elemente", () => {
+  it("ordnet der Bezeichnung die Kostenstellennummer zu", () => {
+    expect(COST_CENTERS.length).toBe(203);
+    expect(costCenterLabel("1011130301")).toBe("Bereich Kardiologie");
+    expect(formatCostCenter("1011003103")).toBe("1011003103 – Medizintechnik");
+    expect(formatCostCenter("4711")).toBe("4711");
+    expect(COST_CENTERS.every((c) => /^\d{10}$/.test(c.number))).toBe(true);
+  });
+  it("enthält nur PSP-Elemente, die auf -1-1 oder -2-2 enden", () => {
+    expect(PSP_ELEMENTS.every((p) => /-(1-1|2-2)$/.test(p.element))).toBe(true);
+    expect(PSP_ELEMENTS.filter((p) => p.project.toLowerCase().includes("hav")).map((p) => p.element)).toEqual(["S-HT-101-00028-1-1", "S-HT-101-00028-2-2", "S-MT-101-00045-1-1", "S-MT-101-00045-2-2"]);
   });
 });

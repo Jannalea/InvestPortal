@@ -220,6 +220,8 @@ model InvestmentRequest {
   fundingFlatRate   Boolean @default(false)
   fundingIndividual Boolean @default(false)
   pspElement        String?
+  /// Projekt (Bezeichnung) zum PSP-Element, aus der PSP-Liste übernommen oder frei eingetragen
+  pspProject        String?
   investPlanNumber  String?
 
   // --- Kosten ---

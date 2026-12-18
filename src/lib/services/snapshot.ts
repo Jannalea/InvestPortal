@@ -13,7 +13,7 @@ type SnapshotSource = Pick<
   FullRequest,
   | "number" | "title" | "department" | "description" | "justification" | "urgency" | "clinic" | "costCenter" | "requesterName"
   | "requesterPhone" | "requestDate" | "internalOrderNumber" | "investmentType" | "location" | "deliveryPoint" | "fundingOwn"
-  | "fundingFlatRate" | "fundingIndividual" | "pspElement" | "investPlanNumber" | "costInvestment" | "costExternalIt"
+  | "fundingFlatRate" | "fundingIndividual" | "pspElement" | "pspProject" | "investPlanNumber" | "costInvestment" | "costExternalIt"
   | "costPlanning" | "costProcurement" | "itConnectionRequired" | "imageTransferRequired" | "coordinationRequired"
   | "coordinationNote" | "manufacturer" | "preferredOfferId" | "fewerOffersReason" | "recommendation" | "applicantId"
   | "checkingDepartment" | "checkingDepartmentOther" | "investPlanSum" | "sharepointId" | "serviceBy" | "deliveryPointType"
@@ -69,6 +69,8 @@ export function buildSnapshot(r: SnapshotSource) {
     deliveryPoint: r.deliveryPoint,
     funding: [r.fundingOwn, r.fundingFlatRate, r.fundingIndividual],
     pspElement: r.pspElement,
+    // Projekt zum PSP-Element (seit 18.12.2026) – nur wenn belegt, damit ältere Prüfsummen gültig bleiben
+    ...(r.pspProject ? { pspProject: r.pspProject } : {}),
     investPlanNumber: r.investPlanNumber,
     costs: [n(r.costInvestment), n(r.costExternalIt), n(r.costPlanning), n(r.costProcurement)],
     costPositions: r.costPositions.map((p) => ({ label: p.label, amount: n(p.amount) })),

@@ -4,6 +4,7 @@ import { Building2, Camera, FileText, Monitor, Paperclip, Stethoscope } from "lu
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import type { ActionResult } from "@/lib/action-result";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
+import { CostCenterField } from "@/components/ui/CatalogFields";
 import { useState } from "react";
 import { parseMoney } from "@/lib/format";
 import { MIN_INVESTMENT, SERVITY_HINT } from "@/lib/rules";
@@ -101,10 +102,7 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
               </>
             )}
           </div>
-          <div>
-            <label className="label" htmlFor="costCenter">Kostenstelle</label>
-            <input id="costCenter" name="costCenter" defaultValue={defaults.costCenter} className="input" placeholder="falls bekannt" />
-          </div>
+          <CostCenterField idPrefix="a" defaultValue={defaults.costCenter} hint="Falls bekannt – die Nummer wird automatisch übernommen." />
           <div>
             <label className="label" htmlFor="requesterPhone">Telefon</label>
             <input id="requesterPhone" name="requesterPhone" defaultValue={defaults.requesterPhone ?? applicant.phone ?? ""} className="input" />
@@ -138,9 +136,9 @@ export function RequestForm({ action, defaults = {}, applicant, maxUploadMb = 15
       <Section n={3} title="Preis und weitere Angaben">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="estimatedPrice">Geschätzter Nettopreis pro Stück (€) *</label>
-            <input id="estimatedPrice" name="estimatedPrice" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={belowMinimum} aria-describedby="price-hint" className="input" placeholder="z. B. 12.500,00" />
-            <p id="price-hint" className="hint">Netto (ohne MwSt.), eine grobe Schätzung genügt. Investitionen sind erst ab 1.000 € netto pro Stück möglich.</p>
+            <label className="label" htmlFor="estimatedPrice">Geschätzter Nettopreis pro Stück (€) <span className="font-normal text-ink-500">(optional)</span></label>
+            <input id="estimatedPrice" name="estimatedPrice" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} aria-invalid={belowMinimum} aria-describedby="price-hint" className="input" placeholder="z. B. 12.500,00" />
+            <p id="price-hint" className="hint">Netto (ohne MwSt.), eine grobe Schätzung genügt. {SERVITY_HINT}</p>
           </div>
           <div>
             <label className="label" htmlFor="quantity">Stückzahl *</label>

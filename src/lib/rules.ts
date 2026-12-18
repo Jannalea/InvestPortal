@@ -3,6 +3,13 @@
  */
 
 export const REQUIRED_OFFER_COUNT = 3;
+/** Drei Vergleichsangebote erst ab dieser Investitionssumme (netto, gesamt); darunter genügt ein Angebot (Vorgabe 18.12.2026). */
+export const THREE_OFFERS_FROM = 5000;
+
+/** Müssen für diese Investitionssumme drei Vergleichsangebote vorliegen? */
+export function threeOffersRequired(total: number): boolean {
+  return total >= THREE_OFFERS_FROM;
+}
 
 /**
  * Investitionsgüter erst ab diesem Nettopreis pro Stück (wie im Formular: „Investitionsgüter (>1.000 € netto/ST)“);
@@ -12,7 +19,7 @@ export const MIN_INVESTMENT = 1000;
 export const SERVITY_HINT =
   "Investitionen sind erst ab 1.000 € netto pro Stück möglich. Bitte stelle für Wirtschaftsgüter unter 1.000 € netto pro Stück einen Antrag im Servity (Fragen an innendienst.agh@asklepios.com).";
 
-/** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. */
+/** Prüft die Mindestgrenze anhand des Nettopreises pro Stück; liefert den Hinweis oder null. Ohne Preis: Hinweis, dass er fehlt (für „Zur Freigabe“). */
 export function minimumInvestmentIssue(netUnitPrice: number | null | undefined): string | null {
   if (netUnitPrice === null || netUnitPrice === undefined) return "Bitte gib den geschätzten Nettopreis pro Stück an (Investitionen erst ab 1.000 € netto pro Stück).";
   return netUnitPrice < MIN_INVESTMENT ? SERVITY_HINT : null;
@@ -87,8 +94,8 @@ export function approvalReadinessIssues(r: ApprovalReadinessInput): string[] {
   const minIssue = minimumInvestmentIssue(r.netUnitPrice);
   if (minIssue) issues.push(minIssue);
   if (r.offerCount === 0) issues.push("Es liegt kein Angebot vor.");
-  if (r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {
-    issues.push(`Es liegen weniger als ${REQUIRED_OFFER_COUNT} Vergleichsangebote vor – bitte Begründung angeben.`);
+  if (threeOffersRequired(calculateTotal(r)) && r.offerCount < REQUIRED_OFFER_COUNT && blank(r.fewerOffersReason)) {
+    issues.push(`Ab 5.000 € sind ${REQUIRED_OFFER_COUNT} Vergleichsangebote nötig – bitte weitere Angebote erfassen oder Begründung angeben.`);
   }
   if (!r.preferredOfferId) issues.push("Es wurde kein bevorzugtes Angebot ausgewählt.");
   return issues;

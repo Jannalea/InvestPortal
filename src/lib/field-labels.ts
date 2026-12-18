@@ -16,6 +16,7 @@ export const FIELD_LABELS: Record<string, string> = {
   fundingFlatRate: "Pauschale Fördermittel",
   fundingIndividual: "Einzelförderung",
   pspElement: "PSP-Element",
+  pspProject: "Projekt (PSP)",
   investPlanNumber: "Investplan-Nummer",
   costInvestment: "Kosten Investitionsgut",
   costExternalIt: "Kosten externe IT-Anbindung",

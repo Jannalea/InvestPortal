@@ -4,6 +4,8 @@ import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { updateTechnikDataAction } from "@/app/actions/requests";
 import { CATEGORY_KEYS, CATEGORY_LABELS, formatDate, formatEuro, toDateInput, toNumber, URGENCY_LABELS } from "@/lib/format";
 import { DepartmentInput } from "@/components/ui/DepartmentInput";
+import { CostCenterField, PspField } from "@/components/ui/CatalogFields";
+import { formatCostCenter } from "@/config/costCenters";
 import { MIN_INVESTMENT, SERVITY_HINT, sumMoney } from "@/lib/rules";
 import { COST_ROWS, FUNDING_COLUMNS, INTERNAL_COST_ROWS, columnSums, effectiveSplit, type CostSplit } from "@/lib/costs";
 import type { FullRequest } from "@/lib/services/queries";
@@ -111,9 +113,9 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               <Input name="location" label="Standort des Gerätes (z. B. Raum)" defaultValue={r.location} />
               <Input name="requestDate" label="Datum" type="date" defaultValue={toDateInput(r.requestDate ?? r.submittedAt)} />
               <Input name="requesterName" label="Anforderer" defaultValue={r.requesterName ?? r.applicant.name} />
-              <Input name="costCenter" label="Kostenstelle" defaultValue={r.costCenter} />
               <Input name="requesterPhone" label="Telefon" defaultValue={r.requesterPhone ?? r.applicant.phone} />
-              <Input name="pspElement" label="PSP-Element" defaultValue={r.pspElement} />
+              <CostCenterField defaultValue={r.costCenter} required />
+              <PspField project={r.pspProject} element={r.pspElement} />
               <Input name="internalOrderNumber" label="CAFM-Auftragsnr." defaultValue={r.internalOrderNumber} />
               <Input name="deliveryPoint" label="Anlieferung" defaultValue={r.deliveryPoint} />
               <Input name="investPlanNumber" label="Investplan-Nr." defaultValue={r.investPlanNumber} />
@@ -219,7 +221,7 @@ export function TechnikDataForm({ r }: { r: FullRequest }) {
               <Input name="estimatedPrice" label="Nettopreis pro Stück (€)" defaultValue={money(r.estimatedPrice)} inputMode="decimal" placeholder="0,00" />
               <Input name="quantity" label="Stückzahl" type="number" defaultValue={String(r.quantity ?? 1)} />
               <p className="hint self-end">Investitionen erst ab 1.000 € netto pro Stück – darunter Antrag im Servity. Pflicht vor der Einreichung zur Freigabe.</p>
-              <Area name="fewerOffersReason" label="Begründung, falls weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
+              <Area name="fewerOffersReason" label="Begründung, falls ab 5.000 € weniger als drei Angebote vorliegen" defaultValue={r.fewerOffersReason} rows={2} hint="z. B. Alleinanbieter, Systemkompatibilität, Rahmenvertrag" />
               <Area name="recommendation" label="Fachliche Empfehlung der Technik / Medizintechnik / IT (optional)" defaultValue={r.recommendation} rows={4} hint="z. B. Begründung für die Auswahl des bevorzugten Angebots." />
             </div>
           </Group>
@@ -261,9 +263,9 @@ export function RequestDataView({ r }: { r: FullRequest }) {
             <Row label="Klinik / Standort" value={[r.clinic, r.department, r.location].filter(Boolean).join(", ")} wide />
             <Row label="Datum" value={formatDate(r.requestDate ?? r.submittedAt)} />
             <Row label="Anforderer" value={r.requesterName ?? r.applicant.name} />
-            <Row label="Kostenstelle" value={r.costCenter} />
+            <Row label="Kostenstelle" value={formatCostCenter(r.costCenter)} />
             <Row label="Telefon" value={r.requesterPhone ?? r.applicant.phone} />
-            <Row label="PSP-Element" value={r.pspElement} />
+            <Row label="PSP-Element" value={[r.pspElement, r.pspProject].filter(Boolean).join(" – ") || null} />
             <Row label="CAFM-Auftragsnr." value={r.internalOrderNumber} />
             <Row label="Anlieferung" value={r.deliveryPoint} />
             <Row label="Investplan-Nr." value={r.investPlanNumber} />

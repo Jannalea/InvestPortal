@@ -9,6 +9,7 @@ import { departmentFromForm } from "@/lib/services/departments";
 import { ServiceError } from "@/lib/services/errors";
 import * as svc from "@/lib/services/requests";
 import { minimumInvestmentIssue } from "@/lib/rules";
+import { costCenterLabel } from "@/config/costCenters";
 import { CATEGORY_LABELS, INVESTMENT_TYPE_LABELS, parseDateInput, parseMoney } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import type { DocumentKind, Fachbereich, InvestmentType, Urgency } from "@/generated/prisma/enums";
@@ -63,7 +64,14 @@ function requestDepartment(fd: FormData, user: SessionUser, keep?: string | null
   return d ?? "";
 }
 
-function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepartment?: string | null): svc.ApplicantInput {
+/** Kostenstelle nur aus der Liste (Nummer); ein unveränderter bisheriger Wert bleibt zulässig. */
+function costCenterFrom(fd: FormData, keep?: string | null): string | null {
+  const v = opt(fd, "costCenter");
+  if (!v || costCenterLabel(v) || v === keep) return v;
+  throw new ServiceError("Bitte wähle die Kostenstelle aus der Liste.");
+}
+
+function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepartment?: string | null, keepCostCenter?: string | null): svc.ApplicantInput {
   const urgency = (str(fd, "urgency") || (draft ? "MITTEL" : "")) as Urgency;
   const categoryRaw = str(fd, "category");
   const categoryValid = categoryRaw in CATEGORY_LABELS;
@@ -73,7 +81,7 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
     department: requestDepartment(fd, user, keepDepartment),
     description: str(fd, "description"),
     justification: str(fd, "justification"),
-    costCenter: opt(fd, "costCenter"),
+    costCenter: costCenterFrom(fd, keepCostCenter),
     requesterPhone: opt(fd, "requesterPhone"),
     urgency,
     category,
@@ -94,7 +102,8 @@ function applicantInput(fd: FormData, user: SessionUser, draft = false, keepDepa
   ].filter(Boolean);
   if (missing.length) throw new ServiceError(`Bitte fülle alle Pflichtfelder aus: ${missing.join(", ")}.`);
   if (input.title.length > 200) throw new ServiceError("Die Bezeichnung ist zu lang (max. 200 Zeichen).");
-  const minIssue = minimumInvestmentIssue(input.estimatedPrice);
+  // Preis ist optional; wenn angegeben, gilt die Mindestgrenze (Servity-Hinweis)
+  const minIssue = input.estimatedPrice !== null ? minimumInvestmentIssue(input.estimatedPrice) : null;
   if (minIssue) throw new ServiceError(minIssue);
   return input;
 }
@@ -123,7 +132,7 @@ export async function updateDraftAction(_prev: ActionResult, fd: FormData): Prom
   const submit = fd.get("intent") !== "draft";
   const res = await run(async () => {
     const current = await svc.getRequestForUser(id, user);
-    await svc.updateDraft(id, user, applicantInput(fd, user, !submit, current.department), applicantUploads(fd), submit);
+    await svc.updateDraft(id, user, applicantInput(fd, user, !submit, current.department, current.costCenter), applicantUploads(fd), submit);
   });
   if (!res?.ok) return res;
   redirect(`/antraege/${id}?${submit ? "eingereicht=1" : "entwurf=1"}`);
@@ -201,7 +210,7 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
       description: fd.has("description") ? str(fd, "description") : current.description,
       justification: str(fd, "justification"),
       clinic: str(fd, "clinic") || "Asklepios Klinik Barmbek",
-      costCenter: opt(fd, "costCenter"),
+      costCenter: costCenterFrom(fd, current.costCenter),
       requesterName: opt(fd, "requesterName"),
       requesterPhone: opt(fd, "requesterPhone"),
       requestDate: parseDateInput(fd.get("requestDate")),
@@ -212,6 +221,7 @@ export async function updateTechnikDataAction(_prev: ActionResult, fd: FormData)
       ...deriveFromSplit(split),
       costSplit: splitUsed ? split : null,
       pspElement: opt(fd, "pspElement"),
+      pspProject: opt(fd, "pspProject"),
       investPlanNumber: opt(fd, "investPlanNumber"),
       costInternalProject: parseMoney(fd.get("costInternalProject")),
       costInternalIt: parseMoney(fd.get("costInternalIt")),

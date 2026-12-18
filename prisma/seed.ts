@@ -147,8 +147,8 @@ async function main() {
   await svc.takeOver(r4.id, berg);
   await age(r4.id, 6);
   await fullTechnikData(r4.id, berg, {
-    costCenter: "4720 Endoskopie", internalOrderNumber: "MT-2026-0412", investmentType: "ERSATZBESCHAFFUNG", location: "Endoskopie, Raum E 2.14", deliveryPoint: "Warenannahme Haus 1", manufacturer: "EndoVision AG",
-    fundingFlatRate: true, pspElement: "I.BAR.26.0412", investPlanNumber: "IP-2026-031",
+    costCenter: "1011130601", internalOrderNumber: "MT-2026-0412", investmentType: "ERSATZBESCHAFFUNG", location: "Endoskopie, Raum E 2.14", deliveryPoint: "Warenannahme Haus 1", manufacturer: "EndoVision AG",
+    fundingFlatRate: true, pspElement: "S-MT-101-00032-1-1", pspProject: "AEM SP - MT (Ersatz/", investPlanNumber: "IP-2026-031",
     costInvestment: 118400, costExternalIt: 3200, itConnectionRequired: true, imageTransferRequired: true, coordinationRequired: true, coordinationNote: "Abstimmung mit IT (PACS-Anbindung) und Hygiene erfolgt.",
     recommendation: "Empfehlung: Angebot EndoVision AG. Nicht das günstigste Angebot, jedoch vollständige Kompatibilität mit den vorhandenen Endoskopen (ca. 45.000 € Folgekosten vermieden) und 5 Jahre Vollservice inklusive.",
   }, [
@@ -166,8 +166,8 @@ async function main() {
   await svc.takeOver(r5.id, wagner);
   await age(r5.id, 4);
   await fullTechnikData(r5.id, wagner, {
-    costCenter: "4410 Kardiologie", investmentType: "ERSATZBESCHAFFUNG", location: "Station 4B, Funktionsraum", deliveryPoint: "Station 4B", manufacturer: "CardioTec",
-    fundingOwn: true, pspElement: "I.BAR.26.0388", costInvestment: 5480, itConnectionRequired: true,
+    costCenter: "1011130301", investmentType: "ERSATZBESCHAFFUNG", location: "Station 4B, Funktionsraum", deliveryPoint: "Station 4B", manufacturer: "CardioTec",
+    fundingOwn: true, pspElement: "S-MT-101-00032-2-2", pspProject: "PFM SP - MT (Ersatz/", costInvestment: 5480, itConnectionRequired: true,
     fewerOffersReason: "Rahmenvertrag der Asklepios-Gruppe mit CardioTec; zweites Vergleichsangebot zur Plausibilisierung eingeholt.",
     recommendation: "Beschaffung über Rahmenvertrag (CardioTec) empfohlen; einheitliche Geräteflotte im Haus.",
   }, [
@@ -186,8 +186,8 @@ async function main() {
   await svc.takeOver(r6.id, berg);
   await age(r6.id, 7);
   await fullTechnikData(r6.id, berg, {
-    costCenter: "3100 Anästhesie", investmentType: "ERWEITERUNG", location: "Aufwachraum, Ebene 2", deliveryPoint: "Warenannahme Haus 1", manufacturer: "VitalSign",
-    fundingIndividual: true, pspElement: "I.BAR.26.0201", investPlanNumber: "IP-2026-012",
+    costCenter: "1011125101", investmentType: "ERWEITERUNG", location: "Aufwachraum, Ebene 2", deliveryPoint: "Warenannahme Haus 1", manufacturer: "VitalSign",
+    fundingIndividual: true, pspElement: "S-MT-101-00033-1-1", pspProject: "AEM SP - MT (Neu/Inn", investPlanNumber: "IP-2026-012",
     costInvestment: 41200, costExternalIt: 2400, costPlanning: 1800, itConnectionRequired: true,
     recommendation: "Angebot VitalSign: Kompatibel mit vorhandener Monitoring-Zentrale, günstigstes wirtschaftliches Gesamtpaket.",
   }, [
@@ -209,8 +209,8 @@ async function main() {
   await svc.takeOver(r7.id, wagner);
   await age(r7.id, 3);
   await fullTechnikData(r7.id, wagner, {
-    costCenter: "4410 Kardiologie", investmentType: "ERSATZBESCHAFFUNG", location: "Station 4B, Flur", deliveryPoint: "Station 4B", manufacturer: "Lifeline",
-    fundingOwn: true, pspElement: "I.BAR.26.0105", costInvestment: 16900,
+    costCenter: "1011130301", investmentType: "ERSATZBESCHAFFUNG", location: "Station 4B, Flur", deliveryPoint: "Station 4B", manufacturer: "Lifeline",
+    fundingOwn: true, pspElement: "S-MT-101-00033-2-2", pspProject: "PFM SP - MT (Neu/Inn", costInvestment: 16900,
     recommendation: "Angebot Lifeline: identisches Modell wie Bestandsgeräte im Haus, keine zusätzliche Schulung erforderlich.",
   }, [
     { supplier: "Lifeline Medical", number: "LL-2026-0034", price: 16900, daysAgo: 80 },
@@ -229,7 +229,7 @@ async function main() {
   await age(r8.id, 20);
   await svc.takeOver(r8.id, wagner);
   await fullTechnikData(r8.id, wagner, {
-    costCenter: "3000 Zentral-OP", investmentType: "NEUANSCHAFFUNG", fundingOwn: true, costInvestment: 3290,
+    costCenter: "1011125401", investmentType: "NEUANSCHAFFUNG", fundingOwn: true, costInvestment: 3290,
     fewerOffersReason: "Geringer Betrag; Katalogpreis Büroausstatter.",
     recommendation: "Technisch unkritisch. Bitte Prüfung, ob Investitionsbudget geeignet ist (ggf. Sachkosten).",
   }, [{ supplier: "Büro & Küche Nord", number: "BKN-778", price: 3290, daysAgo: 15 }], 0);
