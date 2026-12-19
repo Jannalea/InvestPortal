@@ -82,6 +82,20 @@ d("Workflow-Integration (Datenbank)", () => {
     await expect(svc.submitForApproval(r.id, users.tech, null)).rejects.toThrow(/nicht vollständig/);
   });
 
+  it("Klinikleitung kann Kostenstelle und PSP-Element bei der Freigabe ändern", async () => {
+    const id = await readyForApproval();
+    const r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });
+    await svc.approve(id, users.km, r.version, { costCenter: "1011003103", pspElement: "S-HT-101-00028-1-1", pspProject: "AEM Havarie HT" });
+    const full = await svc.getRequestForUser(id, users.km);
+    expect(full.costCenter).toBe("1011003103");
+    expect(full.pspElement).toBe("S-HT-101-00028-1-1");
+    expect(full.status).toBe("FREIGEGEBEN");
+    // Prüfsumme bezieht sich auf die geänderte Kontierung
+    expect(svc.integrityStatus(full)).toMatchObject({ approved: true, intact: true });
+    const log = await prisma.auditLog.findMany({ where: { requestId: id, action: "DATEN_GEAENDERT" } });
+    expect(JSON.stringify(log.at(-1)?.details)).toContain("bei der Freigabe");
+  });
+
   it("Freigabe sperrt den Antrag, erzeugt finale PDF und dokumentiert die Person", async () => {
     const id = await readyForApproval();
     const r = await prisma.investmentRequest.findUniqueOrThrow({ where: { id } });

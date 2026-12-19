@@ -13,6 +13,7 @@ import { totalOf, preferredSupplier } from "@/lib/services/snapshot";
 import { hasRole } from "@/lib/roles";
 import { SENT_TO_PURCHASING_STATUSES, STATUS_LABELS } from "@/lib/workflow/status";
 import { PurchasingMailButton } from "./PurchasingMailButton";
+import { CostCenterField, PspField } from "@/components/ui/CatalogFields";
 
 const actorOf = (u: SessionUser) => ({ id: u.id, role: u.role, isAdmin: u.isAdmin, department: u.department });
 
@@ -166,7 +167,17 @@ export function DecisionPanel({ r, user, hasSignature }: { r: FullRequest; user:
             confirmVariant="success"
             action={A.approveAction}
             hidden={hidden}
-          />
+            wide
+          >
+            <fieldset className="mb-2 rounded-xl border border-ink-200 p-4">
+              <legend className="px-1 text-sm font-semibold text-ink-800">Kontierung prüfen</legend>
+              <p className="mb-3 text-xs text-ink-500">Kostenstelle und PSP-Element kannst du vor der Freigabe noch ändern. Änderungen werden im Verlauf dokumentiert und in die PDF übernommen.</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <CostCenterField idPrefix="km" defaultValue={r.costCenter} required />
+                <PspField idPrefix="km" project={r.pspProject} element={r.pspElement} />
+              </div>
+            </fieldset>
+          </ConfirmActionDialog>
           <ConfirmActionDialog trigger={<><RotateCcw className="h-4 w-4" />Zur Überarbeitung zurückgeben</>} triggerVariant="warning" triggerClassName="w-full" title="Zur Überarbeitung zurückgeben" description="Die Technik / Medizintechnik / IT wird benachrichtigt und kann den Antrag überarbeiten." confirmLabel="Zurückgeben" action={A.returnAction} hidden={hidden} reasonLabel="Begründung" reasonRequired reasonPlaceholder="Was soll überarbeitet werden?" />
           <ConfirmActionDialog trigger={<><ThumbsDown className="h-4 w-4" />Ablehnen</>} triggerVariant="secondary" triggerClassName="w-full text-danger-700" title="Antrag ablehnen" description="Der Antragsteller wird über die Ablehnung und die Begründung informiert." confirmLabel="Ablehnen" confirmVariant="danger" action={A.rejectAction} hidden={hidden} reasonLabel="Begründung" reasonRequired />
         </div>

@@ -561,11 +561,26 @@ export async function submitForApproval(id: string, user: SessionUser, comment: 
 // Klinikmanagement
 // ---------------------------------------------------------------------------
 
-export async function approve(id: string, user: SessionUser, expectedVersion: number) {
-  const full = await getRequestForUser(id, user);
-  const denied = actionDeniedReason("APPROVE", actor(user), full);
+/** Kontierung, die die Klinikleitung unmittelbar vor der Freigabe noch anpassen darf. */
+export interface ApprovalAccounting {
+  costCenter: string | null;
+  pspElement: string | null;
+  pspProject: string | null;
+}
+
+export async function approve(id: string, user: SessionUser, expectedVersion: number, accounting?: ApprovalAccounting) {
+  const loaded = await getRequestForUser(id, user);
+  const denied = actionDeniedReason("APPROVE", actor(user), loaded);
   if (denied) throw new ServiceError(denied);
-  if (full.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfe ihn erneut.");
+  if (loaded.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfe ihn erneut.");
+
+  // Kostenstelle / PSP-Element: Änderungen der Klinikleitung fließen in Prüfsumme und finale PDF ein
+  const accountingChanges = accounting
+    ? (Object.keys(accounting) as (keyof ApprovalAccounting)[])
+        .filter((k) => (loaded[k] ?? null) !== (accounting[k] ?? null))
+        .map((k) => ({ field: k, from: loaded[k] ?? null, to: accounting[k] ?? null }))
+    : [];
+  const full = accountingChanges.length ? { ...loaded, ...accounting } : loaded;
 
   const decidedAt = new Date();
   const dataHash = snapshotHash(full);
@@ -582,6 +597,10 @@ export async function approve(id: string, user: SessionUser, expectedVersion: nu
   await prisma.$transaction(async (tx) => {
     const req = await loadForUpdate(tx, id, user);
     if (req.version !== expectedVersion) throw new ServiceError("Der Antrag wurde nach dem Öffnen geändert. Bitte prüfe ihn erneut.");
+    if (accountingChanges.length) {
+      await tx.investmentRequest.update({ where: { id }, data: Object.fromEntries(accountingChanges.map((c) => [c.field, c.to])) });
+      await audit(tx, id, user.id, "DATEN_GEAENDERT", { changes: accountingChanges, hinweis: "bei der Freigabe durch die Klinikleitung" } as unknown as Prisma.InputJsonValue);
+    }
     const doc = await tx.document.create({
       data: { requestId: id, kind: "ANTRAG_FINAL", fileName: `Investitionsantrag_${full.number}_freigegeben.pdf`, mimeType: "application/pdf", size: stored.size, storageKey: stored.storageKey, sha256: stored.sha256, internal: false, uploadedById: user.id },
     });

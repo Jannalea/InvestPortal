@@ -27,6 +27,7 @@ export function ConfirmActionDialog({
   reasonRequired,
   reasonPlaceholder,
   children,
+  wide,
 }: {
   trigger: ReactNode;
   triggerVariant?: Variant;
@@ -42,6 +43,8 @@ export function ConfirmActionDialog({
   reasonRequired?: boolean;
   reasonPlaceholder?: string;
   children?: ReactNode;
+  /** breiterer Dialog, z. B. mit Eingabefeldern */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [key, setKey] = useState(0);
@@ -56,7 +59,7 @@ export function ConfirmActionDialog({
       <button type="button" onClick={open} className={buttonClass(triggerVariant, triggerSize, triggerClassName)}>
         {trigger}
       </button>
-      <dialog ref={ref} className="m-auto w-[min(92vw,34rem)] rounded-2xl p-0 shadow-raised backdrop:bg-ink-900/40 backdrop:backdrop-blur-[2px]">
+      <dialog ref={ref} className={`m-auto ${wide ? "w-[min(94vw,44rem)]" : "w-[min(92vw,34rem)]"} rounded-2xl p-0 shadow-raised backdrop:bg-ink-900/40 backdrop:backdrop-blur-[2px]`}>
         <div className="flex items-start justify-between border-b border-ink-100 px-6 py-4">
           <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
           <button type="button" onClick={close} className="rounded-lg p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label="Schließen">

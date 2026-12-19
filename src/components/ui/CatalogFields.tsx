@@ -59,7 +59,7 @@ function SuggestInput<T>({
         <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden />
       </div>
       {open && hits.length > 0 && (
-        <ul ref={listRef} id={listId} role="listbox" className="absolute z-30 mt-1 max-h-72 w-full min-w-64 overflow-auto rounded-xl border border-ink-200 bg-white py-1 text-sm shadow-lg">
+        <ul ref={listRef} id={listId} role="listbox" className="absolute z-30 mt-1 max-h-72 w-full min-w-72 overflow-auto sm:w-max sm:max-w-md rounded-xl border border-ink-200 bg-white py-1 text-sm shadow-lg">
           {hits.map((o, i) => (
             <li
               key={i} id={`${listId}-${i}`} role="option" aria-selected={i === active}
@@ -77,7 +77,7 @@ function SuggestInput<T>({
 }
 
 const ccMatch = (c: CostCenter, q: string) => norm(c.label).includes(q) || c.number.includes(q);
-const ccRender = (c: CostCenter) => <span className="flex justify-between gap-3"><span>{c.label}</span><span className="font-mono text-xs text-ink-500">{c.number}</span></span>;
+const ccRender = (c: CostCenter) => <span className="flex justify-between gap-3"><span>{c.label}</span><span className="shrink-0 font-mono text-xs whitespace-nowrap text-ink-500">{c.number}</span></span>;
 
 /**
  * Kostenstelle: Bezeichnung aus der Liste wählen, die Nummer wird automatisch übernommen (nur lesbar).
@@ -110,7 +110,7 @@ export function CostCenterField({ defaultValue, idPrefix = "f", required = false
 }
 
 const pspMatch = (p: PspElement, q: string) => norm(p.project).includes(q) || norm(p.element).includes(q);
-const pspRender = (p: PspElement) => <span className="flex justify-between gap-3"><span>{p.project}</span><span className="font-mono text-xs text-ink-500">{p.element}</span></span>;
+const pspRender = (p: PspElement) => <span className="flex justify-between gap-3"><span>{p.project}</span><span className="shrink-0 font-mono text-xs whitespace-nowrap text-ink-500">{p.element}</span></span>;
 
 /**
  * PSP-Element: Projekt (Bezeichnung) aus der Liste wählen → PSP-Element wird eingetragen.

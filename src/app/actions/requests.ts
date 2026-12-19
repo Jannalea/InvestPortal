@@ -310,7 +310,15 @@ export async function submitForApprovalAction(_prev: ActionResult, fd: FormData)
 export async function approveAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const user = await requireUser();
   const id = str(fd, "requestId");
-  return run(() => svc.approve(id, user, Number(fd.get("version"))), "Der Antrag wurde freigegeben. Die finale PDF wurde erstellt.", `/antraege/${id}`);
+  return run(async () => {
+    // Kostenstelle und PSP-Element können im Freigabedialog noch angepasst werden
+    let accounting: svc.ApprovalAccounting | undefined;
+    if (fd.has("costCenter")) {
+      const current = await svc.getRequestForUser(id, user);
+      accounting = { costCenter: costCenterFrom(fd, current.costCenter), pspElement: opt(fd, "pspElement"), pspProject: opt(fd, "pspProject") };
+    }
+    await svc.approve(id, user, Number(fd.get("version")), accounting);
+  }, "Der Antrag wurde freigegeben. Die finale PDF wurde erstellt.", `/antraege/${id}`);
 }
 
 export async function returnAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
